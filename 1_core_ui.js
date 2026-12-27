@@ -3817,10 +3817,27 @@ modal.appendChild(card);
 }
 
 let curBankCat = "all";
+let curBankSort = "none";
+function getBankEqSortScore(item) {
+  if (!item) return 0;
+  const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
+  const baseScore = db ? ((db.atk || 0) * 10 + (db.matk || 0) * 10 + (db.def || 0) * 15 + (db.slots || 0) * 500) : 100;
+  const refScore = (item.refine || 0) * 2000;
+  const cardScore = Array.isArray(item.cards) ? item.cards.length * 5000 : 0;
+  return baseScore + refScore + cardScore;
+}
+function getBankCardSortScore(cid) {
+  const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
+  if (!cd) return 100;
+  const statSum = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+  if ((cd.name || "").includes("MVP") || statSum >= 160) return 1000000 + statSum;
+  if (typeof SET_CORE_CARDS !== "undefined" && SET_CORE_CARDS.has(cd.name)) return 100000 + statSum;
+  return 1000 + statSum;
+}
 const BANK_CATS = [
   { key: "all", label: "全部" },
-  { key: "consume", label: "消耗(藥水、箭)" },
-  { key: "material", label: "材料(礦石與合成原料)" },
+  { key: "consume", label: "消耗" },
+  { key: "material", label: "材料" },
   { key: "weapon", label: "武器" },
   { key: "shield", label: "盾牌" },
   { key: "head", label: "頭飾" },
@@ -3829,8 +3846,9 @@ const BANK_CATS = [
   { key: "shoes", label: "鞋" },
   { key: "acc", label: "飾品" },
   { key: "card", label: "卡片" },
-  { key: "other", label: "其他(賣NPC雜物)" }
+  { key: "other", label: "其他" }
 ];
+
 function matchBankEqCategory(db, cat) {
   if (!db) return false;
   const s = db.slot || "";
@@ -3865,6 +3883,25 @@ window.renderBankWith12Cats = function () {
       };
       catBar.appendChild(b);
     });
+    const sortSel = mk("select", "margin-left:auto;padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;background:#0f172a;border:1px solid #f59e0b;color:#facc15;cursor:pointer;");
+    [
+      ["none", "🔃 預設排序"],
+      ["desc", "💎 高價值在前"],
+      ["asc", "🪙 低價值在前"]
+    ].forEach(function (optPair) {
+      const o = document.createElement("option");
+      o.value = optPair[0];
+      o.textContent = optPair[1];
+      if (curBankSort === optPair[0]) o.selected = true;
+      sortSel.appendChild(o);
+    });
+    sortSel.onchange = function () {
+      curBankSort = sortSel.value;
+      window.renderBankWith12Cats();
+    };
+    catBar.appendChild(sortSel);
+  }
+
   }
   invBox.innerHTML = "";
   let renderedCnt = 0;
@@ -3914,7 +3951,14 @@ window.renderBankWith12Cats = function () {
   const eqCats = ["all", "weapon", "shield", "head", "armor", "garment", "shoes", "acc"];
   if (eqCats.includes(curBankCat) && Array.isArray(state.invEq)) {
     cleanInvalidInvEq();
-    state.invEq.forEach(function (item) {
+    let eqDisplayList = state.invEq.slice();
+    if (curBankSort === "desc") {
+      eqDisplayList.sort(function (a, b) { return getBankEqSortScore(b) - getBankEqSortScore(a); });
+    } else if (curBankSort === "asc") {
+      eqDisplayList.sort(function (a, b) { return getBankEqSortScore(a) - getBankEqSortScore(b); });
+    }
+    eqDisplayList.forEach(function (item) {
+
       if (!item || !item.dbId) return;
       const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
       if (!db || !db.name) return;
@@ -3941,7 +3985,15 @@ window.renderBankWith12Cats = function () {
   }
 
   if ((curBankCat === "all" || curBankCat === "card") && Array.isArray(state.invCards)) {
-    state.invCards.forEach(function (cid, idx) {
+    let cardDisplayList = state.invCards.map(function (cid, origIdx) { return { cid: cid, idx: origIdx }; });
+    if (curBankSort === "desc") {
+      cardDisplayList.sort(function (a, b) { return getBankCardSortScore(b.cid) - getBankCardSortScore(a.cid); });
+    } else if (curBankSort === "asc") {
+      cardDisplayList.sort(function (a, b) { return getBankCardSortScore(a.cid) - getBankCardSortScore(b.cid); });
+    }
+    cardDisplayList.forEach(function (entry) {
+      const cid = entry.cid, idx = entry.idx;
+
       const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : { name: cid, desc: "卡片" };
       renderedCnt++;
       const row = mk("div", "", "");
