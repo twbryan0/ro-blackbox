@@ -83,8 +83,11 @@
       const pid = cur.partyId || 0;
       if (pid <= 0 || state.partyLeaders[pid] !== activeIdx) return;
       const targets = state.chars.filter(function (m) { return m && m.partyId === pid; });
+      if (!state.partyDirectives) state.partyDirectives = {};
+      state.partyDirectives[pid] = modeVal;
 
       targets.forEach(function (m) {
+
         const idx = state.chars.indexOf(m);
         if (!m.botCfg) m.botCfg = {};
         const actualMode = (modeVal === "focus" && idx === activeIdx) ? "solo" : modeVal;
@@ -234,7 +237,9 @@
       const isLeader = pid > 0 && state.partyLeaders[pid] === activeIdx;
       const leaderChar = (pid > 0 && state.partyLeaders[pid] >= 0) ? state.chars[state.partyLeaders[pid]] : null;
       const members = pid > 0 ? state.chars.filter(function (m) { return m.partyId === pid; }) : [c];
-      const partySig = [activeIdx, pid, isLeader ? 1 : 0, leaderChar ? leaderChar.name : "", members.length, state.autoFollowLeader ? 1 : 0].join("|");
+      const curDir = (state.partyDirectives && state.partyDirectives[pid]) || "";
+      const curSelfMode = (c.botCfg && c.botCfg.combatMode) || c.combatMode || "solo";
+      const partySig = [activeIdx, pid, isLeader ? 1 : 0, leaderChar ? leaderChar.name : "", members.length, state.autoFollowLeader ? 1 : 0, curDir, curSelfMode].join("|");
       if (bar.dataset.lastSig === partySig) return;
       bar.dataset.lastSig = partySig;
 
@@ -265,25 +270,33 @@
           '</label>' +
         '</div>';
         if (isLeader) {
-          inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:6px; border-top:1px dashed #334155;">' +
+          inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:6px; border-top:1px dashed #334155; margin-bottom:6px;">' +
             '<span style="color:#facc15; font-weight:bold; font-size:11px; white-space:nowrap;">👑 隊伍方針：</span>' +
             '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; padding:3px 5px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
-              '<option value="">-- 隊長一鍵套用全隊方針 --</option>' +
-              '<option value="solo">⚔️ 各自打 (全隊自由練功)</option>' +
-              '<option value="focus">🎯 集中打 (全隊集火隊長目標)</option>' +
-              '<option value="support">💚 專心補助 (全隊只放自動技能)</option>' +
+              '<option value="" ' + (curDir === "" ? "selected" : "") + '>-- 隊長一鍵套用全隊方針 --</option>' +
+              '<option value="solo" ' + (curDir === "solo" ? "selected" : "") + '>⚔️ 各自打 (全隊自由練功)</option>' +
+              '<option value="focus" ' + (curDir === "focus" ? "selected" : "") + '>🎯 集中打 (全隊集火隊長目標)</option>' +
+              '<option value="support" ' + (curDir === "support" ? "selected" : "") + '>💚 專心補助 (全隊只放自動技能)</option>' +
             '</select>' +
           '</div>';
         } else {
-          inner += '<div style="padding-top:5px; border-top:1px dashed #334155; font-size:11px; color:#94a3b8;">' +
-            '💡 隊員模式：請於下方「戰鬥策略」單獨微調個人戰鬥模式' +
+          const dirNameMap = { solo: "⚔️ 各自打", focus: "🎯 集中打", support: "💚 專心補助" };
+          inner += '<div style="padding-top:5px; border-top:1px dashed #334155; margin-bottom:6px; font-size:11px; color:#94a3b8;">' +
+            '🧭 當前隊伍方針：<b style="color:#facc15;">' + (dirNameMap[curDir] || "各自微調中") + '</b>（隊長統一設定）' +
           '</div>';
         }
 
       } else {
         inner += '<div style="color:#888; font-size:11px; margin-bottom:6px;">目前為單人練功，不與隊伍均分經驗。</div>';
       }
+      inner += '<div id="ro-party-personal-mode-slot"></div>';
       bar.innerHTML = inner;
+
+      const modeRowEl = document.getElementById("ro-sb-mode-row");
+      const modeSlotEl = document.getElementById("ro-party-personal-mode-slot");
+      if (modeRowEl && modeSlotEl && modeRowEl.parentElement !== modeSlotEl) {
+        modeSlotEl.appendChild(modeRowEl);
+      }
 
       const leftPanelNow = document.querySelector("#ro-page-char .left-panel") || document.body;
       const charInfoTitle = Array.from(leftPanelNow.querySelectorAll("h1,h2,h3,h4,div,span")).find(function (el) {
@@ -1284,9 +1297,19 @@ function patchCombatLogAttackerName() {
       const attacker = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
       const cName = attacker && attacker.name ? attacker.name : ("角色" + (idx + 1));
       let taggedMsg = msg;
-      if (typeof msg === "string" && !msg.startsWith("[" + cName + "]")) {
-        taggedMsg = "[" + cName + "] " + msg;
+      if (typeof msg === "string") {
+        const cMode = attacker && ((attacker.botCfg && attacker.botCfg.combatMode) || attacker.combatMode);
+        const pIdNow = attacker ? (attacker.partyId || 0) : 0;
+        const lIdxNow = (pIdNow > 0 && state.partyLeaders) ? state.partyLeaders[pIdNow] : -1;
+        const leaderObj = (lIdxNow >= 0 && lIdxNow !== idx && state.chars[lIdxNow]) ? state.chars[lIdxNow] : null;
+        if (cMode === "focus" && leaderObj && (msg.includes("攻擊【") || (msg.includes("施放") && msg.includes("造成"))) && !msg.includes("協助隊長")) {
+          taggedMsg = "🎯[協助隊長【" + leaderObj.name + "】集火] " + taggedMsg;
+        }
+        if (!taggedMsg.startsWith("[" + cName + "]")) {
+          taggedMsg = "[" + cName + "] " + taggedMsg;
+        }
       }
+
         if (typeof msg === "string" && idx === (typeof activeIdx !== "undefined" ? activeIdx : 0)) {
           if (msg.includes("擊倒")) grindMetrics.kills += 1;
           const mB = msg.match(/Base\s*\+\s*(\d+)/);
@@ -2153,15 +2176,19 @@ panel.appendChild(topBar);
 const statusDiv = mk("div", "background:#0f172a;border-radius:4px;padding:3px 6px;margin-bottom:6px;color:#fbbf24;font-weight:bold;text-align:center;font-size:11px;");
 statusDiv.id = "ro-sb-status";
 panel.appendChild(statusDiv);
-const row = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;");
-row.appendChild(mk("span", "font-size:11px;", "⚔️ 戰鬥模式："));
-const sel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:2px 4px;width:128px;font-size:11px;");
+const row = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding-top:5px;border-top:1px dashed #2c3e50;");
+row.id = "ro-sb-mode-row";
+row.appendChild(mk("span", "font-size:11px;color:#38bdf8;font-weight:bold;", "⚔️ 個人戰鬥模式："));
+const sel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:2px 4px;width:140px;font-size:11px;");
 sel.id = "ro-sb-mode";
 [["solo", "各打各的 (自由練功)"], ["focus", "集中打 (集火隊長目標)"], ["support", "不打怪 (專心補血/上八副)"]].forEach(function (o) {
 const opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; sel.appendChild(opt);
 });
 row.appendChild(sel);
-panel.appendChild(row);
+const modeSlotNow = document.getElementById("ro-party-personal-mode-slot");
+if (modeSlotNow) modeSlotNow.appendChild(row);
+else panel.appendChild(row);
+
 function addPctRow(prefix, lblId, rngId, initVal, min, max) {
 const r = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;");
 const l = mk("span", "font-size:11px;", prefix + ":" + initVal + "%");
