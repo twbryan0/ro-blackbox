@@ -62,20 +62,57 @@
   };
 
   window._setAsPartyLeader = function () {
-          try {
-        ensurePartyData();
-        const tabs = Array.from(document.querySelectorAll("#char-tabs .tab-btn"));
-        tabs.forEach(function (tab, idx) {
-          const ch = state.chars[idx];
-          if (!ch) return;
-          const deadTag = (ch._deadUntil && ch.hp <= 0) ? "💀" : "";
-          const badge = deadTag + (ch.partyId > 0 ? ("[" + ch.partyId + "隊" + (state.partyLeaders[ch.partyId] === idx ? "👑" : "") + "] ") : "[單] ");
-          tab.textContent = badge + ch.name;
-          if (deadTag) tab.style.color = "#f87171";
-        });
-      } catch (e) {}
-
+    try {
+      ensurePartyData();
+      const c = state.chars[activeIdx];
+      if (!c || (c.partyId || 0) <= 0) return;
+      state.partyLeaders[c.partyId] = activeIdx;
+      const bar = document.getElementById("ro-multi-party-bar");
+      if (bar) bar.dataset.lastSig = "";
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+    } catch (e) {}
   };
+
+  window._setPartyDirective = function (modeVal) {
+    try {
+      ensurePartyData();
+      if (!modeVal || typeof state === "undefined" || !Array.isArray(state.chars)) return;
+      const cur = state.chars[activeIdx];
+      if (!cur) return;
+      const pid = cur.partyId || 0;
+      const targets = pid > 0
+        ? state.chars.filter(function (m) { return m && m.partyId === pid; })
+        : [cur];
+
+      targets.forEach(function (m) {
+        const idx = state.chars.indexOf(m);
+        if (!m.botCfg) m.botCfg = {};
+        m.botCfg.combatMode = modeVal;
+        m.combatMode = modeVal;
+        if (modeVal === "support" && typeof stopChar === "function" && idx >= 0) stopChar(idx);
+        if (modeVal === "focus" && typeof startChar === "function" && idx >= 0) startChar(idx);
+      });
+
+      if (typeof applyCombatModeRules === "function") applyCombatModeRules();
+      lastBotPanelIdx = -1;
+      stagedBotDraft = null;
+      const bar = document.getElementById("ro-multi-party-bar");
+      if (bar) bar.dataset.lastSig = "";
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+
+      const labelMap = {
+        solo: "⚔️ 各打各的 (自由練功)",
+        focus: "🎯 集中打 (全隊集火隊長目標)",
+        support: "💚 專心補助 (全隊只放自動技能)"
+      };
+      if (typeof addLog === "function") {
+        addLog(activeIdx, "🧭 【" + (pid > 0 ? ("第 " + pid + " 隊") : "單練") + "】隊伍方針已套用為【" + (labelMap[modeVal] || modeVal) + "】（共 " + targets.length + " 人，可再單獨調整個別隊員）！", "log-sys");
+      }
+    } catch (e) {}
+  };
+
 
   window._resetSingleChar = function () {
     try {
@@ -227,10 +264,20 @@
             '自動跟隨' +
           '</label>' +
         '</div>';
+        inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:6px; border-top:1px dashed #334155;">' +
+          '<span style="color:#93c5fd; font-weight:bold; font-size:11px; white-space:nowrap;">🧭 隊伍方針：</span>' +
+          '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; padding:3px 5px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
+            '<option value="">-- 一鍵套用全隊戰鬥模式 --</option>' +
+            '<option value="solo">⚔️ 各自打 (全隊自由練功)</option>' +
+            '<option value="focus">🎯 集中打 (全隊集火隊長目標)</option>' +
+            '<option value="support">💚 專心補助 (全隊只放自動技能)</option>' +
+          '</select>' +
+        '</div>';
       } else {
         inner += '<div style="color:#888; font-size:11px; margin-bottom:6px;">目前為單人練功，不與隊伍均分經驗。</div>';
       }
       bar.innerHTML = inner;
+
       const leftPanelNow = document.querySelector("#ro-page-char .left-panel") || document.body;
       const charInfoTitle = Array.from(leftPanelNow.querySelectorAll("h1,h2,h3,h4,div,span")).find(function (el) {
         return el.children.length === 0 && (el.textContent || "").trim() === "角色資訊";
@@ -4110,3 +4157,94 @@ function renderPlagiarismSelector() {
 }
 
 setInterval(renderPlagiarismSelector, 400);
+
+// ==================== 角色改名輸入框防跳動保護 ====================
+(function installSafeCharRename() {
+  function bindNameInputGuard() {
+    const inp = document.getElementById("c-name") || document.getElementById("char-name");
+    if (!inp || inp.dataset.renameGuarded) return;
+    inp.dataset.renameGuarded = "1";
+
+    inp.addEventListener("focus", function () {
+      inp.dataset.editing = "1";
+    });
+
+    inp.addEventListener("input", function () {
+      inp.dataset.editing = "1";
+    });
+
+    function commitRename() {
+      inp.dataset.editing = "";
+      try {
+        if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+        const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+        const c = state.chars[idx];
+        if (!c) return;
+        const newName = (inp.value || "").trim();
+        if (newName && newName !== c.name) {
+          c.name = newName;
+          const bar = document.getElementById("ro-multi-party-bar");
+          if (bar) bar.dataset.lastSig = "";
+          const win = document.getElementById("ro-classic-mid-win");
+          if (win) win.dataset.lastSig = "";
+          if (typeof saveAll === "function") saveAll();
+          if (typeof renderUI === "function") renderUI();
+        }
+      } catch (e) {}
+    }
+
+    inp.addEventListener("blur", commitRename);
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        inp.blur();
+      }
+    });
+  }
+
+  if (typeof renderUI === "function" && !renderUI._renameSafeWrapped) {
+    const origRenderRename = renderUI;
+    renderUI = function () {
+      const inp = document.getElementById("c-name") || document.getElementById("char-name");
+      const isEditing = inp && (document.activeElement === inp || inp.dataset.editing === "1");
+      const savedDraft = isEditing ? inp.value : null;
+      const savedSelStart = isEditing ? inp.selectionStart : null;
+      const savedSelEnd = isEditing ? inp.selectionEnd : null;
+
+      const res = origRenderRename.apply(this, arguments);
+      bindNameInputGuard();
+
+      if (isEditing) {
+        const curInp = document.getElementById("c-name") || document.getElementById("char-name");
+        if (curInp && savedDraft !== null) {
+          curInp.value = savedDraft;
+          if (document.activeElement !== curInp) curInp.focus();
+          if (savedSelStart !== null && savedSelEnd !== null) {
+            try { curInp.setSelectionRange(savedSelStart, savedSelEnd); } catch (e) {}
+          }
+        }
+      }
+      return res;
+    };
+    renderUI._renameSafeWrapped = true;
+  }
+
+  setInterval(function () {
+    bindNameInputGuard();
+    document.querySelectorAll("div").forEach(function (el) {
+      const txt = el.textContent || "";
+      if (txt.includes("確定") && txt.includes("取消") && el.querySelector("input")) {
+        const st = window.getComputedStyle(el);
+        if (st.position === "fixed" || st.position === "absolute") {
+          el.style.zIndex = "999999";
+          el.style.top = "50%";
+          el.style.left = "50%";
+          el.style.transform = "translate(-50%, -50%)";
+          el.style.maxHeight = "88vh";
+          el.style.overflowY = "auto";
+        }
+      }
+    });
+  }, 400);
+})();
+
