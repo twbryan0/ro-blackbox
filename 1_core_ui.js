@@ -767,15 +767,17 @@ if (k === "l_hand" && (isRHandBow || c.equippedArrowId)) {
   optNone.textContent = isRHandBow ? "⚠️ 未裝箭矢(無法攻擊)" : "卸下箭矢";
   if (!c.equippedArrowId) optNone.selected = true;
   aSel.appendChild(optNone);
-  const ownedMap = c.ownedArrows || {};
+  const arrowStore = (typeof state !== "undefined" && state && state.arrows) ? state.arrows : {};
   (window.ARROW_DB || []).forEach(function (ar) {
-    if ((ownedMap[ar.id] || 0) <= 0 && c.equippedArrowId !== ar.id) return;
+    const cnt = Math.max(0, Math.floor(arrowStore[ar.id] || 0));
+    if (cnt <= 0 && c.equippedArrowId !== ar.id) return;
     const o = document.createElement("option");
     o.value = ar.id;
-    o.textContent = ar.name + " (ATK+" + ar.atk + ")";
+    o.textContent = ar.name + " [剩" + cnt + "支]";
     if (c.equippedArrowId === ar.id) o.selected = true;
     aSel.appendChild(o);
   });
+
   aSel.onchange = function () {
     c.equippedArrowId = aSel.value || "";
     win.dataset.lastSig = "";
@@ -1496,6 +1498,7 @@ if (c.botCfg.autoBuyPot === undefined) c.botCfg.autoBuyPot = (g.autoBuyPot !== u
 if (c.botCfg.buyRedType === undefined) c.botCfg.buyRedType = g.buyRedType || "red_pot";
 if (c.botCfg.buyBlueType === undefined) c.botCfg.buyBlueType = g.buyBlueType || "blue_pot";
 if (c.botCfg.buySpdType === undefined) c.botCfg.buySpdType = g.buySpdType || "none";
+if (c.botCfg.autoBuyArrow === undefined) c.botCfg.autoBuyArrow = true;
 return c.botCfg;
 }
 
@@ -2217,6 +2220,7 @@ combatMode: cc.combatMode || "solo",
 hpPct: Number(cc.hpPct) || 65,
 spPct: Number(cc.spPct) || 30,
 autoBuyPot: !!cc.autoBuyPot,
+autoBuyArrow: cc.autoBuyArrow !== false,
 buyRedType: cc.buyRedType || "red_pot",
 buyBlueType: cc.buyBlueType || "blue_pot",
 buySpdType: cc.buySpdType || "none",
@@ -2231,12 +2235,14 @@ return stagedBotDraft.combatMode !== (cc.combatMode || "solo") ||
 stagedBotDraft.hpPct !== (Number(cc.hpPct) || 65) ||
 stagedBotDraft.spPct !== (Number(cc.spPct) || 30) ||
 stagedBotDraft.autoBuyPot !== !!cc.autoBuyPot ||
+stagedBotDraft.autoBuyArrow !== (cc.autoBuyArrow !== false) ||
 stagedBotDraft.buyRedType !== (cc.buyRedType || "red_pot") ||
 stagedBotDraft.buyBlueType !== (cc.buyBlueType || "blue_pot") ||
 stagedBotDraft.buySpdType !== (cc.buySpdType || "none") ||
 stagedBotDraft.deathRetreatCount !== (c.deathRetreatCount === undefined ? 3 : Number(c.deathRetreatCount)) ||
 stagedBotDraft.deathRetreatMap !== (c.deathRetreatMap || "prt_fild08");
 }
+
 function renderBotControlsFromDraft() {
 if (!stagedBotDraft) return;
 const mEl = document.getElementById("ro-sb-mode");
@@ -2245,6 +2251,7 @@ const hplEl = document.getElementById("ro-sb-hpl");
 const spEl = document.getElementById("ro-sb-sp");
 const splEl = document.getElementById("ro-sb-spl");
 const buyEl = document.getElementById("ro-sb-buy");
+const buyArwEl = document.getElementById("ro-sb-buyarrow");
 const redEl = document.getElementById("ro-sb-buyred");
 const blueEl = document.getElementById("ro-sb-buyblue");
 const spdEl = document.getElementById("ro-sb-buyspd");
@@ -2256,6 +2263,7 @@ if (hplEl) hplEl.textContent = "HP喝水線:" + stagedBotDraft.hpPct + "%";
 if (spEl) spEl.value = stagedBotDraft.spPct;
 if (splEl) splEl.textContent = "SP補魔線:" + stagedBotDraft.spPct + "%";
 if (buyEl) buyEl.checked = stagedBotDraft.autoBuyPot;
+if (buyArwEl) buyArwEl.checked = stagedBotDraft.autoBuyArrow;
 if (redEl) redEl.value = stagedBotDraft.buyRedType;
 if (blueEl) blueEl.value = stagedBotDraft.buyBlueType;
 if (spdEl) spdEl.value = stagedBotDraft.buySpdType;
@@ -2300,6 +2308,12 @@ const buyChk = document.createElement("input");
 buyChk.id = "ro-sb-buy"; buyChk.type = "checkbox"; buyChk.checked = !!g.autoBuyPot;
 buyRow.append(buyChk, mk("span", "", "沒水自動扣 Zeny 買水（可選三格）"));
 panel.appendChild(buyRow);
+
+const buyArwRow = mk("label", "display:flex;align-items:center;gap:5px;margin-top:3px;cursor:pointer;font-size:11px;color:#fde047;");
+const buyArwChk = document.createElement("input");
+buyArwChk.id = "ro-sb-buyarrow"; buyArwChk.type = "checkbox"; buyArwChk.checked = true;
+buyArwRow.append(buyArwChk, mk("span", "", "🏹 沒箭自動扣 Zeny 補買箭矢筒(500支)"));
+panel.appendChild(buyArwRow);
 
 const potPickBox = mk("div", "margin-top:5px;padding:5px;background:#0f172a;border:1px solid #334155;border-radius:4px;display:flex;flex-direction:column;gap:4px;");
 function addPotSelectRow(lblTxt, lblColor, selId, opts, initVal) {
@@ -2380,6 +2394,7 @@ return state.chars[idx];
 document.getElementById("ro-sb-hp").oninput = function (e) { if (stagedBotDraft) { stagedBotDraft.hpPct = Number(e.target.value); document.getElementById("ro-sb-hpl").textContent = "HP喝水線:" + stagedBotDraft.hpPct + "%"; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-sp").oninput = function (e) { if (stagedBotDraft) { stagedBotDraft.spPct = Number(e.target.value); document.getElementById("ro-sb-spl").textContent = "SP補魔線:" + stagedBotDraft.spPct + "%"; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-buy").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.autoBuyPot = e.target.checked; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-buyarrow").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.autoBuyArrow = e.target.checked; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-buyred").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.buyRedType = e.target.value; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-buyblue").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.buyBlueType = e.target.value; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-buyspd").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.buySpdType = e.target.value; updateBotActionBar(getCurChar()); } };
@@ -2393,6 +2408,7 @@ const cc = getCharBot(ch);
 cc.hpPct = stagedBotDraft.hpPct;
 cc.spPct = stagedBotDraft.spPct;
 cc.autoBuyPot = stagedBotDraft.autoBuyPot;
+cc.autoBuyArrow = stagedBotDraft.autoBuyArrow;
 cc.buyRedType = stagedBotDraft.buyRedType;
 cc.buyBlueType = stagedBotDraft.buyBlueType;
 cc.buySpdType = stagedBotDraft.buySpdType;
@@ -2728,16 +2744,16 @@ const SHOP_CATALOG = [
   { cat: "acc", eqName: "敏銳別針", name: "敏銳別針 [1]", price: 32000, reqTier: 2, desc: "【需二轉】中階飾品｜FLEE +10, CRIT +6 ｜ 1 洞（暴擊與迴避系飾品）" },
   { cat: "acc", eqName: "力量戒指", name: "力量戒指 [1]", price: 48000, reqRebirth: true, desc: "【需轉生】進階飾品｜ATK +15, DEF +3 ｜ 1 洞（物理系高攻戒指）" },
 
-  // 9. 箭矢 (arrow) — 購買後為當前角色解鎖該種永久箭矢
-  { cat: "arrow", arrowId: "arrow_normal", name: "箭矢筒 (無屬性/永久彈藥)", price: 300, desc: "弓系基本無屬性箭矢｜ATK +25（購買後該角色可於左手裝備箭矢）" },
-  { cat: "arrow", arrowId: "arrow_iron",   name: "鐵箭矢筒 (無屬性/永久彈藥)", price: 800, desc: "精製無屬性箭矢｜ATK +30（弓系日常高性價比箭矢）" },
-  { cat: "arrow", arrowId: "arrow_silver", name: "銀箭矢筒 (聖屬性/永久彈藥)", price: 1800, desc: "聖屬性箭矢｜ATK +30（對不死／惡魔／暗屬性魔物傷害 +35%！）" },
-  { cat: "arrow", arrowId: "arrow_fire",   name: "火箭矢筒 (火屬性/永久彈藥)", price: 1800, desc: "火屬性箭矢｜ATK +30（對地／不死／植物系魔物傷害 +30%！）" },
-  { cat: "arrow", arrowId: "arrow_water",  name: "水晶箭矢筒 (水屬性/永久彈藥)", price: 1800, desc: "水屬性箭矢｜ATK +30（對火屬性魔物傷害 +30%！）" },
-  { cat: "arrow", arrowId: "arrow_wind",   name: "風靈箭矢筒 (風屬性/永久彈藥)", price: 1800, desc: "風屬性箭矢｜ATK +30（對水屬性魔物傷害 +30%！）" },
-  { cat: "arrow", arrowId: "arrow_earth",  name: "岩石箭矢筒 (地屬性/永久彈藥)", price: 1800, desc: "地屬性箭矢｜ATK +30（對風屬性魔物傷害 +30%！）" },
-  { cat: "arrow", arrowId: "arrow_steel",  name: "鋼鐵箭矢筒 (無屬性/永久彈藥)", price: 3500, reqTier: 2, desc: "【需二轉】重型鋼製無屬性箭矢｜ATK +40" },
-  { cat: "arrow", arrowId: "arrow_immat",  name: "無形箭矢筒 (念屬性/永久彈藥)", price: 6000, reqTier: 2, desc: "【需二轉】念屬性箭矢｜ATK +30（對念／幽靈／不死系傷害 +35%！）" },
+  // 9. 箭矢 (arrow) — 每筒補充 500 支箭矢（射箭真實消耗支數，可重複購買囤積）
+  { cat: "arrow", arrowId: "arrow_normal", packQty: 500, name: "箭矢筒 (500支/無屬性)", price: 500, desc: "基礎無屬性箭矢 +500 支｜ATK +25（攻擊消耗支數，可開啟沒箭自動買）" },
+  { cat: "arrow", arrowId: "arrow_iron",   packQty: 500, name: "鐵箭矢筒 (500支/無屬性)", price: 1000, desc: "精製無屬性箭矢 +500 支｜ATK +30（弓系日常高性價比箭矢）" },
+  { cat: "arrow", arrowId: "arrow_silver", packQty: 500, name: "銀箭矢筒 (500支/聖屬性)", price: 1500, desc: "聖屬性箭矢 +500 支｜ATK +30（對不死／惡魔／暗屬性魔物傷害 +35%！）" },
+  { cat: "arrow", arrowId: "arrow_fire",   packQty: 500, name: "火箭矢筒 (500支/火屬性)", price: 1500, desc: "火屬性箭矢 +500 支｜ATK +30（對地／不死／植物系魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_water",  packQty: 500, name: "水晶箭矢筒 (500支/水屬性)", price: 1500, desc: "水屬性箭矢 +500 支｜ATK +30（對火屬性魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_wind",   packQty: 500, name: "風靈箭矢筒 (500支/風屬性)", price: 1500, desc: "風屬性箭矢 +500 支｜ATK +30（對水屬性魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_earth",  packQty: 500, name: "岩石箭矢筒 (500支/地屬性)", price: 1500, desc: "地屬性箭矢 +500 支｜ATK +30（對風屬性魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_steel",  packQty: 500, name: "鋼鐵箭矢筒 (500支/無屬性)", price: 2500, reqTier: 2, desc: "【需二轉】重型鋼製無屬性箭矢 +500 支｜ATK +40" },
+  { cat: "arrow", arrowId: "arrow_immat",  packQty: 500, name: "無形箭矢筒 (500支/念屬性)", price: 4000, reqTier: 2, desc: "【需二轉】念屬性箭矢 +500 支｜ATK +30（對念／幽靈／不死系傷害 +35%！）" },
 
   // 10. 礦石 (ore)
   { cat: "ore", type: "ori1", name: "神之金屬", price: 75000, reqTier: 2, desc: "【需二轉】精煉材料（每日限購100顆）｜用於精煉強化「武器」等級" },
@@ -2966,11 +2982,11 @@ if (item.type === "pot10") {
   state.elu = (state.elu || 0) + 10;
   dailyOre.elu += 10;
 } else if (item.arrowId) {
+  if (!state.arrows || typeof state.arrows !== "object") state.arrows = {};
+  state.arrows[item.arrowId] = (state.arrows[item.arrowId] || 0) + (item.packQty || 500);
   const curChar = state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0];
   if (curChar) {
-    if (!curChar.ownedArrows) curChar.ownedArrows = {};
-    curChar.ownedArrows[item.arrowId] = 1;
-    curChar.equippedArrowId = item.arrowId;
+    if (!curChar.equippedArrowId) curChar.equippedArrowId = item.arrowId;
     const win = document.getElementById("ro-classic-mid-win");
     if (win) win.dataset.lastSig = "";
   }

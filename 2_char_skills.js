@@ -6995,7 +6995,7 @@ setInterval(function () {
   setInterval(applyWeaponTags, 1500);
 })();
 
-// ==================== 弓與箭矢嚴格連動系統（有弓無箭無法攻擊、有箭無弓也無法攻擊） ====================
+// ==================== 弓與箭矢嚴格連動系統（真實消耗支數 ＋ 沒箭自動扣金幣買箭筒） ====================
 (function installBowArrowStrictGuard() {
   function isBowItem(eq) {
     if (!eq || !eq.dbId || typeof EQ_DB === "undefined") return false;
@@ -7003,18 +7003,51 @@ setInterval(function () {
     return !!(db && db.slot === "weapon" && /弓|弩/.test(db.name || ""));
   }
 
+  function ensureArrowStore() {
+    if (typeof state === "undefined" || !state) return {};
+    if (!state.arrows || typeof state.arrows !== "object") state.arrows = {};
+    return state.arrows;
+  }
+
+  function getArrowStock(arrowId) {
+    const store = ensureArrowStore();
+    return Math.max(0, Math.floor(store[arrowId] || 0));
+  }
+
+  function tryAutoRefillArrow(c, arrowObj) {
+    if (!c || !arrowObj || typeof state === "undefined") return false;
+    const autoBuyOn = !c.botCfg || c.botCfg.autoBuyArrow !== false;
+    if (!autoBuyOn) return false;
+    const hasMerc = Array.isArray(state.chars) && state.chars.some(function (m) {
+      return m && ["merchant", "blacksmith", "alchemist", "mechanic", "genetic", "meister", "biolo"].includes(m.job);
+    });
+    const cost = Math.floor((arrowObj.price || 500) * (hasMerc ? 0.8 : 1.0));
+    if ((state.zeny || 0) < cost) return false;
+    state.zeny -= cost;
+    const store = ensureArrowStore();
+    const addQty = arrowObj.packQty || 500;
+    store[arrowObj.id] = (store[arrowObj.id] || 0) + addQty;
+    return { cost: cost, qty: addQty };
+  }
+
   function getEquippedArrowObj(c) {
     if (!c || !c.equippedArrowId || !Array.isArray(window.ARROW_DB)) return null;
-    if (!c.ownedArrows || (c.ownedArrows[c.equippedArrowId] || 0) <= 0) return null;
-    return window.ARROW_DB.find(function (a) { return a.id === c.equippedArrowId; }) || null;
+    const ar = window.ARROW_DB.find(function (a) { return a.id === c.equippedArrowId; }) || null;
+    if (!ar) return null;
+    if (getArrowStock(ar.id) <= 0) {
+      const refilled = tryAutoRefillArrow(c, ar);
+      if (!refilled) return null;
+    }
+    return ar;
   }
 
   window.getBowArrowCombatState = function (c) {
     const rHand = c && c.equip && c.equip.r_hand;
     const hasBow = isBowItem(rHand);
+    const hasSelectedArrow = !!(c && c.equippedArrowId);
     const arrowObj = getEquippedArrowObj(c);
-    if (hasBow && !arrowObj) return { ok: false, reason: "NO_ARROW" };
-    if (!hasBow && arrowObj) return { ok: false, reason: "ARROW_WITHOUT_BOW" };
+    if (hasBow && !arrowObj) return { ok: false, reason: hasSelectedArrow ? "EMPTY_ARROW" : "NO_ARROW" };
+    if (!hasBow && hasSelectedArrow) return { ok: false, reason: "ARROW_WITHOUT_BOW" };
     return { ok: true, hasBow: hasBow, arrow: arrowObj };
   };
 
@@ -7040,36 +7073,77 @@ setInterval(function () {
         const c = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
         const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
         if (c && typeof msg === "string" && (msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成")) {
-          const ba = window.getBowArrowCombatState(c);
-          if (!ba.ok) {
+          const rHand = c.equip && c.equip.r_hand;
+          const hasBow = isBowItem(rHand);
+          const selId = c.equippedArrowId || "";
+          const arDef = Array.isArray(window.ARROW_DB) ? window.ARROW_DB.find(function (a) { return a.id === selId; }) : null;
+
+          if (!hasBow && selId) {
             const mDmg = msg.match(/造成 (\d+)/);
             if (mDmg && mob) mob.curHp += parseInt(mDmg[1], 10);
-            const warnKey = "_arrowWarnTs_" + ba.reason;
             const now = Date.now();
-            if (!c[warnKey] || now - c[warnKey] > 6000) {
-              c[warnKey] = now;
-              const warnTxt = ba.reason === "NO_ARROW"
-                ? "🏹 ⚠️ 【無法攻擊】裝備了弓但左手尚未裝備箭矢（請至裝備欄左手格選擇箭矢）！"
-                : "🏹 ⚠️ 【無法攻擊】左手裝備了箭矢但右手沒有拿弓（請裝備弓或卸下箭矢）！";
-              return prevAddLogArrow(idx, warnTxt, "log-dmg");
+            if (!c._arrowWarnNoBow || now - c._arrowWarnNoBow > 6000) {
+              c._arrowWarnNoBow = now;
+              return prevAddLogArrow(idx, "🏹 ⚠️ 【無法攻擊】左手裝備了箭矢但右手沒有拿弓（請裝備弓或卸下箭矢）！", "log-dmg");
             }
             return;
           }
-          if (ba.hasBow && ba.arrow && mob) {
-            const mDmg = msg.match(/造成 (\d+)/);
-            if (mDmg) {
-              const baseD = parseInt(mDmg[1], 10);
-              const el = ba.arrow.elem;
-              const mName = mob.name || "";
-              let elemMult = 0;
-              if (el === "聖" && /殭屍|骷髏|木乃伊|吸血鬼|惡魔|幽靈|死靈|暗黑|巴風特|德古拉|俄賽里斯|腐屍|邪骸|鬼女|鬼火|妖道|闇●|黑暗/.test(mName)) elemMult = 0.35;
-              else if (el === "火" && /地|土|木|草|波利|殭屍|骷髏|木乃伊|蟲|植物|蜂|蝶/.test(mName)) elemMult = 0.30;
-              else if (el === "水" && /火|炎|烈焰|熔岩|九尾|火蜥蜴|伊夫利特/.test(mName)) elemMult = 0.30;
-              else if (el === "風" && /水|冰|海|魚|蟹|蛙|人魚|海神|烏賊/.test(mName)) elemMult = 0.30;
-              else if (el === "地" && /風|雷|鳥|鷹|蜂|蝶|蜻蜓|獅鷲/.test(mName)) elemMult = 0.30;
-              else if (el === "念" && /幽靈|念|暗黑|邪骸|死靈|夢魘|闇●/.test(mName)) elemMult = 0.35;
-              if (elemMult > 0) {
-                mob.curHp -= Math.floor(baseD * elemMult);
+
+          if (hasBow) {
+            let needArrows = 1;
+            if (msg.includes("二連矢")) needArrows = 2;
+            else if (msg.includes("箭雨") || msg.includes("大暴雨") || msg.includes("疾風暴風雨")) needArrows = 5;
+
+            if (!arDef) {
+              const mDmg = msg.match(/造成 (\d+)/);
+              if (mDmg && mob) mob.curHp += parseInt(mDmg[1], 10);
+              const now = Date.now();
+              if (!c._arrowWarnNone || now - c._arrowWarnNone > 6000) {
+                c._arrowWarnNone = now;
+                return prevAddLogArrow(idx, "🏹 ⚠️ 【無法攻擊】裝備了弓但左手尚未選擇箭矢（請至裝備欄左手格選擇箭矢）！", "log-dmg");
+              }
+              return;
+            }
+
+            let curStock = getArrowStock(arDef.id);
+            let refillNotice = "";
+            if (curStock < needArrows) {
+              const refilled = tryAutoRefillArrow(c, arDef);
+              if (refilled) {
+                curStock = getArrowStock(arDef.id);
+                refillNotice = "🏹 箭矢用盡！自動扣 " + refilled.cost + " Zeny 補購【" + arDef.name + "】+" + refilled.qty + " 支！";
+              } else {
+                const mDmg = msg.match(/造成 (\d+)/);
+                if (mDmg && mob) mob.curHp += parseInt(mDmg[1], 10);
+                const now = Date.now();
+                if (!c._arrowWarnEmpty || now - c._arrowWarnEmpty > 6000) {
+                  c._arrowWarnEmpty = now;
+                  return prevAddLogArrow(idx, "🏹 ⚠️ 【箭矢耗盡無法攻擊】【" + arDef.name + "】已用完（請至道具商人購買箭矢筒或開啟自動買箭）！", "log-dmg");
+                }
+                return;
+              }
+            }
+
+            const store = ensureArrowStore();
+            store[arDef.id] = Math.max(0, curStock - needArrows);
+            if (refillNotice) prevAddLogArrow(idx, refillNotice, "log-sys");
+
+            if (mob) {
+              const mDmg = msg.match(/造成 (\d+)/);
+              if (mDmg) {
+                const baseD = parseInt(mDmg[1], 10);
+                const el = arDef.elem;
+                const mName = mob.name || "";
+                let elemMult = 0;
+                if (el === "聖" && /殭屍|骷髏|木乃伊|吸血鬼|惡魔|幽靈|死靈|暗黑|巴風特|德古拉|俄賽里斯|腐屍|邪骸|鬼女|鬼火|妖道|闇●|黑暗/.test(mName)) elemMult = 0.35;
+                else if (el === "火" && /地|土|木|草|波利|殭屍|骷髏|木乃伊|蟲|植物|蜂|蝶/.test(mName)) elemMult = 0.30;
+                else if (el === "水" && /火|炎|烈焰|熔岩|九尾|火蜥蜴|伊夫利特/.test(mName)) elemMult = 0.30;
+                else if (el === "風" && /水|冰|海|魚|蟹|蛙|人魚|海神|烏賊/.test(mName)) elemMult = 0.30;
+                else if (el === "地" && /風|雷|鳥|鷹|蜂|蝶|蜻蜓|獅鷲/.test(mName)) elemMult = 0.30;
+                else if (el === "念" && /幽靈|念|暗黑|邪骸|死靈|夢魘|闇●/.test(mName)) elemMult = 0.35;
+                if (elemMult > 0) {
+                  mob.curHp -= Math.floor(baseD * elemMult);
+                }
               }
             }
           }
@@ -7080,3 +7154,4 @@ setInterval(function () {
     addLog._arrowGuardPatched = true;
   }
 })();
+
