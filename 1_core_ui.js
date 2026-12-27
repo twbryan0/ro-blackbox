@@ -377,12 +377,15 @@ const btn2 = mk("button", "flex:1;padding:7px 4px;border:none;border-radius:5px;
 const btn3 = mk("button", "flex:1;padding:7px 4px;border:none;border-radius:5px;font-weight:bold;font-size:13px;cursor:pointer;", "📦 共用倉庫");
 tabBar.append(btn1, btn2, btn3);
 wideLeft.appendChild(tabBar);
-const pageChar = mk("div", "display:flex;gap:8px;align-items:stretch;width:100%;");
+const pageChar = mk("div", "display:flex;gap:8px;align-items:stretch;width:100%;flex:1;min-height:0;overflow:hidden;");
 pageChar.id = "ro-page-char";
 leftCol.style.flex = "0.85";
 leftCol.style.minWidth = "215px";
+leftCol.style.overflowY = "auto";
 midCol.style.flex = "1.4";
 midCol.style.minWidth = "350px";
+midCol.style.overflowY = "auto";
+midCol.style.paddingBottom = "24px";
 pageChar.append(leftCol, midCol);
 wideLeft.appendChild(pageChar);
 const pageSkill = mk("div", "display:none;flex-direction:column;gap:8px;width:100%;");
@@ -836,11 +839,20 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
     pSel.appendChild(opt);
   });
   pSel.onchange = function () {
+    const chosen = presets[pSel.value];
     aCfg.preset = pSel.value;
+    if (chosen) {
+      aCfg.steps = chosen.steps.map(function (s) { return { stat: s.stat, target: s.target }; });
+      if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") {
+        window.runAutoAllocateStats(activeIdx, false);
+      }
+    }
     if (typeof saveAll === "function") saveAll();
+    win.dataset.lastSig = "";
+    renderClassicLayout();
   };
 
-  const applyBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;padding:2px 6px;font-size:11px;border-radius:3px;font-weight:bold;", "套用序列");
+  const applyBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;padding:2px 6px;font-size:11px;border-radius:3px;font-weight:bold;", "重置序列");
   applyBtn.onclick = function () {
     const chosen = presets[pSel.value];
     if (!chosen) return;
