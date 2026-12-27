@@ -2886,28 +2886,82 @@ const power = db ? ((db.atk || 0) + (db.matk || 0) + (db.def || 0) * 2) : 30;
 const baseVal = Math.max(250, Math.floor(power * 4.5) + (it.refine || 0) * 600);
 return hasMerchantDiscount() ? Math.floor(baseVal * 1.24) : baseVal;
 }
+function ensureAllShopEquipsInDB() {
+  if (typeof EQ_DB === "undefined" || !Array.isArray(EQ_DB) || !Array.isArray(SHOP_CATALOG)) return;
+  SHOP_CATALOG.forEach(function (item) {
+    if (!item || !item.eqName) return;
+    const eqName = item.eqName;
+    if (EQ_DB.some(function (e) { return e.name === eqName || e.id === ("shop_" + eqName); })) return;
+    const descStr = item.desc || "";
+    const mAtk = descStr.match(/ATK\s*\+\s*(\d+)/i);
+    const mMatk = descStr.match(/MATK\s*\+\s*(\d+)/i);
+    const mDef = descStr.match(/DEF\s*\+\s*(\d+)/i);
+    const mSlot = descStr.match(/(\d+)\s*洞/);
+    let slotType = "weapon";
+    if (item.cat === "shield") slotType = "shield";
+    else if (item.cat === "armor") slotType = "armor";
+    else if (item.cat === "garment") slotType = "garment";
+    else if (item.cat === "shoes") slotType = "shoes";
+    else if (item.cat === "acc") slotType = "acc";
+    else if (item.cat === "head") {
+      slotType = descStr.includes("頭中") ? "head_mid" : (descStr.includes("頭下") ? "head_low" : "head_top");
+    }
+    const is2h = descStr.includes("雙手");
+    const roSp = (typeof window.getROEquipSpecByName === "function") ? window.getROEquipSpecByName(eqName) : null;
+    EQ_DB.push({
+      id: "shop_" + eqName,
+      name: eqName,
+      slot: slotType,
+      hand: is2h ? "2h" : "1h",
+      atk: (roSp && typeof roSp.atk === "number") ? roSp.atk : (mAtk ? parseInt(mAtk[1], 10) : 0),
+      matk: (roSp && typeof roSp.matk === "number") ? roSp.matk : (mMatk ? parseInt(mMatk[1], 10) : 0),
+      def: (roSp && typeof roSp.def === "number") ? roSp.def : (mDef ? parseInt(mDef[1], 10) : 0),
+      slots: mSlot ? parseInt(mSlot[1], 10) : 1
+    });
+  });
+}
+
 function cleanInvalidInvEq() {
-if (typeof state === "undefined" || !Array.isArray(state.invEq)) return;
-if (typeof EQ_DB === "undefined" || !Array.isArray(EQ_DB)) return;
-const fixedList = [];
-state.invEq.forEach(function (it) {
-if (!it || !it.dbId) return;
-if (EQ_DB.some(function (e) { return e.id === it.dbId; })) {
-fixedList.push(it);
-return;
+  ensureAllShopEquipsInDB();
+  if (typeof state === "undefined" || !Array.isArray(state.invEq)) return;
+  if (typeof EQ_DB === "undefined" || !Array.isArray(EQ_DB)) return;
+  const fixedList = [];
+  state.invEq.forEach(function (it) {
+    if (!it || !it.dbId) return;
+    if (EQ_DB.some(function (e) { return e.id === it.dbId; })) {
+      fixedList.push(it);
+      return;
+    }
+    const rawParts = String(it.dbId).split(",");
+    rawParts.forEach(function (part) {
+      const cleanName = part.trim().replace(/^(ex_|norm_|shop_)/, "");
+      if (!cleanName) return;
+      let found = EQ_DB.find(function (e) { return e.name === cleanName || e.id === cleanName; });
+      if (!found) {
+        const roSp = (typeof window.getROEquipSpecByName === "function") ? window.getROEquipSpecByName(cleanName) : null;
+        found = {
+          id: "shop_" + cleanName,
+          name: cleanName,
+          slot: "weapon",
+          hand: "1h",
+          atk: (roSp && roSp.atk) || 20,
+          matk: (roSp && roSp.matk) || 0,
+          def: (roSp && roSp.def) || 0,
+          slots: 1
+        };
+        EQ_DB.push(found);
+      }
+      fixedList.push({
+        uid: it.uid || (Date.now() + Math.random()),
+        dbId: found.id,
+        refine: it.refine || 0,
+        cards: Array.isArray(it.cards) ? it.cards.slice() : []
+      });
+    });
+  });
+  state.invEq = fixedList;
 }
-const rawParts = String(it.dbId).split(",");
-rawParts.forEach(function (part) {
-const cleanName = part.trim().replace(/^(ex_|norm_)/, "");
-if (!cleanName) return;
-const found = EQ_DB.find(function (e) { return e.name === cleanName || e.id === cleanName; });
-if (found) {
-fixedList.push({ uid: Date.now() + Math.random(), dbId: found.id, refine: it.refine || 0, cards: Array.isArray(it.cards) ? it.cards.slice() : [] });
-}
-});
-});
-state.invEq = fixedList;
-}
+
 
 window.toggleShopModal = function () {
 const modal = document.getElementById("ro-merchant-modal");
@@ -3526,9 +3580,21 @@ function getNpcEquipBasePrice(db) {
   if (!db) return 5000;
   const idxInShop = SHOP_NAMES.findIndex(function (n) { return n.startsWith(db.name); });
   if (idxInShop >= 0 && SHOP_PRICES[idxInShop]) return SHOP_PRICES[idxInShop];
-  const power = (db.atk || 0) + (db.matk || 0) + (db.def || 0) * 2;
-  return Math.max(3000, power * 280);
+  const roSp = (typeof window.getROEquipSpecByName === "function") ? window.getROEquipSpecByName(db.name) : null;
+  const reqLv = (roSp && roSp.reqLv) || db.reqLv || 1;
+  const power = (db.atk || 0) + (db.matk || 0) + (db.def || 0) * 3 + (db.slots || 0) * 15;
+  if (reqLv >= 140 || /天龍|龍息|帝國|星辰|元素支配|風鷹|天籟|幻夢|影武|深淵|樞機|聖裁|神匠|生物賢者|奧丁|戰死者|墮落天使|古代奧丁|尼芙菲姆|次元裂縫|亡者之主|達納托斯|混沌巴風特/.test(db.name || "")) {
+    return Math.max(8500000, power * 28000);
+  }
+  if (reqLv >= 95 || /盧恩頭冠|熾天使花冠|暴徒領巾|時光|赤焰小惡魔|紫電|恰克蘭/.test(db.name || "")) {
+    return Math.max(1800000, power * 9500);
+  }
+  if ((roSp && roSp.reqRebirth) || reqLv >= 65) {
+    return Math.max(180000, power * 1800);
+  }
+  return Math.max(6000, power * 450);
 }
+
 function calcCumulativeRefineCost(baseEqPrice, refLv) {
   let total = baseEqPrice;
   const unitCosts = new Array(75000, 350000, 1600000, 7200000, 39000000, 244000000);
@@ -3632,311 +3698,352 @@ function generateVAuctionItems() {
   }
   return items;
 }
+
 function ensureVAuctionState() {
   if (typeof state === "undefined") return;
   const now = Date.now();
   const d = new Date(now);
   const todayStr = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
   if (!state.vAuction || state.vAuction.dateStr !== todayStr || !Array.isArray(state.vAuction.items)) {
-    state.vAuction = {
-      dateStr: todayStr,
-      lastDecayTs: now,
-      items: generateVAuctionItems()
-    };
+    state.vAuction = { dateStr: todayStr, lastDecayTs: now, items: generateVAuctionItems() };
     if (typeof saveAll === "function") saveAll();
   } else {
     const elapsedHrs = Math.floor((now - (state.vAuction.lastDecayTs || now)) / 3600000);
     if (elapsedHrs >= 1 && state.vAuction.items.length > 0) {
       const removeCnt = Math.min(state.vAuction.items.length, elapsedHrs * 24);
       for (let k = 0; k < removeCnt; k++) {
-        const rIdx = Math.floor(Math.random() * state.vAuction.items.length);
-        state.vAuction.items.splice(rIdx, 1);
+        state.vAuction.items.splice(Math.floor(Math.random() * state.vAuction.items.length), 1);
       }
       state.vAuction.lastDecayTs = (state.vAuction.lastDecayTs || now) + elapsedHrs * 3600000;
       if (typeof saveAll === "function") saveAll();
     }
   }
 }
-let curAucTab = "buy";
-let curAucFilter = "all";
+
+let curAucTab = "buy", curAucFilter = "all", curAucSlotFilter = "all", curAucJobFilter = "all";
+let curAucOnlyWearable = false, curAucSort = "none", curAucKw = "", aucComposing = false;
+
 window.toggleVAuctionModal = function () {
   const modal = document.getElementById("ro-vauction-modal");
   if (!modal) return;
-  if (modal.style.display === "none") {
-    ensureVAuctionState();
-    renderVAuctionModal();
-    modal.style.display = "block";
-  } else {
-    modal.style.display = "none";
-  }
+  if (modal.style.display === "none") { ensureVAuctionState(); renderVAuctionModal(false); modal.style.display = "block"; }
+  else { modal.style.display = "none"; }
 };
+
 window._manualRefreshVAuction = function () {
   if (typeof state === "undefined") return;
-  const fee = 100000;
-  if ((state.zeny || 0) < fee) { alert("手動刷新拍賣場需要 100,000 Zeny！"); return; }
-  state.zeny -= fee;
-  const now = Date.now();
-  const d = new Date(now);
-  const todayStr = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-  state.vAuction = { dateStr: todayStr, lastDecayTs: now, items: generateVAuctionItems() };
-  if (typeof addLog === "function") addLog(activeIdx, "🏛️ 花費 100,000z 手動刷新了【虛擬拍賣場】100 項新商品（每日 00:00 亦會統一刷新）！", "log-sys");
+  if ((state.zeny || 0) < 100000) { alert("手動刷新拍賣場需要 100,000 Zeny！"); return; }
+  state.zeny -= 100000;
+  const now = Date.now(), d = new Date(now);
+  state.vAuction = { dateStr: d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), lastDecayTs: now, items: generateVAuctionItems() };
+  if (typeof addLog === "function") addLog(activeIdx, "🏛️ 花費 100,000z 手動刷新了【虛擬拍賣場】100 項新商品！", "log-sys");
   if (typeof saveAll === "function") saveAll();
-  renderVAuctionModal();
+  renderVAuctionModal(false);
 };
+
 window._buyVAuctionItem = function (itemId, buyQty) {
   ensureVAuctionState();
-  const list = state.vAuction.items;
-  const idx = list.findIndex(function (x) { return x.id === itemId; });
+  const list = state.vAuction.items, idx = list.findIndex(function (x) { return x.id === itemId; });
   if (idx === -1) return;
-  const it = list[idx];
-  const actualQty = Math.min(it.qty, buyQty);
-  const totalCost = it.unitPrice * actualQty;
+  const it = list[idx], actualQty = Math.min(it.qty, buyQty), totalCost = it.unitPrice * actualQty;
   if ((state.zeny || 0) < totalCost) { alert("Zeny 不足！需要 " + totalCost.toLocaleString() + " Zeny。"); return; }
   state.zeny -= totalCost;
   if (it.kind === "eq") {
     const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
     state.invEq.push({ uid: newUid, dbId: it.dbId, refine: it.refine, cards: [] });
-  } else if (it.kind === "card") {
-    state.invCards.push(it.cardId);
-  } else if (it.kind === "ore") {
-    state[it.oreKey] = (state[it.oreKey] || 0) + actualQty;
-  }
+  } else if (it.kind === "card") state.invCards.push(it.cardId);
+  else if (it.kind === "ore") state[it.oreKey] = (state[it.oreKey] || 0) + actualQty;
   it.qty -= actualQty;
   if (it.qty <= 0) list.splice(idx, 1);
   if (typeof addLog === "function") addLog(activeIdx, "🏛️ 從虛擬拍賣場購得【" + it.name + "】×" + actualQty + "（-" + totalCost.toLocaleString() + "z）！", "log-drop");
   if (typeof saveAll === "function") saveAll();
   if (typeof renderUI === "function") renderUI();
-  renderVAuctionModal();
+  renderVAuctionModal(true);
 };
 function getBuyingStoreBonusInfo() {
   if (typeof state === "undefined" || !Array.isArray(state.chars)) return { hasStore: false, smithLv: 0, mult: 1.0 };
   const hasStore = state.chars.some(function (c) { return c && c.skills && (c.skills.buying_store || 0) > 0; });
   let smithLv = 0;
-  state.chars.forEach(function (c) {
-    if (c && c.skills && (c.skills.smith_forging || 0) > smithLv) smithLv = c.skills.smith_forging;
-  });
-  const mult = 1.25 + (hasStore ? 0.25 : 0) + smithLv * 0.05;
-  return { hasStore: hasStore, smithLv: smithLv, mult: mult };
+  state.chars.forEach(function (c) { if (c && c.skills && (c.skills.smith_forging || 0) > smithLv) smithLv = c.skills.smith_forging; });
+  return { hasStore: hasStore, smithLv: smithLv, mult: 1.25 + (hasStore ? 0.25 : 0) + smithLv * 0.05 };
 }
+
 window._sellToVirtualPlayer = function (kind, keyOrUid, qty) {
   const info = getBuyingStoreBonusInfo();
-if (!info.hasStore) { alert("隊伍中必須有習得商人技能《開設採購商店》的角色，才能高價賣給虛擬玩家！"); return; }
-if (kind === "eq") {
-const idx = state.invEq.findIndex(function (x) { return String(x.uid) === String(keyOrUid); });
-if (idx === -1) return;
-const it = state.invEq[idx];
-const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
-const baseP = getNpcEquipBasePrice(db);
-const buildCost = (it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP;
-const sellPrice = Math.floor(buildCost * info.mult);
-const eqName = "+" + (it.refine || 0) + " " + (db ? db.name : it.dbId);
-if (!confirm("💰 虛擬玩家高價收購確認：\n確定要將【" + eqName + "】以 " + sellPrice.toLocaleString() + " Zeny（造價 ×" + info.mult.toFixed(2) + " 倍）賣給虛擬玩家嗎？")) return;
-state.invEq.splice(idx, 1);
-state.zeny = (state.zeny || 0) + sellPrice;
-if (typeof addLog === "function") addLog(activeIdx, "💰 透過《開設採購商店》將【" + eqName + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
-} else if (kind === "card") {
-const cIdx = Number(keyOrUid);
-const cid = state.invCards[cIdx];
-const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (c) { return c.id === cid; }) : null;
-if (!cd) return;
-const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
-const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
-const sellPrice = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
-if (!confirm("🃏 虛擬玩家收購卡片確認：\n確定要將【" + cd.name + "】以 " + sellPrice.toLocaleString() + " Zeny 高價賣給虛擬玩家嗎？")) return;
-state.invCards.splice(cIdx, 1);
-state.zeny = (state.zeny || 0) + sellPrice;
-if (typeof addLog === "function") addLog(activeIdx, "🃏 將稀有【" + cd.name + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
-} else if (kind === "ore") {
-const oreMap = {
-ori: { name: "神之金屬", base: 75000 }, elu: { name: "鋁", base: 60000 },
-concOri1: { name: "1階 濃縮神之金屬", base: 350000 }, concElu1: { name: "1階 濃縮鋁", base: 290000 },
-concOri2: { name: "2階 濃縮強神之金屬", base: 1600000 }, concElu2: { name: "2階 濃縮強鋁", base: 1360000 },
-concOri3: { name: "3階 濃縮神之金屬", base: 7200000 }, concElu3: { name: "3階 濃縮鋁", base: 6240000 },
-concOri4: { name: "4階 濃縮神之金屬", base: 39000000 }, concElu4: { name: "4階 濃縮鋁", base: 34200000 },
-concOri5: { name: "5階 濃縮神之金屬", base: 244000000 }, concElu5: { name: "5階 濃縮鋁", base: 215200000 }
+  if (!info.hasStore) { alert("隊伍中必須有習得商人技能《開設採購商店》的角色，才能高價賣給虛擬玩家！"); return; }
+  if (kind === "eq") {
+    const idx = state.invEq.findIndex(function (x) { return String(x.uid) === String(keyOrUid); });
+    if (idx === -1) return;
+    const it = state.invEq[idx], db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+    const baseP = getNpcEquipBasePrice(db);
+    const sellPrice = Math.floor(((it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP) * info.mult);
+    const eqName = "+" + (it.refine || 0) + " " + (db ? db.name : it.dbId);
+    if (!confirm("💰 確定要將【" + eqName + "】以 " + sellPrice.toLocaleString() + " Zeny 賣給虛擬玩家嗎？")) return;
+    state.invEq.splice(idx, 1); state.zeny = (state.zeny || 0) + sellPrice;
+    if (typeof addLog === "function") addLog(activeIdx, "💰 透過《開設採購商店》將【" + eqName + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+  } else if (kind === "card") {
+    const cIdx = Number(keyOrUid), cd = resolveCardMeta(state.invCards[cIdx]);
+    if (!cd) return;
+    const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+    const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
+    const sellPrice = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
+    if (!confirm("🃏 確定要將【" + cd.name + "】以 " + sellPrice.toLocaleString() + " Zeny 高價賣給虛擬玩家嗎？")) return;
+    state.invCards.splice(cIdx, 1); state.zeny = (state.zeny || 0) + sellPrice;
+    if (typeof addLog === "function") addLog(activeIdx, "🃏 將稀有【" + cd.name + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+  } else if (kind === "ore") {
+    const oreMap = { ori: { name: "神之金屬", base: 75000 }, elu: { name: "鋁", base: 60000 }, concOri1: { name: "1階 濃縮神之金屬", base: 350000 }, concElu1: { name: "1階 濃縮鋁", base: 290000 }, concOri2: { name: "2階 濃縮強神之金屬", base: 1600000 }, concElu2: { name: "2階 濃縮強鋁", base: 1360000 }, concOri3: { name: "3階 濃縮神之金屬", base: 7200000 }, concElu3: { name: "3階 濃縮鋁", base: 6240000 }, concOri4: { name: "4階 濃縮神之金屬", base: 39000000 }, concElu4: { name: "4階 濃縮鋁", base: 34200000 }, concOri5: { name: "5階 濃縮神之金屬", base: 244000000 }, concElu5: { name: "5階 濃縮鋁", base: 215200000 } };
+    const om = oreMap[keyOrUid];
+    if (!om || (state[keyOrUid] || 0) < qty) return;
+    const sellPrice = Math.floor(om.base * qty * 1.45);
+    state[keyOrUid] -= qty; state.zeny = (state.zeny || 0) + sellPrice;
+    if (typeof addLog === "function") addLog(activeIdx, "💎 將【" + om.name + "】×" + qty + " 高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+  }
+  if (typeof saveAll === "function") saveAll();
+  if (typeof renderUI === "function") renderUI();
+  renderVAuctionModal(true);
 };
-const om = oreMap[keyOrUid];
-if (!om || (state[keyOrUid] || 0) < qty) return;
-const sellPrice = Math.floor(om.base * qty * 1.45);
-state[keyOrUid] -= qty;
-state.zeny = (state.zeny || 0) + sellPrice;
-if (typeof addLog === "function") addLog(activeIdx, "💎 將【" + om.name + "】×" + qty + " 高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
-}
-if (typeof saveAll === "function") saveAll();
-if (typeof renderUI === "function") renderUI();
-renderVAuctionModal();
-};
-function renderVAuctionModal() {
-const modal = document.getElementById("ro-vauction-modal");
-if (!modal || typeof state === "undefined") return;
-ensureVAuctionState();
-modal.innerHTML = "";
-const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d97706;padding-bottom:8px;margin-bottom:8px;");
-head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🏛️ 虛擬拍賣場（每日 00:00 統一重置｜每小時售出 24 項）"));
-const closeBtn = mk("button", "background:#c0392b;", "✖ 關閉");
-closeBtn.onclick = window.toggleVAuctionModal;
-head.appendChild(closeBtn);
-modal.appendChild(head);
-const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;background:#1f2937;padding:6px 8px;border-radius:5px;margin-bottom:8px;font-size:12px;");
-topBar.appendChild(mk("span", "color:#facc15;font-weight:bold;", "持有 Zeny: " + (state.zeny || 0).toLocaleString() + " z ｜ 場上剩餘：" + state.vAuction.items.length + " 項"));
-const refBtn = mk("button", "background:#2563eb;border-color:#60a5fa;font-size:11px;", "🔄 手動刷新 (100,000z)");
-refBtn.onclick = window._manualRefreshVAuction;
-topBar.appendChild(refBtn);
-modal.appendChild(topBar);
-const modeBar = mk("div", "display:flex;gap:6px;margin-bottom:8px;");
-const bBuy = mk("button", "flex:1;padding:6px;font-weight:bold;background:" + (curAucTab === "buy" ? "#d97706" : "#374151") + ";", "🛒 瀏覽競標區（購買虛擬玩家上架物）");
-const bSell = mk("button", "flex:1;padding:6px;font-weight:bold;background:" + (curAucTab === "sell" ? "#059669" : "#374151") + ";", "💰 採購收購區（高價賣給虛擬玩家）");
-bBuy.onclick = function () { curAucTab = "buy"; renderVAuctionModal(); };
-bSell.onclick = function () { curAucTab = "sell"; renderVAuctionModal(); };
-modeBar.append(bBuy, bSell);
-modal.appendChild(modeBar);
 
-if (curAucTab === "buy") {
-const fBar = mk("div", "display:flex;gap:4px;margin-bottom:8px;");
-const filterOpts = new Array(
-  new Array("all", "全部 (" + state.vAuction.items.length + ")"),
-  new Array("eq", "⚔️ 武器/防具"),
-  new Array("card", "🃏 卡片"),
-  new Array("ore", "💎 精煉礦石")
-);
-filterOpts.forEach(function (pair) {
-const fb = mk("button", "font-size:11px;padding:3px 8px;background:" + (curAucFilter === pair.at(0) ? "#2563eb" : "#1e293b") + ";", pair.at(1));
-fb.onclick = function () { curAucFilter = pair.at(0); renderVAuctionModal(); };
-fBar.appendChild(fb);
-});
-modal.appendChild(fBar);
-const list = state.vAuction.items.filter(function (x) { return curAucFilter === "all" || x.kind === curAucFilter; });
-if (list.length === 0) {
-modal.appendChild(mk("div", "text-align:center;color:#9ca3af;padding:20px;", "此分類商品已被其他虛擬玩家搶購一空！"));
-return;
-}
-function getAucEquipJobAndReqInfo(it) {
-  if (!it || it.kind !== "eq") return "";
-  const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
-  const rawName = (db && db.name) || String(it.name || "").replace(/^\+\d+\s*/, "");
+function getAucEquipFullMeta(dbId, rawItemName) {
+  const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === dbId; }) : null;
+  const rawName = (db && db.name) || String(rawItemName || "").replace(/^\+\d+\s*/, "").replace(/^(ex_|norm_|shop_)/, "");
+  let slotKey = (db && db.slot) || "";
+  if (!slotKey) {
+    if (/盾/.test(rawName)) slotKey = "shield";
+    else if (/頭冠|帽|頭飾|頭巾|頭盔|角冠/.test(rawName)) slotKey = "head_top";
+    else if (/花冠|耳飾|翅膀|防風鏡|望遠鏡/.test(rawName)) slotKey = "head_mid";
+    else if (/領巾|面罩|口罩|卷軸|咬花/.test(rawName)) slotKey = "head_low";
+    else if (/甲|外袍|襯衣|聖職之衣/.test(rawName)) slotKey = "armor";
+    else if (/披肩|斗篷|圍巾|披風/.test(rawName)) slotKey = "garment";
+    else if (/靴/.test(rawName)) slotKey = "shoes";
+    else if (/戒|髮夾|別針|徽章/.test(rawName)) slotKey = "acc";
+    else slotKey = "weapon";
+  }
   const slotMap = { weapon: "武器", shield: "盾牌", head_top: "頭上", head_mid: "頭中", head_low: "頭下", armor: "鎧甲", garment: "披肩", shoes: "鞋子", acc: "飾品" };
-  const slotTxt = db ? ((slotMap[db.slot] || db.slot) + (db.slot === "weapon" ? (db.hand === "2h" ? "·雙手" : "·單手") : "")) : "裝備";
+  const is2h = (db && db.hand === "2h") || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rawName);
+  const slotTxt = (slotMap[slotKey] || slotKey) + (slotKey === "weapon" ? (is2h ? "·雙手" : "·單手") : "");
+  const roSpec = (typeof window.getROEquipSpecByName === "function") ? window.getROEquipSpecByName(rawName) : null;
+  const jobTxt = roSpec ? roSpec.label : "全職業通用";
+  const reqTxt = roSpec ? ("需 Base Lv." + (roSpec.reqLv || 1) + (roSpec.reqRebirth ? " ＋ 華爾基里轉生" : (roSpec.reqTier ? (" ＋ " + roSpec.reqTier + "轉") : ""))) : "無特殊限制";
+  return { db: db, rawName: rawName, slotKey: slotKey, roSpec: roSpec, line: "部位：" + slotTxt + " ｜ 適用職業：" + jobTxt + " ｜ 限制：" + reqTxt };
+}
+function matchAucSlotFilter(slotKey, filterKey) {
+  if (filterKey === "all") return true;
+  if (filterKey === "head") return slotKey === "head_top" || slotKey === "head_mid" || slotKey === "head_low";
+  return slotKey === filterKey;
+}
 
-  let jobTxt = "全職業通用";
-  if (db && Array.isArray(db.jobs) && db.jobs.length > 0 && !db.jobs.includes("all")) {
-    jobTxt = db.jobs.map(function (j) {
-      return (typeof JOBS !== "undefined" && JOBS[j]) ? JOBS[j].name : j;
-    }).join(" / ");
+function matchAucJobFam(meta, famKey) {
+  if (famKey === "all" || !meta.roSpec) return true;
+  const sp = meta.roSpec;
+  if (Array.isArray(sp.fams)) return sp.fams.includes(famKey);
+  if (Array.isArray(sp.jobs)) {
+    const famPrefixes = {
+      novice: ["novice", "super_novice", "hyper_novice"],
+      sword: ["swordman", "knight", "crusader", "lord_knight", "paladin", "rune_knight", "royal_guard", "dragon_knight", "imperial_guard"],
+      mage: ["mage", "wizard", "sage", "high_wizard", "professor", "warlock", "sorcerer", "arch_mage", "elemental_master"],
+      archer: ["archer", "hunter", "bard", "dancer", "sniper", "clown", "gypsy", "ranger", "minstrel", "wanderer", "windhawk", "troubadour", "trouvere"],
+      acolyte: ["acolyte", "priest", "monk", "high_priest", "champion", "arch_bishop", "sura", "cardinal", "inquisitor"],
+      thief: ["thief", "assassin", "rogue", "assassin_cross", "stalker", "guillotine_cross", "shadow_chaser", "shadow_cross", "abyss_chaser"],
+      merchant: ["merchant", "blacksmith", "alchemist", "whitesmith", "creator", "mechanic", "genetic", "meister", "biolo"]
+    };
+    return sp.jobs.some(function (j) { return (famPrefixes[famKey] || []).includes(j); });
+  }
+  return true;
+}
+
+function renderVAuctionModal(onlyBody) {
+  const modal = document.getElementById("ro-vauction-modal");
+  if (!modal || typeof state === "undefined") return;
+  ensureVAuctionState();
+
+  if (!onlyBody || !document.getElementById("ro-auc-body-wrap")) {
+    modal.innerHTML = "";
+    const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d97706;padding-bottom:8px;margin-bottom:8px;");
+    head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🏛️ 虛擬拍賣場（每日 00:00 統一重置｜每小時售出 24 項）"));
+    const closeBtn = mk("button", "background:#c0392b;", "✖ 關閉");
+    closeBtn.onclick = window.toggleVAuctionModal;
+    head.appendChild(closeBtn);
+    modal.appendChild(head);
+
+    const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;background:#1f2937;padding:6px 8px;border-radius:5px;margin-bottom:8px;font-size:12px;");
+    topBar.appendChild(mk("span", "color:#facc15;font-weight:bold;", "持有 Zeny: " + (state.zeny || 0).toLocaleString() + " z ｜ 場上剩餘：" + state.vAuction.items.length + " 項"));
+    const refBtn = mk("button", "background:#2563eb;border-color:#60a5fa;font-size:11px;", "🔄 手動刷新 (100,000z)");
+    refBtn.onclick = window._manualRefreshVAuction;
+    topBar.appendChild(refBtn);
+    modal.appendChild(topBar);
+
+    const modeBar = mk("div", "display:flex;gap:6px;margin-bottom:8px;");
+    const bBuy = mk("button", "flex:1;padding:6px;font-weight:bold;background:" + (curAucTab === "buy" ? "#d97706" : "#374151") + ";", "🛒 瀏覽競標區（購買虛擬玩家上架物）");
+    const bSell = mk("button", "flex:1;padding:6px;font-weight:bold;background:" + (curAucTab === "sell" ? "#059669" : "#374151") + ";", "💰 採購收購區（高價賣給虛擬玩家）");
+    bBuy.onclick = function () { curAucTab = "buy"; renderVAuctionModal(false); };
+    bSell.onclick = function () { curAucTab = "sell"; renderVAuctionModal(false); };
+    modeBar.append(bBuy, bSell);
+    modal.appendChild(modeBar);
+
+    const fBar = mk("div", "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;align-items:center;");
+    [["all", "全部"], ["eq", "⚔️ 武器/防具"], ["card", "🃏 卡片"], ["ore", "💎 精煉礦石"]].forEach(function (pair) {
+      const fb = mk("button", "font-size:11px;padding:3px 8px;font-weight:bold;background:" + (curAucFilter === pair[0] ? "#2563eb" : "#1e293b") + ";border:1px solid " + (curAucFilter === pair[0] ? "#60a5fa" : "#475569") + ";", pair[1]);
+      fb.onclick = function () { curAucFilter = pair[0]; renderVAuctionModal(false); };
+      fBar.appendChild(fb);
+    });
+
+    const sortSel = mk("select", "margin-left:auto;padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;background:#0f172a;border:1px solid #f59e0b;color:#facc15;cursor:pointer;");
+    [["none", "🔃 預設順序"], ["price_asc", "🪙 價格低 ➔ 高"], ["price_desc", "💎 價格高 ➔ 低"], ["ref_desc", "🔥 精煉高 ➔ 低"]].forEach(function (sp) {
+      const o = document.createElement("option"); o.value = sp[0]; o.textContent = sp[1];
+      if (curAucSort === sp[0]) o.selected = true;
+      sortSel.appendChild(o);
+    });
+    sortSel.onchange = function () { curAucSort = sortSel.value; renderVAuctionModal(true); };
+    fBar.appendChild(sortSel);
+    modal.appendChild(fBar);
+    if (curAucFilter === "all" || curAucFilter === "eq") {
+      const subBar = mk("div", "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;padding:5px;background:#0f172a;border:1px solid #334155;border-radius:5px;align-items:center;");
+      [["all", "全部位"], ["weapon", "武器"], ["shield", "盾牌"], ["head", "頭飾"], ["armor", "鎧甲"], ["garment", "披肩"], ["shoes", "鞋子"], ["acc", "飾品"]].forEach(function (sp) {
+        const active = curAucSlotFilter === sp[0];
+        const sb = mk("button", "font-size:10px;padding:2px 6px;border-radius:3px;background:" + (active ? "#0284c7" : "#1e293b") + ";border:1px solid " + (active ? "#38bdf8" : "#334155") + ";color:" + (active ? "#fff" : "#cbd5e1") + ";", sp[1]);
+        sb.onclick = function () { curAucSlotFilter = sp[0]; renderVAuctionModal(false); };
+        subBar.appendChild(sb);
+      });
+
+      const jobSel = mk("select", "margin-left:auto;padding:2px 5px;font-size:11px;border-radius:4px;background:#1e293b;border:1px solid #475569;color:#93c5fd;");
+      [["all", "👥 全部職業系"], ["sword", "⚔️ 劍士/騎士/十字軍"], ["mage", "🧙 魔法師/巫師/賢者"], ["archer", "🏹 弓箭手/獵人/詩舞"], ["acolyte", "✝️ 服事/祭司/武道家"], ["thief", "🗡️ 盜賊/刺客/流氓"], ["merchant", "⚒️ 商人/鐵匠/鍊金"], ["novice", "🌱 初心者系"]].forEach(function (jp) {
+        const o = document.createElement("option"); o.value = jp[0]; o.textContent = jp[1];
+        if (curAucJobFilter === jp[0]) o.selected = true;
+        jobSel.appendChild(o);
+      });
+      jobSel.onchange = function () { curAucJobFilter = jobSel.value; renderVAuctionModal(true); };
+      subBar.appendChild(jobSel);
+
+      const wearLbl = mk("label", "display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#4ade80;cursor:pointer;margin-left:4px;");
+      const wearChk = document.createElement("input"); wearChk.type = "checkbox"; wearChk.checked = !!curAucOnlyWearable;
+      wearChk.onchange = function () { curAucOnlyWearable = wearChk.checked; renderVAuctionModal(true); };
+      wearLbl.append(wearChk, mk("span", "", "只看當前角色可穿"));
+      subBar.appendChild(wearLbl);
+      modal.appendChild(subBar);
+    }
+
+    const sBar = mk("div", "display:flex;gap:6px;margin-bottom:8px;");
+    const sInp = mk("input", "flex:1;padding:5px 8px;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:4px;font-size:12px;");
+    sInp.type = "text"; sInp.value = curAucKw; sInp.placeholder = "🔍 輸入裝備名、卡片名、礦石、職業或屬性搜尋...";
+    sInp.addEventListener("compositionstart", function () { aucComposing = true; });
+    sInp.addEventListener("compositionend", function () { aucComposing = false; curAucKw = sInp.value; renderVAuctionModal(true); });
+    sInp.addEventListener("input", function () { if (!aucComposing) { curAucKw = sInp.value; renderVAuctionModal(true); } });
+    const clrB = mk("button", "background:#475569;font-size:11px;", "清除");
+    clrB.onclick = function () { curAucKw = ""; sInp.value = ""; renderVAuctionModal(true); sInp.focus(); };
+    sBar.append(sInp, clrB);
+    modal.appendChild(sBar);
+
+    const bodyWrap = mk("div"); bodyWrap.id = "ro-auc-body-wrap";
+    modal.appendChild(bodyWrap);
+  }
+
+  const body = document.getElementById("ro-auc-body-wrap");
+  if (!body) return;
+  body.innerHTML = "";
+  const kw = (curAucKw || "").trim().toLowerCase();
+  const curChar = Array.isArray(state.chars) ? state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0] : null;
+
+  if (curAucTab === "buy") {
+    let list = state.vAuction.items.filter(function (it) {
+      if (curAucFilter !== "all" && it.kind !== curAucFilter) return false;
+      if (it.kind === "eq") {
+        const meta = getAucEquipFullMeta(it.dbId, it.name);
+        if (!matchAucSlotFilter(meta.slotKey, curAucSlotFilter) || !matchAucJobFam(meta, curAucJobFilter)) return false;
+        if (curAucOnlyWearable && curChar && typeof window.checkCharCanEquip === "function" && !window.checkCharCanEquip(curChar, it.dbId).ok) return false;
+        if (kw && !(it.name + " " + meta.line + " " + (it.desc || "")).toLowerCase().includes(kw)) return false;
+      } else {
+        if (curAucFilter === "all" && (curAucSlotFilter !== "all" || curAucJobFilter !== "all" || curAucOnlyWearable)) return false;
+        if (kw && !(it.name + " " + (it.tierTag || "") + " " + (it.desc || "")).toLowerCase().includes(kw)) return false;
+      }
+      return true;
+    });
+    if (curAucSort === "price_asc") list.sort(function (a, b) { return a.unitPrice - b.unitPrice; });
+    else if (curAucSort === "price_desc") list.sort(function (a, b) { return b.unitPrice - a.unitPrice; });
+    else if (curAucSort === "ref_desc") list.sort(function (a, b) { return (b.refine || 0) - (a.refine || 0); });
+    if (list.length === 0) { body.appendChild(mk("div", "text-align:center;color:#9ca3af;padding:20px;", "找不到符合篩選條件的商品！")); return; }
+
+    list.forEach(function (it) {
+      const row = mk("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;");
+      const left = mk("div", "font-size:11px;line-height:1.5;");
+      const nameColor = it.kind === "card" ? (it.tierTag && it.tierTag.includes("MVP") ? "#f472b6" : "#facc15") : (it.refine >= 21 ? "#fb923c" : "#f8fafc");
+      left.appendChild(mk("b", "color:" + nameColor + ";font-size:12px;", it.name + (it.tierTag ? (" [" + it.tierTag + "]") : "") + (it.qty > 1 ? (" ×" + it.qty + "顆") : "")));
+      if (it.kind === "eq") left.appendChild(mk("div", "color:#93c5fd;font-size:11px;margin-top:1px;", getAucEquipFullMeta(it.dbId, it.name).line));
+      left.appendChild(mk("div", "color:#94a3b8;", it.desc));
+      left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
+      const right = mk("div", "display:flex;gap:4px;flex-shrink:0;");
+      if (it.kind === "ore" && it.qty > 1) {
+        const bOne = mk("button", "background:#0284c7;font-size:11px;", "買1顆"); bOne.disabled = (state.zeny || 0) < it.unitPrice; bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
+        const bAll = mk("button", "background:#15803d;font-size:11px;", "全包(" + it.qty + ")"); bAll.disabled = (state.zeny || 0) < it.unitPrice * it.qty; bAll.onclick = function () { window._buyVAuctionItem(it.id, it.qty); };
+        right.append(bOne, bAll);
+      } else {
+        const bOne = mk("button", "background:#15803d;font-size:11px;", "立即購買"); bOne.disabled = (state.zeny || 0) < it.unitPrice; bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
+        right.appendChild(bOne);
+      }
+      row.append(left, right); body.appendChild(row);
+    });
   } else {
-    if (/拳刃/.test(rawName)) jobTxt = "刺客 / 十字刺客 / 斬首者 / 影武";
-    else if (/拳套|虎爪|連擊拳|破魔拳/.test(rawName)) jobTxt = "武道家 / 武術宗師 / 修羅 / 聖裁者";
-    else if (/弓|弩/.test(rawName)) jobTxt = "弓箭手 / 獵人 / 神射手 / 遊俠 / 風鷹師 / 詩舞 / 流氓系";
-    else if (/琴|吉他/.test(rawName)) jobTxt = "詩人 / 搞笑藝人 / 宮廷畫師 / 吟遊詩人";
-    else if (/鞭/.test(rawName)) jobTxt = "舞孃 / 冷豔舞姬 / 浪跡舞者 / 絢麗舞者";
-    else if (/魔杖|巫杖|大巫師|法典|日記|書/.test(rawName)) jobTxt = "法師 / 巫師 / 賢者 / 咒術 / 妖術 / 祭司系";
-    else if (/聖杖|權杖/.test(rawName)) jobTxt = "服事 / 祭司 / 神官 / 大主教 / 樞機主教";
-    else if (/長矛|長槍|三叉戟|聖槍/.test(rawName)) jobTxt = "劍士 / 騎士 / 十字軍 / 盧恩 / 皇家 / 龍爵 / 聖衛";
-    else if (/雙手劍|巨劍|狂擊之劍|紫電/.test(rawName)) jobTxt = "劍士 / 騎士 / 騎士領主 / 盧恩騎士 / 盧恩龍爵";
-    else if (/斧/.test(rawName)) jobTxt = "商人 / 鐵匠 / 鍊金 / 神工匠 / 機械工匠 / 機甲神匠";
-    else if (/短劍|短錐/.test(rawName)) jobTxt = "全職業通用（初心者/法師/弓手/劍/盜/商）";
-  }
+    const info = getBuyingStoreBonusInfo();
+    const banner = mk("div", "background:#064e3b;border:1px solid #10b981;border-radius:5px;padding:7px 8px;margin-bottom:8px;font-size:11px;line-height:1.5;color:#d1fae5;");
+    banner.textContent = info.hasStore
+      ? ("✔《開設採購商店》已啟動！當前裝備收購倍率：造價 ×" + info.mult.toFixed(2) + " 倍（含鐵匠《武器製作》Lv." + info.smithLv + " 加成 +" + (info.smithLv * 5) + "%；藥水類禁止上架）。")
+      : "🔒 需隊伍中任一商人系角色習得《開設採購商店》，才可將高精煉武器、卡片與稀有礦石高價賣給虛擬玩家！";
+    body.appendChild(banner);
+    if (!info.hasStore) return;
 
-  let reqTxt = "無等級限制";
-  if (db && db.reqLv) {
-    reqTxt = "需 Base Lv." + db.reqLv;
-  } else if (/天龍|龍息|帝國|星辰|元素支配|風鷹|天籟|幻夢|影武|深淵幻影|樞機|聖裁|神匠|生物賢者|奧丁|戰死者|墮落天使|深淵暗影|幻影守護|古代奧丁|深淵支配|尼芙菲姆|幻影極限|次元裂縫|亡者之主|達納托斯|混沌巴風特/.test(rawName)) {
-    reqTxt = "四轉頂級神裝（建議 Lv.150+）";
-  } else if (/盧恩頭冠|熾天使花冠|暴徒領巾|時光|赤焰小惡魔|紫電|恰克蘭|龍息/.test(rawName)) {
-    reqTxt = "三轉進階裝備（建議 Lv.100+）";
-  } else if (/剛尼爾|刺殺拳刃|元素魔杖|精靈弓|狂暴颶風斧|大主教聖杖|巴基力|魔王|白銀神盾|紅蓮劍|大巫師|熾天使之弓|狂擊之劍|毀滅之杖/.test(rawName)) {
-    reqTxt = "轉生 / 二轉進階（建議 Lv.70+）";
+    let sellEntries = [];
+    if (curAucFilter === "all" || curAucFilter === "eq") {
+      (Array.isArray(state.invEq) ? state.invEq : []).forEach(function (it) {
+        const meta = getAucEquipFullMeta(it.dbId, "");
+        if (!matchAucSlotFilter(meta.slotKey, curAucSlotFilter) || !matchAucJobFam(meta, curAucJobFilter)) return;
+        if (curAucOnlyWearable && curChar && typeof window.checkCharCanEquip === "function" && !window.checkCharCanEquip(curChar, it.dbId).ok) return;
+        const baseP = getNpcEquipBasePrice(meta.db);
+        const sellP = Math.floor(((it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP) * info.mult);
+        const title = "+" + (it.refine || 0) + " " + meta.rawName;
+        if (kw && !(title + " " + meta.line).toLowerCase().includes(kw)) return;
+        sellEntries.push({ kind: "eq", uid: it.uid, refine: it.refine || 0, price: sellP, title: title, sub: meta.line, badge: "⚔️ 裝備" });
+      });
+    }
+    if ((curAucFilter === "all" || curAucFilter === "card") && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable) {
+      (Array.isArray(state.invCards) ? state.invCards : []).forEach(function (cid, cIdx) {
+        const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
+        if (!cd) return;
+        const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+        const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
+        const sellP = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
+        if (kw && !(cd.name + " " + (cd.desc || "")).toLowerCase().includes(kw)) return;
+        sellEntries.push({ kind: "card", cIdx: cIdx, refine: 0, price: sellP, title: cd.name, sub: cd.desc || "卡片", badge: "🃏 卡片" });
+      });
+    }
+    if ((curAucFilter === "all" || curAucFilter === "ore") && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable) {
+      [{ k: "ori", n: "神之金屬", b: 75000 }, { k: "elu", n: "鋁", b: 60000 }, { k: "concOri1", n: "1階 濃縮神之金屬", b: 350000 }, { k: "concElu1", n: "1階 濃縮鋁", b: 290000 }, { k: "concOri2", n: "2階 濃縮強神之金屬", b: 1600000 }, { k: "concElu2", n: "2階 濃縮強鋁", b: 1360000 }, { k: "concOri3", n: "3階 濃縮神之金屬", b: 7200000 }, { k: "concElu3", n: "3階 濃縮鋁", b: 6240000 }, { k: "concOri4", n: "4階 濃縮神之金屬", b: 39000000 }, { k: "concElu4", n: "4階 濃縮鋁", b: 34200000 }, { k: "concOri5", n: "5階 濃縮神之金屬", b: 244000000 }, { k: "concElu5", n: "5階 濃縮鋁", b: 215200000 }].forEach(function (om) {
+        const cnt = state[om.k] || 0;
+        if (cnt <= 0 || (kw && !om.n.toLowerCase().includes(kw))) return;
+        sellEntries.push({ kind: "ore", oreKey: om.k, refine: 0, price: Math.floor(om.b * 1.45), title: om.n + "（持有 " + cnt + " 顆）", sub: "稀有礦石高價收購（溢價 +45%）", badge: "💎 礦石" });
+      });
+    }
+    if (curAucSort === "price_asc") sellEntries.sort(function (a, b) { return a.price - b.price; });
+    else if (curAucSort === "price_desc") sellEntries.sort(function (a, b) { return b.price - a.price; });
+    else if (curAucSort === "ref_desc") sellEntries.sort(function (a, b) { return b.refine - a.refine; });
+    if (sellEntries.length === 0) { body.appendChild(mk("div", "text-align:center;color:#9ca3af;padding:20px;", "倉庫中沒有符合條件的可收購物品！")); return; }
+
+    sellEntries.forEach(function (ent) {
+      const r = mk("div", "background:#1e293b;border:1px solid #334155;padding:6px 8px;border-radius:5px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;");
+      const left = mk("div", "line-height:1.45;");
+      left.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "[" + ent.badge + "] " + ent.title));
+      left.appendChild(mk("div", "color:#93c5fd;", ent.sub));
+      left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "收購價：" + ent.price.toLocaleString() + " Zeny"));
+      const sb = mk("button", "background:#059669;font-size:11px;flex-shrink:0;", ent.kind === "ore" ? "賣1顆" : "賣給玩家");
+      sb.onclick = function () {
+        if (ent.kind === "eq") window._sellToVirtualPlayer("eq", ent.uid, 1);
+        else if (ent.kind === "card") window._sellToVirtualPlayer("card", ent.cIdx, 1);
+        else if (ent.kind === "ore") window._sellToVirtualPlayer("ore", ent.oreKey, 1);
+      };
+      r.append(left, sb); body.appendChild(r);
+    });
   }
-  return "部位：" + slotTxt + " ｜ 適用職業：" + jobTxt + " ｜ 限制：" + reqTxt;
 }
 
-list.forEach(function (it) {
-const row = mk("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;");
-const left = mk("div", "font-size:11px;line-height:1.5;");
-const nameColor = it.kind === "card" ? (it.tierTag && it.tierTag.includes("MVP") ? "#f472b6" : "#facc15") : (it.refine >= 21 ? "#fb923c" : "#f8fafc");
-left.appendChild(mk("b", "color:" + nameColor + ";font-size:12px;", it.name + (it.tierTag ? (" [" + it.tierTag + "]") : "") + (it.qty > 1 ? (" ×" + it.qty + "顆") : "")));
-if (it.kind === "eq") {
-  left.appendChild(mk("div", "color:#93c5fd;font-size:11px;margin-top:1px;", getAucEquipJobAndReqInfo(it)));
-}
-left.appendChild(mk("div", "color:#94a3b8;", it.desc));
-left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
-const right = mk("div", "display:flex;gap:4px;flex-shrink:0;");
-if (it.kind === "ore" && it.qty > 1) {
-const bOne = mk("button", "background:#0284c7;font-size:11px;", "買1顆");
-bOne.disabled = (state.zeny || 0) < it.unitPrice;
-bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
-const bAll = mk("button", "background:#15803d;font-size:11px;", "全包(" + it.qty + ")");
-bAll.disabled = (state.zeny || 0) < it.unitPrice * it.qty;
-bAll.onclick = function () { window._buyVAuctionItem(it.id, it.qty); };
-right.append(bOne, bAll);
-} else {
-const bOne = mk("button", "background:#15803d;font-size:11px;", "立即購買");
-bOne.disabled = (state.zeny || 0) < it.unitPrice;
-bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
-right.appendChild(bOne);
-}
-row.append(left, right);
-modal.appendChild(row);
-});
-} else {
-const info = getBuyingStoreBonusInfo();
-const banner = mk("div", "background:#064e3b;border:1px solid #10b981;border-radius:5px;padding:7px 8px;margin-bottom:8px;font-size:11px;line-height:1.5;color:#d1fae5;");
-banner.textContent = info.hasStore
-? ("✔《開設採購商店》已啟動！當前裝備收購倍率：造價 ×" + info.mult.toFixed(2) + " 倍（含鐵匠《武器製作》Lv." + info.smithLv + " 加成 +" + (info.smithLv * 5) + "%；藥水類禁止上架）。")
-: "🔒 需隊伍中任一商人系角色習得《開設採購商店》，才可將高精煉武器、卡片與稀有礦石高價賣給虛擬玩家！";
-modal.appendChild(banner);
-if (!info.hasStore) return;
-modal.appendChild(mk("div", "color:#fbbf24;font-weight:bold;font-size:12px;margin:6px 0 4px 0;", "⚔️ 倉庫裝備高價收購（建議衝高精煉後賣出）："));
-const eqListSell = Array.isArray(state.invEq) ? state.invEq : new Array();
-eqListSell.forEach(function (it) {
-const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
-const baseP = getNpcEquipBasePrice(db);
-const buildCost = (it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP;
-const sellP = Math.floor(buildCost * info.mult);
-const r = mk("div", "background:#1e293b;padding:5px 8px;border-radius:4px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:11px;");
-r.appendChild(mk("span", "", "+" + (it.refine || 0) + " " + (db ? db.name : it.dbId) + "（收購價：" + sellP.toLocaleString() + "z）"));
-const sb = mk("button", "background:#059669;font-size:11px;", "賣給玩家");
-sb.onclick = function () { window._sellToVirtualPlayer("eq", it.uid, 1); };
-r.appendChild(sb);
-modal.appendChild(r);
-});
-modal.appendChild(mk("div", "color:#38bdf8;font-weight:bold;font-size:12px;margin:8px 0 4px 0;", "🃏 倉庫卡片高價收購："));
-const cardListSell = Array.isArray(state.invCards) ? state.invCards : new Array();
-cardListSell.forEach(function (cid, cIdx) {
-const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (c) { return c.id === cid; }) : null;
-if (!cd) return;
-const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
-const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
-const sellP = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
-const r = mk("div", "background:#1e293b;padding:5px 8px;border-radius:4px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:11px;");
-r.appendChild(mk("span", "", cd.name + "（收購價：" + sellP.toLocaleString() + "z）"));
-const sb = mk("button", "background:#059669;font-size:11px;", "賣給玩家");
-sb.onclick = function () { window._sellToVirtualPlayer("card", cIdx, 1); };
-r.appendChild(sb);
-modal.appendChild(r);
-});
-modal.appendChild(mk("div", "color:#f472b6;font-weight:bold;font-size:12px;margin:8px 0 4px 0;", "💎 稀有礦石高價收購（溢價 +45%）："));
-const oreSellDefs = new Array(
-  { k: "ori", n: "神之金屬", b: 75000 }, { k: "elu", n: "鋁", b: 60000 },
-  { k: "concOri1", n: "1階 濃縮神之金屬", b: 350000 }, { k: "concElu1", n: "1階 濃縮鋁", b: 290000 },
-  { k: "concOri2", n: "2階 濃縮強神之金屬", b: 1600000 }, { k: "concElu2", n: "2階 濃縮強鋁", b: 1360000 },
-  { k: "concOri3", n: "3階 濃縮神之金屬", b: 7200000 }, { k: "concElu3", n: "3階 濃縮鋁", b: 6240000 },
-  { k: "concOri4", n: "4階 濃縮神之金屬", b: 39000000 }, { k: "concElu4", n: "4階 濃縮鋁", b: 34200000 },
-  { k: "concOri5", n: "5階 濃縮神之金屬", b: 244000000 }, { k: "concElu5", n: "5階 濃縮鋁", b: 215200000 }
-);
-oreSellDefs.forEach(function (om) {
-const cnt = state[om.k] || 0;
-if (cnt <= 0) return;
-const unitP = Math.floor(om.b * 1.45);
-const r = mk("div", "background:#1e293b;padding:5px 8px;border-radius:4px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:11px;");
-r.appendChild(mk("span", "", om.n + "（持有 " + cnt + " 顆｜單顆收購：" + unitP.toLocaleString() + "z）"));
-const b1 = mk("button", "background:#059669;font-size:11px;", "賣1顆");
-b1.onclick = function () { window._sellToVirtualPlayer("ore", om.k, 1); };
-r.appendChild(b1);
-modal.appendChild(r);
-});
-}
-}
-function updateAutoSellBtnStyle(btn) {
+
 const onStr = (typeof state !== "undefined" && state.autoSellJunk) ? "1" : "0";
 if (btn.dataset.lastState === onStr) return;
 btn.dataset.lastState = onStr;
