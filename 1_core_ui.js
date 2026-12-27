@@ -1,0 +1,4061 @@
+/**
+ * 1_core_ui.js - 三主分頁、Alt+Q/A經典面板、角色立繪、隊伍編制、戰鬥策略、自動施放規則器、華爾基里轉生、道具商人與自動清白裝
+ */
+(function () {
+  'use strict';
+
+  function mk(t, s, txt) {
+    const e = document.createElement(t);
+    if (s) e.style.cssText = s;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+
+  // ==================== 一、12 人分隊編制與隊長跟隨系統 ====================
+  function ensurePartyData() {
+    try {
+      if (typeof state === "undefined" || !state.chars) return;
+      if (!state.partyLeaders) state.partyLeaders = { 1: 0, 2: -1, 3: -1, 4: -1 };
+      if (typeof state.autoFollowLeader === "undefined") state.autoFollowLeader = true;
+      state.chars.forEach(function (c) {
+        if (typeof c.partyId === "undefined") c.partyId = 1;
+      });
+    } catch (e) {}
+  }
+
+  window._followPartyLeader = function (pId, silent) {
+    try {
+      ensurePartyData();
+      const targetParty = pId || state.chars[activeIdx].partyId || 1;
+      if (targetParty === 0) {
+        if (!silent) alert("目前角色為「單練模式」，請先加入第 1~4 隊！");
+        return;
+      }
+      let leaderIdx = state.partyLeaders[targetParty];
+      if (leaderIdx === undefined || leaderIdx < 0 || !state.chars[leaderIdx] || state.chars[leaderIdx].partyId !== targetParty) {
+        leaderIdx = state.chars.findIndex(function (c) { return c.partyId === targetParty; });
+        state.partyLeaders[targetParty] = leaderIdx;
+      }
+      if (leaderIdx < 0) return;
+
+      const leader = state.chars[leaderIdx];
+      const targetMap = leader.map;
+      let movedCount = 0;
+
+      state.chars.forEach(function (c, idx) {
+        if (c.partyId === targetParty && idx !== leaderIdx) {
+          if (c.map !== targetMap) {
+            c.map = targetMap;
+            if (typeof mobs !== "undefined") mobs[idx] = null;
+            movedCount++;
+          }
+        }
+      });
+
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      if (!silent && typeof addLog === "function") {
+        const mapName = (typeof MAPS !== "undefined" && MAPS[targetMap]) ? MAPS[targetMap].name : targetMap;
+        addLog(activeIdx, "🚩 【第 " + targetParty + " 隊】共 " + movedCount + " 名隊員已跟隨隊長【" + leader.name + "】前往【" + mapName + "】！", "log-sys");
+      }
+    } catch (e) {}
+  };
+
+  window._setAsPartyLeader = function () {
+          try {
+        ensurePartyData();
+        const tabs = Array.from(document.querySelectorAll("#char-tabs .tab-btn"));
+        tabs.forEach(function (tab, idx) {
+          const ch = state.chars[idx];
+          if (!ch) return;
+          const deadTag = (ch._deadUntil && ch.hp <= 0) ? "💀" : "";
+          const badge = deadTag + (ch.partyId > 0 ? ("[" + ch.partyId + "隊" + (state.partyLeaders[ch.partyId] === idx ? "👑" : "") + "] ") : "[單] ");
+          tab.textContent = badge + ch.name;
+          if (deadTag) tab.style.color = "#f87171";
+        });
+      } catch (e) {}
+
+  };
+
+  window._resetSingleChar = function () {
+    try {
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      const c = state.chars[idx];
+      if (!c) return;
+      const jobTitle = (typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].name : c.job;
+      if (!confirm("🔄 第一次確認：\n確定要將【" + c.name + "】(Lv." + (c.baseLv || 1) + " " + jobTitle + ") 重置回初心者 Base Lv.1 / Job Lv.1 嗎？\n（身上穿戴的裝備會自動安全卸下放回共用倉庫，Zeny 與倉庫道具全部保留）")) return;
+      if (!confirm("⚠️ 第二次防呆確認（無法復原）：\n重置後【" + c.name + "】的等級、素質、已學技能、自動施放規則" + (c.isRebirth ? "以及【華爾基里轉生狀態】" : "") + "將全部歸零重新開始！\n確定要執行重置嗎？")) return;
+
+      if (typeof stopChar === "function") stopChar(idx);
+      if (c.equip && typeof unequipSlot === "function") {
+        Object.keys(c.equip).forEach(function (sl) {
+          if (c.equip[sl]) unequipSlot(sl);
+        });
+      }
+      c.job = "novice";
+      c.baseLv = 1;
+      c.baseExp = 0;
+      c.jobLv = 1;
+      c.jobExp = 0;
+      c.stats = { STR: 1, AGI: 1, VIT: 1, INT: 1, DEX: 1, LUK: 1 };
+      if (c.autoStatCfg) c.autoStatCfg.enabled = false;
+      c.statPts = 48;
+      c.skills = {};
+      c.skillPts = 0;
+      c.isRebirth = false;
+      delete c.rebirthFrom;
+      delete c.plagiarizedSkill;
+      delete c.plagiarizedSkill2;
+      delete c.reproducedSkill;
+      c.activeBuffs = {};
+      c.skillRules = [];
+      c._deadUntil = 0;
+      c._deathStreak = 0;
+      const st = typeof getStats === "function" ? getStats(c) : c;
+      c.hp = st.maxHp || 100;
+      c.sp = st.maxSp || 50;
+      const win = document.getElementById("ro-classic-mid-win");
+      if (win) win.dataset.lastSig = "";
+      if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】已單獨重置回初心者 Lv.1（裝備已自動卸下至倉庫）！", "log-sys");
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+    } catch (e) {}
+  };
+  window._changeCharParty = function (newPid) {
+
+    try {
+      ensurePartyData();
+      const pid = parseInt(newPid, 10);
+      const c = state.chars[activeIdx];
+      const oldPid = c.partyId;
+      c.partyId = pid;
+
+      if (oldPid > 0 && state.partyLeaders[oldPid] === activeIdx) {
+        state.partyLeaders[oldPid] = state.chars.findIndex(function (m) { return m.partyId === oldPid; });
+      }
+      if (pid > 0 && (state.partyLeaders[pid] < 0 || !state.chars[state.partyLeaders[pid]] || state.chars[state.partyLeaders[pid]].partyId !== pid)) {
+        state.partyLeaders[pid] = activeIdx;
+      }
+
+      if (typeof saveAll === "function") saveAll();
+      renderPartyBar();
+    } catch (e) {}
+  };
+
+  function renderPartyBar() {
+    try {
+      ensurePartyData();
+      if (typeof state === "undefined" || !state.chars || typeof activeIdx === "undefined") return;
+      const c = state.chars[activeIdx];
+      if (!c) return;
+
+      const mapSel = document.getElementById("c-map");
+      if (mapSel && !mapSel.dataset.leaderHooked) {
+        mapSel.dataset.leaderHooked = "1";
+        mapSel.addEventListener("change", function () {
+          setTimeout(function () {
+            try {
+              const curChar = state.chars[activeIdx];
+              const pid = curChar.partyId;
+              if (state.autoFollowLeader && pid > 0 && state.partyLeaders[pid] === activeIdx) {
+                window._followPartyLeader(pid, false);
+              }
+            } catch (e) {}
+          }, 50);
+        });
+      }
+
+      const anchorEl = document.getElementById("ro-extra-derived-box") || document.getElementById("ro-custom-stat-box");
+      if (!anchorEl || !anchorEl.parentNode) return;
+
+      let bar = document.getElementById("ro-multi-party-bar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "ro-multi-party-bar";
+        bar.style.cssText = "margin-top:8px; margin-bottom:10px; padding:8px; background:#161d24; border:1px solid #2c3e50; border-radius:6px; font-size:12px;";
+        if (anchorEl.id === "ro-extra-derived-box") {
+          anchorEl.parentNode.insertBefore(bar, anchorEl.nextSibling);
+        } else {
+          anchorEl.parentNode.insertBefore(bar, anchorEl);
+        }
+      }
+
+      const nameInpEl = document.getElementById("c-name");
+      const charTitleEl = nameInpEl && nameInpEl.parentElement ? nameInpEl.parentElement.previousElementSibling : null;
+      if (charTitleEl && !document.getElementById("btn-reset-single-char")) {
+        charTitleEl.style.display = "flex";
+        charTitleEl.style.justifyContent = "space-between";
+        charTitleEl.style.alignItems = "center";
+        const rOneBtn = mk("button", "padding:2px 7px;font-size:11px;background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;border-radius:4px;cursor:pointer;font-weight:bold;white-space:nowrap;", "🔄 重置本角色");
+        rOneBtn.id = "btn-reset-single-char";
+        rOneBtn.title = "單獨將目前角色重置回初心者 Lv.1（裝備自動卸回倉庫）";
+        rOneBtn.onclick = window._resetSingleChar;
+        charTitleEl.appendChild(rOneBtn);
+      }
+      const pid = c.partyId || 0;
+      const isLeader = pid > 0 && state.partyLeaders[pid] === activeIdx;
+      const leaderChar = (pid > 0 && state.partyLeaders[pid] >= 0) ? state.chars[state.partyLeaders[pid]] : null;
+      const members = pid > 0 ? state.chars.filter(function (m) { return m.partyId === pid; }) : [c];
+      const partySig = [activeIdx, pid, isLeader ? 1 : 0, leaderChar ? leaderChar.name : "", members.length, state.autoFollowLeader ? 1 : 0].join("|");
+      if (bar.dataset.lastSig === partySig) return;
+      bar.dataset.lastSig = partySig;
+
+      let inner = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+
+        '<span style="color:#4fc3f7; font-weight:bold;">🛡️ 隊伍編制</span>' +
+        '<select onchange="window._changeCharParty(this.value)" style="padding:2px 6px; font-size:12px; background:#252f3a; color:#fff; border:1px solid #455a64; border-radius:4px;">' +
+          '<option value="1" ' + (pid === 1 ? "selected" : "") + '>第 1 隊 (主力)</option>' +
+          '<option value="2" ' + (pid === 2 ? "selected" : "") + '>第 2 隊 (分隊A)</option>' +
+          '<option value="3" ' + (pid === 3 ? "selected" : "") + '>第 3 隊 (分隊B)</option>' +
+          '<option value="4" ' + (pid === 4 ? "selected" : "") + '>第 4 隊 (分隊C)</option>' +
+          '<option value="0" ' + (pid === 0 ? "selected" : "") + '>單練模式</option>' +
+        '</select>' +
+      '</div>';
+
+      if (pid > 0) {
+        inner += '<div style="display:flex; justify-content:space-between; align-items:center; color:#b0bec5; margin-bottom:6px;">' +
+          '<span>共 ' + members.length + ' 人 | 隊長: <b style="color:#f1c40f">' + (leaderChar ? leaderChar.name : "無") + '</b></span>' +
+          (!isLeader
+            ? '<button onclick="window._setAsPartyLeader()" style="padding:2px 6px; font-size:11px; background:#8e44ad; border-color:#9b59b6;">👑 設為隊長</button>'
+            : '<span style="background:#d35400; color:#fff; font-size:11px; padding:1px 5px; border-radius:3px;">👑 隊長</span>') +
+        '</div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
+          '<button onclick="window._followPartyLeader(' + pid + ', false)" style="flex:1; padding:4px 6px; font-size:11px; background:#2980b9; border-color:#3498db; font-weight:bold;">🚩 跟隨隊長地圖</button>' +
+          '<label style="font-size:11px; color:#ccc; cursor:pointer; display:flex; align-items:center; gap:3px; white-space:nowrap;">' +
+            '<input type="checkbox" ' + (state.autoFollowLeader ? "checked" : "") + ' onchange="state.autoFollowLeader = this.checked; if(typeof saveAll===\'function\') saveAll();">' +
+            '自動跟隨' +
+          '</label>' +
+        '</div>';
+      } else {
+        inner += '<div style="color:#888; font-size:11px; margin-bottom:6px;">目前為單人練功，不與隊伍均分經驗。</div>';
+      }
+      bar.innerHTML = inner;
+      const leftPanelNow = document.querySelector("#ro-page-char .left-panel") || document.body;
+      const charInfoTitle = Array.from(leftPanelNow.querySelectorAll("h1,h2,h3,h4,div,span")).find(function (el) {
+        return el.children.length === 0 && (el.textContent || "").trim() === "角色資訊";
+      });
+      if (charInfoTitle && !document.getElementById("btn-reset-single-char")) {
+        charInfoTitle.style.display = "flex";
+        charInfoTitle.style.justifyContent = "space-between";
+        charInfoTitle.style.alignItems = "center";
+        charInfoTitle.style.width = "100%";
+        const rOneBtn = mk("button", "padding:2px 7px;font-size:11px;background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;border-radius:4px;cursor:pointer;font-weight:bold;white-space:nowrap;", "🔄 重置本角色");
+        rOneBtn.id = "btn-reset-single-char";
+        rOneBtn.title = "單獨將目前角色重置回初心者 Lv.1（裝備自動卸回倉庫）";
+        rOneBtn.onclick = window._resetSingleChar;
+        charInfoTitle.appendChild(rOneBtn);
+      }
+
+
+
+    } catch (e) {}
+  }
+
+  if (typeof renderUI === "function" && !renderUI._partyWrapped) {
+    const origRenderParty = renderUI;
+    renderUI = function () {
+      origRenderParty.apply(this, arguments);
+      renderPartyBar();
+      if (typeof syncRebirthUI === "function") syncRebirthUI();
+      try {
+        ensurePartyData();
+        const tabs = Array.from(document.querySelectorAll("#char-tabs .tab-btn"));
+        tabs.forEach(function (tab, idx) {
+          const ch = state.chars[idx];
+          if (!ch) return;
+          const badge = ch.partyId > 0 ? ("[" + ch.partyId + "隊" + (state.partyLeaders[ch.partyId] === idx ? "👑" : "") + "] ") : "[單] ";
+          if (!tab.textContent.startsWith("[")) {
+            tab.textContent = badge + tab.textContent;
+          }
+        });
+      } catch (e) {}
+    };
+    renderUI._partyWrapped = true;
+  }
+
+  // ==================== 二、三主分頁 & 經典 Alt+Q / Alt+A 面板 ====================
+  const L_SLOTS = [["head_top", "頭上(head)"], ["head_mid", "頭中(head)"], ["r_hand", "右手(R-hand)"], ["garment", "披肩(robe)"], ["acc1", "飾品1(acc)"]];
+  const R_SLOTS = [["head_low", "頭下(head)"], ["armor", "鎧甲(body)"], ["l_hand", "左手(L-hand)"], ["shoes", "鞋子(shoes)"], ["acc2", "飾品2(acc)"]];
+
+  let curMainTab = "char";
+  let curSkillTierFilter = "all";
+
+  const TIER_T1 = ["swordman", "mage", "archer", "thief", "acolyte", "merchant"];
+  const TIER_T2 = ["knight", "crusader", "wizard", "sage", "hunter", "bard", "dancer", "assassin", "rogue", "priest", "monk", "blacksmith", "alchemist"];
+  const TIER_T3 = ["rune_knight", "royal_guard", "warlock", "sorcerer", "ranger", "minstrel", "wanderer", "guillotine_cross", "shadow_chaser", "arch_bishop", "sura", "mechanic", "genetic"];
+  const TIER_T4 = ["dragon_knight", "imperial_guard", "arch_mage", "elemental_master", "windhawk", "troubadour", "trouvere", "shadow_cross", "abyss_chaser", "cardinal", "inquisitor", "meister", "biolo"];
+
+  const REBIRTH_SKILL_KEYS = [
+    "aura_blade", "parrying", "spiral_pierce", "concentration", "head_crush", "joint_beat", "berserk", "relax",
+    "gospel", "martyr_reckoning", "pressure", "shield_chain",
+    "soul_drain", "mystical_amp", "napalm_vulcan", "gravitation", "ganbantein",
+    "health_conversion", "soul_change", "soul_burn", "double_casting", "wall_of_fog", "spider_web", "memorize",
+    "true_sight", "wind_walk", "falcon_assault", "sharp_shooting",
+    "arrow_vulcan", "marionette_control", "longing_for_freedom", "hermode_wand", "tarot_card",
+    "edp", "meteor_assault_sin", "soul_destroyer", "adv_katar_mastery", "create_deadly_poison",
+    "chase_walk", "preserve", "sword_reject", "full_strip",
+    "mana_recharge", "basilica", "assumptio", "meditatio",
+    "zen_sphere", "palm_push_strike", "tiger_knuckle_fist", "chain_crush_combo",
+    "cart_termination", "maximum_overthrust",
+    "acid_demonstration", "slim_pitcher", "full_chem_protect", "plant_cultivation", "alchemy_mastery", "potion_synthesis"
+  ];
+function classifySkillTier(k) {
+const sk = (typeof SKILLS !== "undefined" && SKILLS[k]) ? SKILLS[k] : null;
+if (!sk || !Array.isArray(sk.jobs)) return "t1";
+if (sk.jobs.includes("all")) return "novice";
+if (REBIRTH_SKILL_KEYS.includes(k)) return "rebirth";
+if (sk.jobs.some(function (j) { return TIER_T1.includes(j); })) return "t1";
+if (sk.jobs.some(function (j) { return TIER_T2.includes(j); })) return "t2";
+if (sk.jobs.some(function (j) { return TIER_T3.includes(j); })) return "t3";
+if (sk.jobs.some(function (j) { return TIER_T4.includes(j); })) return "t4";
+return "t1";
+}
+let isFilteringSkills = false;
+function applySkillTierFilter() {
+if (isFilteringSkills) return;
+isFilteringSkills = true;
+try {
+const scrollBody = document.getElementById("ro-sk-scroll-body");
+const box = document.getElementById("skills-box");
+if (!scrollBody || !box) return;
+const rows = Array.from(box.querySelectorAll(".row"));
+let visibleCount = 0;
+rows.forEach(function (rowEl) {
+const btn = rowEl.querySelector("button[onclick*='upSkill']");
+const oc = btn ? (btn.getAttribute("onclick") || "") : "";
+const q1 = oc.indexOf("upSkill('") !== -1 ? oc.indexOf("upSkill('") + 9 : (oc.indexOf('upSkill("') !== -1 ? oc.indexOf('upSkill("') + 9 : -1);
+const k = q1 !== -1 ? oc.slice(q1).split(/['"]/)[0] : "";
+const tier = classifySkillTier(k);
+const show = (curSkillTierFilter === "all" || tier === curSkillTierFilter);
+const targetDisp = show ? "" : "none";
+if (rowEl.style.display !== targetDisp) rowEl.style.display = targetDisp;
+if (!show && k) {
+const descEl = document.getElementById("sk-desc-" + k);
+if (descEl && descEl.style.display !== "none") descEl.style.display = "none";
+}
+if (show) visibleCount++;
+});
+let emptyTip = document.getElementById("ro-sk-empty-tip");
+if (visibleCount === 0 && rows.length > 0) {
+if (!emptyTip) {
+emptyTip = mk("div", "grid-column:1 / -1;text-align:center;color:#94a3b8;font-size:12px;padding:18px 0;");
+emptyTip.id = "ro-sk-empty-tip";
+emptyTip.textContent = "目前職業在此階級暫無可顯示技能";
+box.appendChild(emptyTip);
+}
+if (emptyTip.style.display !== "block") emptyTip.style.display = "block";
+} else if (emptyTip && emptyTip.style.display !== "none") {
+emptyTip.style.display = "none";
+}
+} finally {
+isFilteringSkills = false;
+}
+}
+function jobIcon(j) {
+if (!j || j === "novice") return "🧑";
+if (/sword|knight|crusader|guard/.test(j)) return "⚔️";
+if (/mage|wizard|sage|warlock|sorcerer|elemental/.test(j)) return "🧙‍♀️";
+if (/archer|hunter|bard|dancer|ranger|minstrel|wanderer|windhawk|troubadour|trouvere/.test(j)) return "🏹";
+if (/thief|assassin|rogue|guillotine|shadow|abyss/.test(j)) return "🗡️";
+if (/acolyte|priest|monk|bishop|sura|cardinal|inquisitor/.test(j)) return "✝️";
+return "⚒️";
+}
+function setupThreePageShell(root, leftCol, midCol, rightCol) {
+if (document.getElementById("ro-three-tab-bar")) return;
+root.style.display = "flex";
+root.style.gap = "10px";
+root.style.alignItems = "stretch";
+const wideLeft = mk("div", "flex:1.45;min-width:580px;display:flex;flex-direction:column;gap:8px;");
+wideLeft.id = "ro-wide-left-shell";
+rightCol.style.flex = "1";
+rightCol.style.minWidth = "380px";
+const tabBar = mk("div", "display:flex;gap:6px;background:#0f172a;padding:5px;border-radius:8px;border:1px solid #3b82f6;");
+tabBar.id = "ro-three-tab-bar";
+const btn1 = mk("button", "flex:1;padding:7px 4px;border:none;border-radius:5px;font-weight:bold;font-size:13px;cursor:pointer;", "👤 角色");
+const btn2 = mk("button", "flex:1;padding:7px 4px;border:none;border-radius:5px;font-weight:bold;font-size:13px;cursor:pointer;", "⚡ 技能頁");
+const btn3 = mk("button", "flex:1;padding:7px 4px;border:none;border-radius:5px;font-weight:bold;font-size:13px;cursor:pointer;", "📦 共用倉庫");
+tabBar.append(btn1, btn2, btn3);
+wideLeft.appendChild(tabBar);
+const pageChar = mk("div", "display:flex;gap:8px;align-items:stretch;width:100%;");
+pageChar.id = "ro-page-char";
+leftCol.style.flex = "0.85";
+leftCol.style.minWidth = "215px";
+midCol.style.flex = "1.4";
+midCol.style.minWidth = "350px";
+pageChar.append(leftCol, midCol);
+wideLeft.appendChild(pageChar);
+const pageSkill = mk("div", "display:none;flex-direction:column;gap:8px;width:100%;");
+pageSkill.id = "ro-page-skill";
+const subTabBar = mk("div", "display:flex;gap:6px;background:#0f172a;padding:4px;border-radius:6px;border:1px solid #334155;");
+const subBtnTree = mk("button", "flex:1;padding:6px;border:none;border-radius:4px;font-weight:bold;font-size:12px;cursor:pointer;background:#1d4ed8;color:#fff;", "📖 技能樹配點");
+const subBtnRule = mk("button", "flex:1;padding:6px;border:none;border-radius:4px;font-weight:bold;font-size:12px;cursor:pointer;background:transparent;color:#94a3b8;", "🤖 自動施放規則");
+subTabBar.append(subBtnTree, subBtnRule);
+pageSkill.appendChild(subTabBar);
+const subViewTree = mk("div", "display:flex;flex-direction:column;gap:8px;width:100%;");
+subViewTree.id = "ro-sub-sk-tree";
+const skWrap = mk("div", "background:#141920;border:1px solid #2c3e50;border-radius:6px;padding:10px;width:100%;display:flex;flex-direction:column;");
+skWrap.id = "ro-sk-wrap";
+const topHeaderRow = mk("div", "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;flex-shrink:0;padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid #2c3e50;width:100%;");
+const titleLeft = mk("div", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;");
+const titleText = mk("span", "font-weight:bold;color:#60a5fa;font-size:13px;");
+const allKpts = document.querySelectorAll("#c-kpts");
+const ptsSpan = allKpts.length > 0 ? allKpts[allKpts.length - 1] : null;
+allKpts.forEach(function (el) {
+const h = el.closest("h3");
+if (h) h.style.display = "none";
+});
+if (!ptsSpan) {
+const sp = document.createElement("span");
+sp.id = "c-kpts";
+sp.textContent = "0";
+titleText.append("技能樹（剩餘：", sp, "）");
+} else {
+titleText.append("技能樹（剩餘：", ptsSpan, "）");
+}
+titleLeft.appendChild(titleText);
+const tierSel = mk("select", "background:#1e293b;color:#f1c40f;border:1px solid #475569;border-radius:4px;padding:3px 8px;font-size:12px;font-weight:bold;cursor:pointer;");
+tierSel.id = "ro-skill-tier-select";
+const tierOpts = [
+["all", "📋 全部技能"],
+["novice", "🌱 初心者技能"],
+["t1", "⚔️ 一轉技能"],
+["t2", "🛡️ 二轉技能"],
+["rebirth", "🔥 轉生技能"],
+["t3", "👑 三轉技能"],
+["t4", "🌟 四轉技能"]
+];
+tierOpts.forEach(function (pair) {
+const opt = document.createElement("option");
+opt.value = pair[0];
+opt.textContent = pair[1];
+tierSel.appendChild(opt);
+});
+curSkillTierFilter = "all";
+tierSel.value = "all";
+tierSel.onchange = function () {
+curSkillTierFilter = tierSel.value;
+applySkillTierFilter();
+};
+titleLeft.appendChild(tierSel);
+topHeaderRow.appendChild(titleLeft);
+const topBtnWrap = mk("span", "display:none;gap:6px;align-items:center;");
+topBtnWrap.id = "ro-top-sk-btns";
+const okSk = mk("button", "background:#27ae60;border:1px solid #2ecc71;color:#fff;border-radius:4px;padding:3px 10px;font-size:12px;font-weight:bold;cursor:pointer;", "✔ 確認配點");
+const noSk = mk("button", "background:#c0392b;border:1px solid #e74c3c;color:#fff;border-radius:4px;padding:3px 10px;font-size:12px;cursor:pointer;", "✖ 取消");
+okSk.onclick = function () { if (window._confirmSkills) window._confirmSkills(); };
+noSk.onclick = function () { if (window._cancelSkills) window._cancelSkills(); };
+topBtnWrap.append(okSk, noSk);
+topHeaderRow.appendChild(topBtnWrap);
+skWrap.appendChild(topHeaderRow);
+const scrollBody = mk("div", "width:100%;");
+scrollBody.id = "ro-sk-scroll-body";
+const listTarget = document.getElementById("skills-box");
+if (listTarget) {
+scrollBody.appendChild(listTarget);
+}
+skWrap.appendChild(scrollBody);
+const stFix = document.createElement("style");
+stFix.textContent =
+"#ro-sk-scroll-body { display:block !important; max-height:58vh !important; overflow-y:auto !important; padding-right:4px !important; padding-bottom:24px !important; width:100% !important; }" +
+"#ro-sk-scroll-body #skills-box { display:grid !important; grid-template-columns:repeat(4, minmax(0, 1fr)) !important; column-gap:8px !important; row-gap:4px !important; align-items:center !important; width:100% !important; }" +
+"#ro-sk-scroll-body #skills-box .row { font-size:12px !important; padding:3px 6px !important; min-width:0 !important; }" +
+"#ro-sk-scroll-body #skills-box .row > span { white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }" +
+"#ro-sk-scroll-body div[id^='sk-desc-'] { grid-column: 1 / -1 !important; }" +
+"#ro-sk-scroll-body button[onclick*='_confirmSkills'], #ro-sk-scroll-body button[onclick*='_cancelSkills'] { display:none !important; }";
+document.head.appendChild(stFix);
+if (typeof MutationObserver !== "undefined" && listTarget) {
+const obs = new MutationObserver(function () { applySkillTierFilter(); });
+obs.observe(listTarget, { childList: true, subtree: false });
+}
+if (typeof window.renderSkillPreview === "function" && !window.renderSkillPreview._tierHooked) {
+const _prevRenderSk = window.renderSkillPreview;
+window.renderSkillPreview = function () {
+const res = _prevRenderSk.apply(this, arguments);
+applySkillTierFilter();
+return res;
+};
+window.renderSkillPreview._tierHooked = true;
+}
+setInterval(function () {
+const ptsEl = document.getElementById("c-kpts");
+const bar = document.getElementById("ro-top-sk-btns");
+const sb = document.getElementById("ro-sk-scroll-body");
+const lb = document.getElementById("skills-box");
+if (sb && lb && lb.parentElement !== sb) sb.appendChild(lb);
+if (typeof state !== "undefined" && state.chars && state.chars[activeIdx]) {
+const ch = state.chars[activeIdx];
+const realPts = ch.skillPts || 0;
+const pend = (typeof pendingSkillCost !== "undefined") ? pendingSkillCost : 0;
+const extraKpts = Array.from(document.querySelectorAll("#c-kpts, [id^='c-kpts-old-']"));
+extraKpts.forEach(function (el) {
+if (!el.closest("#ro-sk-wrap")) {
+const oldH3 = el.closest("h3");
+const oldSec = oldH3 ? oldH3.parentElement : null;
+if (oldH3) oldH3.style.display = "none";
+if (oldSec && oldSec.classList.contains("sec")) oldSec.style.display = "none";
+if (el.id === "c-kpts") el.id = "c-kpts-old-" + Math.floor(Math.random() * 1000);
+}
+});
+const leftP = document.querySelector("#ro-page-char .left-panel");
+if (leftP && !leftP.dataset.compactFixed) {
+leftP.dataset.compactFixed = "1";
+leftP.style.padding = "7px 8px";
+Array.from(leftP.querySelectorAll(".sec")).forEach(function (s) {
+if (s.querySelector("#stats-box") || s.querySelector("#skills-box") || s.children.length === 0) {
+s.style.display = "none";
+} else {
+s.style.marginBottom = "6px";
+}
+});
+const pBar = document.getElementById("ro-multi-party-bar");
+if (pBar) { pBar.style.marginTop = "4px"; pBar.style.marginBottom = "6px"; pBar.style.padding = "6px"; }
+const bBox = document.getElementById("ro-skill-bot-box");
+if (bBox) { bBox.style.marginTop = "4px"; bBox.style.padding = "6px"; }
+}
+
+const topKpts = document.querySelector("#ro-sk-wrap #c-kpts") || document.getElementById("c-kpts");
+const curTxt = topKpts ? (topKpts.textContent || "").trim() : "";
+if (topKpts && !curTxt.includes("-")) {
+topKpts.textContent = String(realPts);
+}
+if (bar && topKpts) bar.style.display = (topKpts.textContent || "").includes("-") ? "inline-flex" : "none";
+const maxJ = (ch.job === "novice" || ch.job === "super_novice") ? 10 : ((ch.isRebirth && ["knight","crusader","wizard","sage","hunter","bard","dancer","assassin","rogue","priest","monk","blacksmith","alchemist","lord_knight","high_wizard","sniper","assassin_cross","high_priest","whitesmith","paladin","professor","clown","gypsy","champion","creator","stalker"].includes(ch.job)) ? 70 : 50);
+if ((ch.jobLv || 1) >= maxJ && (ch.jobExp || 0) > 0) ch.jobExp = 0;
+}
+}, 200);
+
+subViewTree.appendChild(skWrap);
+if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+const subViewRule = mk("div", "display:none;flex-direction:column;gap:8px;width:100%;");
+subViewRule.id = "ro-sub-sk-rule";
+function switchSkillSub(sub) {
+const isTree = sub === "tree";
+subBtnTree.style.background = isTree ? "#1d4ed8" : "transparent";
+subBtnTree.style.color = isTree ? "#fff" : "#94a3b8";
+subBtnRule.style.background = isTree ? "transparent" : "#1d4ed8";
+subBtnRule.style.color = isTree ? "#94a3b8" : "#fff";
+subViewTree.style.display = isTree ? "flex" : "none";
+subViewRule.style.display = isTree ? "none" : "flex";
+}
+subBtnTree.onclick = function () { switchSkillSub("tree"); };
+subBtnRule.onclick = function () {
+switchSkillSub("rule");
+if (typeof syncPage2SkillRulesUI === "function") syncPage2SkillRulesUI(true);
+};
+pageSkill.append(subViewTree, subViewRule);
+wideLeft.appendChild(pageSkill);
+const pageBank = mk("div", "display:none;flex-direction:column;gap:8px;width:100%;");
+pageBank.id = "ro-page-bank";
+const midH3s = Array.from(midCol.querySelectorAll("h3"));
+if (midH3s.length >= 2) {
+const whBox = mk("div", "background:#141920;border:1px solid #2c3e50;border-radius:6px;padding:10px;max-height:78vh;overflow-y:auto;width:100%;");
+whBox.id = "ro-right-wh-box";
+let cur = midH3s[1], mv = [];
+while (cur) { mv.push(cur); cur = cur.nextElementSibling; }
+mv.forEach(function (x) { whBox.appendChild(x); });
+midH3s[1].style.marginTop = "0";
+pageBank.appendChild(whBox);
+}
+wideLeft.appendChild(pageBank);
+root.insertBefore(wideLeft, rightCol);
+const stTag = document.createElement("style");
+stTag.textContent =
+"#skills-box > div[id^='sk-desc-'] { grid-column: 1 / -1; }" +
+"#ro-page-bank [id*='inv'], #ro-page-bank .inv-list { max-height: 64vh !important; }";
+document.head.appendChild(stTag);
+function applyTab(tab) {
+curMainTab = tab;
+const list = [
+{ k: "char", b: btn1, p: pageChar },
+{ k: "skill", b: btn2, p: pageSkill },
+{ k: "bank", b: btn3, p: pageBank }
+];
+list.forEach(function (item) {
+const on = item.k === tab;
+item.b.style.background = on ? "#2563eb" : "transparent";
+item.b.style.color = on ? "#ffffff" : "#94a3b8";
+item.p.style.display = on ? "flex" : "none";
+});
+if (tab === "skill") {
+if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+applySkillTierFilter();
+if (typeof syncPage2SkillRulesUI === "function") syncPage2SkillRulesUI(true);
+}
+}
+btn1.onclick = function () { applyTab("char"); };
+btn2.onclick = function () { applyTab("skill"); };
+btn3.onclick = function () { applyTab("bank"); };
+applyTab("char");
+}
+function renderClassicLayout() {
+try {
+const c = state.chars[activeIdx];
+const root = document.getElementById("ro-wide-left-shell")
+? document.getElementById("ro-wide-left-shell").parentElement
+: document.querySelector(".workspace");
+if (!c || !root) return;
+if (!document.getElementById("ro-three-tab-bar")) {
+setupThreePageShell(root, root.children[0], root.children[1], root.children[2]);
+}
+const midCol = document.getElementById("ro-page-char") ? document.getElementById("ro-page-char").children[1] : root.children[1];
+if (!midCol) return;
+Array.from(midCol.children).forEach(function (ch) {
+if (ch.id !== "ro-classic-mid-win" && ch.id !== "ro-moved-job-box") ch.style.display = "none";
+});
+const oldSt = document.getElementById("ro-custom-stat-box"), oldDer = document.getElementById("ro-extra-derived-box");
+if (oldSt) oldSt.style.display = "none";
+if (oldDer) oldDer.style.display = "none";
+const st = getStats(c), eqObj = c.equip || {}, jName = JOBS[c.job] ? JOBS[c.job].name : c.job;
+const totPts = c.statPts || 0;
+const pMap = {}; let pUsed = 0;
+if (oldSt) {
+oldSt.querySelectorAll(".stat-row").forEach(function (r) {
+const m = r.textContent.match(/(STR|AGI|VIT|INT|DEX|LUK):\s*(\d+)(?:\s*\x2b(\d+))?/);
+if (m && m[3]) pMap[m[1]] = parseInt(m[3], 10);
+});
+const mc = oldSt.textContent.match(/-(\d+)/);
+if (mc) pUsed = parseInt(mc[1], 10);
+}
+let win = document.getElementById("ro-classic-mid-win");
+if (!win) { win = mk("div"); win.id = "ro-classic-mid-win"; midCol.appendChild(win); }
+const renderSig = [activeIdx, c.job, c.baseLv, c.jobLv, totPts, pUsed, JSON.stringify(eqObj), JSON.stringify(c.stats || {}), st.atk, st.matk, st.def].join("_");
+if (win.dataset.lastSig !== renderSig) {
+win.dataset.lastSig = renderSig;
+win.innerHTML = "";
+}
+if (win.innerHTML !== "") {
+const jb = document.getElementById("ro-moved-job-box");
+if (jb) {
+  const canRebEarly = typeof window.canCharRebirth === "function" && window.canCharRebirth(c);
+  if (canRebEarly || c.isRebirth) {
+    const basicLv = (c.skills && c.skills.basic) || 0;
+    const canShow = canRebEarly || (c.job === "novice" && (c.jobLv || 1) >= 10 && basicLv >= 9) || (c.job !== "novice" && (c.jobLv || 1) >= 40);
+    if (jb.style.display !== (canShow ? "" : "none")) jb.style.display = canShow ? "" : "none";
+    if (typeof syncRebirthUI === "function") syncRebirthUI();
+  } else {
+    const btns = Array.from(jb.querySelectorAll("button")).filter(function (b) { return (b.textContent || "").includes("轉職") && b.style.display !== "none" && !b.disabled; });
+    const basicLv = (c.skills && c.skills.basic) || 0;
+    const targetDisp = ((c.job === "novice" && (c.jobLv || 1) >= 10 && basicLv >= 9) || (c.job !== "novice" && btns.length > 0 && (c.jobLv || 1) >= 40)) ? "" : "none";
+    if (jb.style.display !== targetDisp) jb.style.display = targetDisp;
+  }
+}
+return;
+}
+const box = mk("div", "background:#161b22;border:1px solid #3b4d61;border-radius:6px;overflow:hidden;font-size:12px;color:#e6edf3;");
+const t1 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;border-bottom:1px solid #45688a;");
+t1.append(mk("span", "", "🛡️ 裝備欄 (Alt+Q)"), mk("small", "color:#a3e4d7;", jName));
+box.appendChild(t1);
+const doll = mk("div", "display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:6px;padding:8px;background:#11151a;align-items:center;");
+const buildSlots = function (list) {
+const d = mk("div");
+list.forEach(function (pair) {
+const k = pair[0], lbl = pair[1];
+const it = eqObj[k];
+const btn = mk("div", "background:#1e252e;border:1px solid #303a46;border-radius:4px;padding:4px 6px;margin-bottom:4px;cursor:pointer;min-height:32px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;");
+btn.onclick = function () { if (typeof unequipSlot === "function") unequipSlot(k); };
+btn.appendChild(mk("span", "font-size:9px;color:#7f8c8d;line-height:1.1;", lbl));
+const db = it && typeof EQ_DB !== "undefined" ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+const refStr = (it && it.refine > 0) ? ("+" + it.refine + " ") : "";
+const cardStr = (it && it.cards && it.cards.length) ? ("[" + it.cards.length + "卡]") : "";
+const txt = it ? (refStr + (db ? db.name : it.dbId) + cardStr) : "空";
+btn.appendChild(mk("span", "font-size:11px;color:" + (it ? "#4fc3f7" : "#4a5568") + ";font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", txt));
+d.appendChild(btn);
+});
+return d;
+};
+const midAvatar = mk("div", "text-align:center;");
+midAvatar.append(mk("div", "font-size:36px;line-height:1.1;", jobIcon(c.job)), mk("div", "font-size:11px;color:#f1c40f;font-weight:bold;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", c.name), mk("div", "font-size:9px;color:#7f8c8d;margin-top:2px;", "點裝備卸下"));
+doll.append(buildSlots(L_SLOTS), midAvatar, buildSlots(R_SLOTS));
+box.appendChild(doll);
+const remPts = totPts - pUsed;
+const t2 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;border-top:1px solid #3b4d61;border-bottom:1px solid #45688a;");
+t2.append(mk("span", "", "📊 人物能力屬性狀態欄 (Alt+A)"), mk("small", "color:#f1c40f;", "剩餘點數: " + remPts));
+box.appendChild(t2);
+const tbl = mk("table", "width:100%;border-collapse:collapse;background:#141920;font-size:11px;table-layout:fixed;");
+const hasPend = pMap && Object.keys(pMap).some(function (k) { return (pMap[k] || 0) > 0; });
+let pvSt = st;
+if (hasPend && typeof getStats === "function") {
+  const pvChar = Object.assign({}, c, {
+    stats: Object.assign({}, c.stats || {}, {
+      STR: ((c.stats && c.stats.STR) || 1) + (pMap.STR || 0),
+      AGI: ((c.stats && c.stats.AGI) || 1) + (pMap.AGI || 0),
+      VIT: ((c.stats && c.stats.VIT) || 1) + (pMap.VIT || 0),
+      INT: ((c.stats && c.stats.INT) || 1) + (pMap.INT || 0),
+      DEX: ((c.stats && c.stats.DEX) || 1) + (pMap.DEX || 0),
+      LUK: ((c.stats && c.stats.LUK) || 1) + (pMap.LUK || 0)
+    })
+  });
+  pvSt = getStats(pvChar);
+}
+function pvDiff(v1, v2) {
+  if (!hasPend || v1 === v2) return String(v1);
+  const d = v2 - v1;
+  return v1 + "➔" + v2 + "(" + (d > 0 ? "+" : "") + d + ")";
+}
+const tb = mk("tbody");
+const pflee = Math.max(1, Math.floor(((c.stats && c.stats.LUK) || 1) / 10) + 1);
+const pvPflee = Math.max(1, Math.floor((((c.stats && c.stats.LUK) || 1) + (pMap.LUK || 0)) / 10) + 1);
+const curFleeStr = (st.flee || 10) + "+" + pflee;
+const pvFleeStr = (pvSt.flee || 10) + "+" + pvPflee;
+const der = [
+  ["Atk", pvDiff(st.atk, pvSt.atk), "Def", pvDiff(st.def, pvSt.def)],
+  ["Matk", pvDiff(st.matk, pvSt.matk), "Mdef", pvDiff(st.mdef || 0, pvSt.mdef || 0)],
+  ["Hit", pvDiff(st.hit || 10, pvSt.hit || 10), "Flee", (!hasPend || curFleeStr === pvFleeStr) ? curFleeStr : (curFleeStr + "➔" + pvFleeStr)],
+  ["Crit", pvDiff(st.crit || 1, pvSt.crit || 1), "Aspd", (!hasPend || st.aspd === pvSt.aspd) ? String(st.aspd) : (st.aspd + "➔" + pvSt.aspd)],
+  ["MaxHP", pvDiff(st.maxHp, pvSt.maxHp), "MaxSP", pvDiff(st.maxSp, pvSt.maxSp)],
+  ["Pt", remPts, "Base", "Lv." + c.baseLv],
+  ["隊伍", c.partyId > 0 ? (c.partyId + "隊") : "單練", "Job", "Lv." + c.jobLv]
+];
+[["STR", "Str"], ["AGI", "Agi"], ["VIT", "Vit"], ["INT", "Int"], ["DEX", "Dex"], ["LUK", "Luk"]].forEach(function (pair, i) {
+const k = pair[0], lbl = pair[1];
+const base = (c.stats && c.stats[k]) || 1, add = pMap[k] || 0, cur = base + add;
+const cost = typeof window.getStatCost === "function" ? window.getStatCost(cur) : 2;
+const tr = mk("tr");
+const td = function (css, tx) {
+  return mk("td", "border:1px solid #26303d;padding:3px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" + css, tx);
+};
+const vTd = td("color:#fff;font-weight:bold;text-align:right;width:36px;", String(base));
+if (add > 0) vTd.appendChild(mk("span", "color:#2ecc71;", "+" + add));
+
+const bTd = mk("td", "border:1px solid #26303d;padding:2px;width:136px;text-align:center;white-space:nowrap;");
+const mkSBtn = function (txt, bg, bd, dis, fn) {
+  const b = mk("button", "background:" + bg + ";color:#fff;border:1px solid " + bd + ";border-radius:2px;padding:1px 4px;margin:0 1px;font-size:10px;font-weight:bold;cursor:" + (dis ? "default" : "pointer") + ";opacity:" + (dis ? "0.35" : "1") + ";", txt);
+  b.disabled = dis;
+  b.onclick = fn;
+  return b;
+};
+
+const canDec = add > 0;
+const canInc = cur < 99 && remPts >= cost;
+
+bTd.appendChild(mkSBtn("-10", "#450a0a", "#dc2626", !canDec, function () {
+  for (let s = 0; s < 10; s++) {
+    if (((pMap && pMap[k]) || 0) <= 0) break;
+    if (window._unstageStat) window._unstageStat(k);
+  }
+}));
+bTd.appendChild(mkSBtn("-", "#7f1d1d", "#ef4444", !canDec, function () {
+  if (window._unstageStat) window._unstageStat(k);
+}));
+bTd.appendChild(mkSBtn("+", "#1e3a8a", "#3b82f6", !canInc, function () {
+  if (window._stageStat) window._stageStat(k);
+}));
+bTd.appendChild(mkSBtn("+10", "#1d4ed8", "#60a5fa", !canInc, function () {
+  for (let s = 0; s < 10; s++) {
+    const nowC = ((c.stats && c.stats[k]) || 1) + ((pMap && pMap[k]) || 0);
+    const needC = typeof window.getStatCost === "function" ? window.getStatCost(nowC) : 2;
+    const leftP = (c.statPts || 0) - Object.keys(pMap || {}).reduce(function (acc, key) {
+      let sum = 0;
+      const bV = (c.stats && c.stats[key]) || 1;
+      for (let x = 0; x < (pMap[key] || 0); x++) {
+        sum += typeof window.getStatCost === "function" ? window.getStatCost(bV + x) : 2;
+      }
+      return acc + sum;
+    }, 0);
+    if (nowC >= 99 || leftP < needC) break;
+    if (window._stageStat) window._stageStat(k);
+  }
+}));
+bTd.appendChild(mkSBtn("Max", "#172554", "#3b82f6", !canInc, function () {
+  if (window._stageMaxStat) window._stageMaxStat(k);
+}));
+
+const d = der[i] || ["", "", "", ""];
+tr.append(
+  td("color:#8ab4f8;font-weight:bold;width:28px;", lbl),
+  vTd,
+  bTd,
+  td("color:#95a5a6;font-size:10px;text-align:center;width:20px;", cur >= 99 ? "-" : String(cost)),
+  td("color:#a3e4d7;font-size:10px;width:40px;", d[0]),
+  td(i === 5 ? "color:#f1c40f;font-weight:bold;text-align:right;width:68px;" : "color:#fff;font-weight:bold;text-align:right;width:68px;", String(d[1])),
+  td("color:#a3e4d7;font-size:10px;width:42px;", d[2]),
+  td("color:#fff;font-weight:bold;text-align:right;width:62px;", String(d[3]))
+);
+tb.appendChild(tr);
+});
+
+if (der[6]) {
+  const tr7 = mk("tr");
+  const td7 = function (css, tx) {
+    return mk("td", "border:1px solid #26303d;padding:3px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" + css, tx);
+  };
+  tr7.append(
+    td7("color:#8b949e;text-align:center;", ""),
+    td7("", ""),
+    td7("", ""),
+    td7("", ""),
+    td7("color:#a3e4d7;font-size:10px;", der[6][0]),
+    td7("color:#fff;font-weight:bold;text-align:right;", String(der[6][1])),
+    td7("color:#a3e4d7;font-size:10px;", der[6][2]),
+    td7("color:#fff;font-weight:bold;text-align:right;", String(der[6][3]))
+  );
+  tb.appendChild(tr7);
+}
+tbl.appendChild(tb);
+box.appendChild(tbl);
+if (Array.isArray(st._activeSets) && st._activeSets.length > 0) {
+const setBox = mk("div", "background:#1e1b4b;border-top:1px solid #4f46e5;padding:5px 8px;font-size:11px;line-height:1.5;");
+setBox.appendChild(mk("div", "color:#facc15;font-weight:bold;margin-bottom:2px;", "✨ 已啟動套裝共鳴 (" + st._activeSets.length + " 套)："));
+st._activeSets.forEach(function (as) {
+setBox.appendChild(mk("div", "color:#a5b4fc;", "• " + as.name + "：" + as.desc));
+});
+box.appendChild(setBox);
+}
+
+// ==================== 階梯式順序目標自動配點介面 ====================
+if (typeof window.ensureCharAutoStatCfg === "function") {
+  const aCfg = window.ensureCharAutoStatCfg(c);
+  const autoWrap = mk("div", "background:#0f172a;border-top:1px solid #2c3e50;padding:6px 8px;font-size:11px;");
+
+  // 頂部開關與流派預設列
+  const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;");
+  const chkLbl = mk("label", "display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#4ade80;font-weight:bold;");
+  const chk = document.createElement("input");
+  chk.type = "checkbox";
+  chk.checked = !!aCfg.enabled;
+  chk.onchange = function () {
+    aCfg.enabled = chk.checked;
+    if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") {
+      window.runAutoAllocateStats(activeIdx, false);
+    }
+    if (typeof saveAll === "function") saveAll();
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+  };
+  chkLbl.append(chk, mk("span", "", "⚙️ 升級依序自動配點"));
+
+  const presetWrap = mk("div", "display:flex;align-items:center;gap:4px;");
+  const pSel = mk("select", "background:#1e293b;color:#facc15;border:1px solid #475569;border-radius:3px;padding:2px 4px;font-size:11px;max-width:165px;");
+  const presets = window.STAT_BUILD_PRESETS || {};
+  Object.keys(presets).forEach(function (pk) {
+    const opt = document.createElement("option");
+    opt.value = pk;
+    opt.textContent = presets[pk].name;
+    if (aCfg.preset === pk) opt.selected = true;
+    pSel.appendChild(opt);
+  });
+  pSel.onchange = function () {
+    aCfg.preset = pSel.value;
+    if (typeof saveAll === "function") saveAll();
+  };
+
+  const applyBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;padding:2px 6px;font-size:11px;border-radius:3px;font-weight:bold;", "套用序列");
+  applyBtn.onclick = function () {
+    const chosen = presets[pSel.value];
+    if (!chosen) return;
+    aCfg.preset = pSel.value;
+    aCfg.steps = chosen.steps.map(function (s) { return { stat: s.stat, target: s.target }; });
+    if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") {
+      window.runAutoAllocateStats(activeIdx, false);
+    }
+    if (typeof addLog === "function") {
+      addLog(activeIdx, "📋 已套用階梯配點序列：【" + chosen.name + "】！", "log-sys");
+    }
+    if (typeof saveAll === "function") saveAll();
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+  };
+  presetWrap.append(pSel, applyBtn);
+  topBar.append(chkLbl, presetWrap);
+  autoWrap.appendChild(topBar);
+
+  // 階段目標隊列清單
+  const queueBox = mk("div", "display:flex;flex-direction:column;gap:3px;max-height:145px;overflow-y:auto;padding:4px;background:#141b29;border:1px solid #263345;border-radius:4px;margin-bottom:5px;");
+  let foundCurrentStep = false;
+
+  if (aCfg.steps.length === 0) {
+    queueBox.appendChild(mk("div", "color:#64748b;text-align:center;padding:6px;", "尚未設定目標序列，請點擊下方「➕ 新增下一階段目標」"));
+  } else {
+    aCfg.steps.forEach(function (stp, sIdx) {
+      const curVal = (c.stats && c.stats[stp.stat]) || 1;
+      const capVal = Math.min(99, Math.max(1, parseInt(stp.target, 10) || 1));
+      const isDone = curVal >= capVal;
+      const isCurrent = !isDone && !foundCurrentStep;
+      if (isCurrent) foundCurrentStep = true;
+
+      const rowBg = isDone ? "#0f291e" : (isCurrent ? "#1e293b" : "#161d2b");
+      const rowBd = isDone ? "#166534" : (isCurrent ? "#3b82f6" : "#26303d");
+      const r = mk("div", "display:flex;align-items:center;gap:4px;background:" + rowBg + ";border:1px solid " + rowBd + ";border-radius:3px;padding:2px 5px;");
+
+      const statusTag = isDone ? "✅" : (isCurrent ? "▶️" : "⏳");
+      r.appendChild(mk("span", "font-size:10px;color:" + (isDone ? "#4ade80" : (isCurrent ? "#60a5fa" : "#94a3b8")) + ";font-weight:bold;min-width:44px;", statusTag + " 目標" + (sIdx + 1)));
+
+      const sSel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:2px;padding:1px 3px;font-size:11px;font-weight:bold;");
+      ["STR", "AGI", "VIT", "INT", "DEX", "LUK"].forEach(function (k) {
+        const o = document.createElement("option");
+        o.value = k;
+        o.textContent = k;
+        if (stp.stat === k) o.selected = true;
+        sSel.appendChild(o);
+      });
+      sSel.onchange = function () {
+        stp.stat = sSel.value;
+        if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") window.runAutoAllocateStats(activeIdx, false);
+        if (typeof saveAll === "function") saveAll();
+        win.dataset.lastSig = "";
+        renderClassicLayout();
+      };
+
+      const tInp = mk("input", "width:42px;background:#0f172a;color:#facc15;border:1px solid #475569;border-radius:2px;font-size:11px;text-align:center;padding:1px 2px;font-weight:bold;");
+      tInp.type = "number";
+      tInp.min = "1";
+      tInp.max = "99";
+      tInp.value = String(capVal);
+      tInp.onchange = function () {
+        let v = parseInt(tInp.value, 10);
+        if (isNaN(v) || v < 1) v = 1;
+        if (v > 99) v = 99;
+        stp.target = v;
+        if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") window.runAutoAllocateStats(activeIdx, false);
+        if (typeof saveAll === "function") saveAll();
+        win.dataset.lastSig = "";
+        renderClassicLayout();
+      };
+
+      const progTxt = mk("span", "font-size:10px;color:" + (isDone ? "#4ade80" : "#cbd5e1") + ";margin-left:2px;", "(" + curVal + "/" + capVal + ")");
+
+      const btnWrap = mk("div", "margin-left:auto;display:flex;gap:2px;");
+      const upB = mk("button", "padding:0 4px;font-size:10px;background:#334155;", "↑");
+      upB.disabled = sIdx === 0;
+      upB.onclick = function () {
+        const tmp = aCfg.steps[sIdx - 1];
+        aCfg.steps[sIdx - 1] = aCfg.steps[sIdx];
+        aCfg.steps[sIdx] = tmp;
+        if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") window.runAutoAllocateStats(activeIdx, false);
+        if (typeof saveAll === "function") saveAll();
+        win.dataset.lastSig = "";
+        renderClassicLayout();
+      };
+
+      const dnB = mk("button", "padding:0 4px;font-size:10px;background:#334155;", "↓");
+      dnB.disabled = sIdx === aCfg.steps.length - 1;
+      dnB.onclick = function () {
+        const tmp = aCfg.steps[sIdx + 1];
+        aCfg.steps[sIdx + 1] = aCfg.steps[sIdx];
+        aCfg.steps[sIdx] = tmp;
+        if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") window.runAutoAllocateStats(activeIdx, false);
+        if (typeof saveAll === "function") saveAll();
+        win.dataset.lastSig = "";
+        renderClassicLayout();
+      };
+
+      const delB = mk("button", "padding:0 4px;font-size:10px;background:#991b1b;border-color:#ef4444;", "✖");
+      delB.onclick = function () {
+        aCfg.steps.splice(sIdx, 1);
+        if (typeof saveAll === "function") saveAll();
+        win.dataset.lastSig = "";
+        renderClassicLayout();
+      };
+
+      btnWrap.append(upB, dnB, delB);
+      r.append(sSel, mk("span", "color:#94a3b8;", "➔"), tInp, progTxt, btnWrap);
+      queueBox.appendChild(r);
+    });
+  }
+  autoWrap.appendChild(queueBox);
+
+  // 底部新增與清空按鈕列
+  const footBar = mk("div", "display:flex;gap:6px;");
+  const addStepBtn = mk("button", "flex:1;background:#0f766e;border:1px solid #14b8a6;color:#fff;padding:3px 6px;font-size:11px;border-radius:3px;font-weight:bold;", "➕ 新增下一階段目標");
+  addStepBtn.onclick = function () {
+    const last = aCfg.steps[aCfg.steps.length - 1];
+    const nextStat = last ? last.stat : "AGI";
+    const nextTarget = last ? Math.min(99, (parseInt(last.target, 10) || 10) + 10) : 20;
+    aCfg.steps.push({ stat: nextStat, target: nextTarget });
+    if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") window.runAutoAllocateStats(activeIdx, false);
+    if (typeof saveAll === "function") saveAll();
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+  };
+
+  const clearStepsBtn = mk("button", "background:#475569;border:1px solid #64748b;color:#e2e8f0;padding:3px 8px;font-size:11px;border-radius:3px;", "清空序列");
+  clearStepsBtn.onclick = function () {
+    aCfg.steps = [];
+    if (typeof saveAll === "function") saveAll();
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+  };
+
+  footBar.append(addStepBtn, clearStepsBtn);
+  autoWrap.appendChild(footBar);
+  box.appendChild(autoWrap);
+}
+
+if (pUsed > 0) {
+
+
+const bar = mk("div", "display:flex;gap:6px;padding:6px;background:#1c242e;border-top:1px solid #303a46;");
+const b1 = mk("button", "flex:1;background:#27ae60;border-color:#2ecc71;font-weight:bold;padding:4px;font-size:11px;", "✔ 確認配點 (-" + pUsed + ")");
+b1.onclick = function () { if (window._confirmStats) window._confirmStats(); };
+const b2 = mk("button", "flex:1;background:#c0392b;border-color:#e74c3c;padding:4px;font-size:11px;", "✖ 取消");
+b2.onclick = function () { if (window._cancelStats) window._cancelStats(); };
+bar.append(b1, b2);
+box.appendChild(bar);
+}
+win.appendChild(box);
+const wideShell = document.getElementById("ro-wide-left-shell");
+let jobBox = document.getElementById("ro-moved-job-box");
+if (!jobBox && wideShell && midCol) {
+const jcSec = document.getElementById("jc-box");
+if (jcSec) {
+jobBox = mk("div", "margin-top:8px;");
+jobBox.id = "ro-moved-job-box";
+jobBox.appendChild(jcSec);
+jcSec.style.display = "block";
+midCol.appendChild(jobBox);
+}
+}
+if (jobBox) {
+  const canRebNow = typeof window.canCharRebirth === "function" && window.canCharRebirth(c);
+  if (canRebNow || c.isRebirth) {
+    const basicLv = (c.skills && c.skills.basic) || 0;
+    const canShow = canRebNow || (c.job === "novice" && (c.jobLv || 1) >= 10 && basicLv >= 9) || (c.job !== "novice" && (c.jobLv || 1) >= 40);
+    jobBox.style.display = canShow ? "" : "none";
+    if (typeof syncRebirthUI === "function") syncRebirthUI();
+  } else {
+    const btns = Array.from(jobBox.querySelectorAll("button")).filter(function (b) {
+      const oc = b.getAttribute("onclick") || "";
+      return !oc.includes("_doCharRebirth") && b.style.display !== "none" && !b.disabled;
+    });
+    const basicLv = (c.skills && c.skills.basic) || 0;
+    const canNoviceChange = c.job === "novice" && (c.jobLv || 1) >= 10 && basicLv >= 9;
+    const canOtherChange = c.job !== "novice" && btns.length > 0 && (c.jobLv || 1) >= 40;
+    jobBox.style.display = (canNoviceChange || canOtherChange) ? "" : "none";
+  }
+}
+} catch (e) {}
+}
+setTimeout(renderClassicLayout, 150);
+setInterval(renderClassicLayout, 400);
+// ==================== 三、角色職業立繪同步（零閃爍降級） ====================
+const FALLBACK_JOB = {
+knight: "swordman", crusader: "swordman", rune_knight: "knight", royal_guard: "crusader", dragon_knight: "rune_knight", imperial_guard: "royal_guard",
+wizard: "mage", sage: "mage", warlock: "wizard", sorcerer: "sage", arch_mage: "warlock", elemental_master: "sorcerer",
+hunter: "archer", bard: "archer", dancer: "archer", ranger: "hunter", minstrel: "bard", wanderer: "dancer", windhawk: "ranger", troubadour: "minstrel", trouvere: "wanderer",
+assassin: "thief", rogue: "thief", guillotine_cross: "assassin", shadow_chaser: "rogue", shadow_cross: "guillotine_cross", abyss_chaser: "shadow_chaser",
+priest: "acolyte", monk: "acolyte", arch_bishop: "priest", sura: "monk", cardinal: "arch_bishop", inquisitor: "sura",
+blacksmith: "merchant", alchemist: "merchant", mechanic: "blacksmith", genetic: "alchemist", meister: "mechanic", biolo: "genetic"
+};
+let cachedJob = "";
+let cachedImgHtml = "";
+function syncPortraitInstant() {
+try {
+const c = state.chars[activeIdx];
+const midWin = document.getElementById("ro-classic-mid-win");
+if (!c || !midWin || !midWin.firstElementChild) return;
+const dollGrid = midWin.firstElementChild.children[1];
+if (!dollGrid || !dollGrid.children[1]) return;
+const avatarBox = dollGrid.children[1].firstElementChild;
+if (!avatarBox || avatarBox.dataset.synced === "1") return;
+const job = c.job || "novice";
+if (cachedJob !== job) {
+cachedJob = job;
+const fb1 = FALLBACK_JOB[job] || "swordman";
+const fb2 = FALLBACK_JOB[fb1] || "swordman";
+const fb3 = FALLBACK_JOB[fb2] || "swordman";
+cachedImgHtml = '';
+}
+avatarBox.dataset.synced = "1";
+avatarBox.style.fontSize = "12px";
+avatarBox.innerHTML = cachedImgHtml;
+} catch (e) {}
+}
+const portraitObserver = new MutationObserver(syncPortraitInstant);
+setInterval(function () {
+const midWin = document.getElementById("ro-classic-mid-win");
+if (midWin && !midWin.dataset.observed) {
+midWin.dataset.observed = "1";
+portraitObserver.observe(midWin, { childList: true, subtree: true });
+syncPortraitInstant();
+}
+}, 200);
+// ==================== 四、戰報分類過濾 & 戰鬥策略 / 喝水保底 & 自動施放規則器 ====================
+let logFilterCfg = {
+  combat: true,
+  skill: true,
+  buff: true,
+  loot: true,
+  grind: true
+};
+let logAutoScroll = true;
+
+function classifyLogCategory(txt, cls) {
+  if (!txt) return "grind";
+  if (
+    txt.includes("恢復") || txt.includes("復活") || txt.includes("飲用") ||
+    txt.includes("加護") || txt.includes("光環") || txt.includes("Buff") ||
+    (!txt.includes("造成") && txt.includes("對【") && txt.includes("施放")) ||
+    (!txt.includes("造成") && txt.includes("於【") && txt.includes("施放")) ||
+    cls === "log-heal"
+  ) {
+    return "buff";
+  }
+
+  if (txt.includes("施放") || cls === "log-skill") return "skill";
+  if (
+    txt.includes("升級") || txt.includes("卡片") || txt.includes("掉落") ||
+    txt.includes("神裝") || txt.includes("戰利品") || txt.includes("神之金屬") ||
+    txt.includes("獲得【鋁】") || txt.includes("領悟") || txt.includes("轉生") ||
+    txt.includes("轉職") || txt.includes("力竭倒地") || txt.includes("撤退") ||
+    txt.includes("MVP") || cls === "log-drop"
+  ) {
+    return "loot";
+  }
+  if (
+    txt.includes("擊倒") || txt.includes("均分經驗") || txt.includes("遭遇魔物") ||
+    txt.includes("怪群補位") || txt.includes("遭遇怪群") || txt.includes("百怪魔物") ||
+    txt.includes("拾取【") || txt.includes("Base+") || txt.includes("系統") ||
+    txt.includes("掛機") || txt.includes("離線") || txt.includes("跟隨") ||
+    txt.includes("購買") || txt.includes("賣出") || cls === "log-sys"
+  ) {
+    return "grind";
+  }
+  return "combat";
+}
+
+function applyLogFilters() {
+  const logBox = document.getElementById("console-log");
+  if (!logBox) return;
+  Array.from(logBox.children).forEach(function (el) {
+    if (el.nodeType !== 1) return;
+    let cat = el.dataset.logCat;
+    if (!cat) {
+      cat = classifyLogCategory(el.textContent || "", el.className || "");
+      el.dataset.logCat = cat;
+    }
+    const show = logFilterCfg[cat] !== false;
+    el.style.setProperty("display", show ? "block" : "none", "important");
+  });
+}
+
+function formatConsoleLogLines() {
+  const logBox = document.getElementById("console-log");
+  if (!logBox) return;
+  Array.from(logBox.childNodes).forEach(function (node) {
+    if (node.nodeType === 3 && node.textContent.trim()) {
+      const raw = node.textContent.trim();
+      const parts = raw.split(/(?=\[\d{2}:\d{2}:\d{2}\])/);
+      const frag = document.createDocumentFragment();
+      parts.forEach(function (p) {
+        const txt = p.trim();
+        if (!txt) return;
+        const div = document.createElement("div");
+        div.style.cssText = "font-size:12px;line-height:1.45;";
+        if (txt.includes("恢復")) div.className = "log-heal";
+        else if (txt.includes("施放") || txt.includes("暴擊") || txt.includes("出擊")) div.className = "log-skill";
+        else if (txt.includes("升級") || txt.includes("拾取") || txt.includes("獲得") || txt.includes("掉落") || txt.includes("領悟") || txt.includes("均分") || txt.includes("系統") || txt.includes("掛機") || txt.includes("擊倒")) div.className = "log-sys";
+        else if (txt.includes("失手") || txt.includes("陣亡") || txt.includes("受到") || txt.includes("遭")) div.className = "log-dmg";
+        div.dataset.logCat = classifyLogCategory(txt, div.className);
+        div.textContent = txt;
+        frag.appendChild(div);
+      });
+      logBox.replaceChild(frag, node);
+    }
+  });
+  while (logBox.children.length > 150) {
+    logBox.removeChild(logBox.firstChild);
+  }
+  applyLogFilters();
+}
+
+function patchCombatLogAttackerName() {
+  if (typeof addLog !== "function" || addLog._namedPatched) return;
+  if (!document.getElementById("ro-combat-log-style")) {
+    const st = document.createElement("style");
+    st.id = "ro-combat-log-style";
+    st.textContent =
+      "#console-log { display:flex !important; flex-direction:column !important; gap:4px !important; line-height:1.45 !important; }" +
+      "#console-log > div, #console-log > p, #console-log > span { padding:4px 8px !important; border-radius:4px !important; background:rgba(15,23,42,0.65) !important; border-bottom:1px solid rgba(51,65,85,0.6) !important; margin:0 !important; word-break:break-word !important; }" +
+      "#console-log .log-sys { border-left:3px solid #38bdf8 !important; background:rgba(14,116,144,0.18) !important; }" +
+      "#console-log .log-heal { border-left:3px solid #22c55e !important; background:rgba(21,128,61,0.18) !important; }" +
+      "#console-log .log-skill { border-left:3px solid #c084fc !important; background:rgba(126,34,206,0.18) !important; }" +
+      "#console-log .log-dmg { border-left:3px solid #f87171 !important; }";
+    document.head.appendChild(st);
+  }
+  const prevAddLog = addLog;
+  addLog = function (idx, msg, cls) {
+    try {
+      const attacker = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
+      const cName = attacker && attacker.name ? attacker.name : ("角色" + (idx + 1));
+      let taggedMsg = msg;
+      if (typeof msg === "string" && !msg.startsWith("[" + cName + "]")) {
+        taggedMsg = "[" + cName + "] " + msg;
+      }
+        if (typeof msg === "string" && idx === (typeof activeIdx !== "undefined" ? activeIdx : 0)) {
+          if (msg.includes("擊倒")) grindMetrics.kills += 1;
+          const mB = msg.match(/Base\s*\+\s*(\d+)/);
+          const mJ = msg.match(/Job\s*\+\s*(\d+)/);
+          const mZ = msg.match(/Zeny\s*\+\s*(\d+)/);
+          if (mB) grindMetrics.baseExp += parseInt(mB[1], 10);
+          if (mJ) grindMetrics.jobExp += parseInt(mJ[1], 10);
+          if (mZ) grindMetrics.zeny += parseInt(mZ[1], 10);
+          if (mB || mJ || mZ || msg.includes("擊倒")) updateGrindStatsBar();
+        }
+        const res = prevAddLog(idx, taggedMsg, cls);
+      formatConsoleLogLines();
+      const logBox = document.getElementById("console-log");
+      if (logBox && logAutoScroll) logBox.scrollTop = logBox.scrollHeight;
+      return res;
+
+    } catch (e) {
+      return prevAddLog(idx, msg, cls);
+    }
+  };
+  addLog._namedPatched = true;
+}
+
+function mountLogFilterBar() {
+  const oldSquadBtn = document.getElementById("ro-squad-log-btn");
+  if (oldSquadBtn) oldSquadBtn.remove();
+  if (document.getElementById("ro-log-filter-bar")) return;
+  const logBox = document.getElementById("console-log");
+  if (!logBox || !logBox.parentElement) return;
+
+  const bar = mk("div", "display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px;padding:5px 6px;background:#0f172a;border:1px solid #334155;border-radius:5px;");
+  bar.id = "ro-log-filter-bar";
+
+  const defs = [
+    { key: "combat", label: "⚔️ 攻防",     activeBg: "#b45309", activeBd: "#f59e0b" },
+    { key: "skill",  label: "✨ 技能",     activeBg: "#6d28d9", activeBd: "#a855f7" },
+    { key: "buff",   label: "💚 補血Buff", activeBg: "#15803d", activeBd: "#22c55e" },
+    { key: "loot",   label: "💎 掉寶升級", activeBg: "#be185d", activeBd: "#f472b6" },
+    { key: "grind",  label: "📜 刷怪經驗", activeBg: "#0369a1", activeBd: "#38bdf8" }
+  ];
+
+  defs.forEach(function (d) {
+    const btn = mk("button", "padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#fff;transition:all 0.15s;");
+    const syncBtn = function () {
+      const on = logFilterCfg[d.key] !== false;
+      btn.textContent = (on ? "✔ " : "✖ ") + d.label;
+      btn.style.background = on ? d.activeBg : "#1e293b";
+      btn.style.border = "1px solid " + (on ? d.activeBd : "#475569");
+      btn.style.opacity = on ? "1" : "0.55";
+    };
+    syncBtn();
+    btn.onclick = function () {
+      logFilterCfg[d.key] = !logFilterCfg[d.key];
+      syncBtn();
+      applyLogFilters();
+    };
+    bar.appendChild(btn);
+  });
+
+  const rightWrap = mk("div", "margin-left:auto;display:flex;align-items:center;gap:6px;");
+  const shareWrap = document.getElementById("party-share-wrap");
+  if (shareWrap) {
+    rightWrap.appendChild(shareWrap);
+  }
+  const scrollBtn = mk("button", "padding:3px 7px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#fff;background:#334155;border:1px solid #64748b;");
+  scrollBtn.textContent = "⏸️ 暫停捲動";
+  scrollBtn.onclick = function () {
+    logAutoScroll = !logAutoScroll;
+    scrollBtn.textContent = logAutoScroll ? "⏸️ 暫停捲動" : "▶ 恢復捲動";
+    scrollBtn.style.background = logAutoScroll ? "#334155" : "#dc2626";
+    scrollBtn.style.borderColor = logAutoScroll ? "#64748b" : "#f87171";
+    if (logAutoScroll) logBox.scrollTop = logBox.scrollHeight;
+  };
+  rightWrap.appendChild(scrollBtn);
+  bar.appendChild(rightWrap);
+
+  logBox.parentElement.insertBefore(bar, logBox);
+
+  if (!document.getElementById("ro-grind-stats-bar")) {
+    const statBar = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:4px 8px;background:#0b1120;border:1px solid #1e293b;border-radius:5px;font-size:11px;color:#38bdf8;");
+    statBar.id = "ro-grind-stats-bar";
+    statBar.appendChild(mk("span", "font-weight:bold;", "📊 時效估算：Base 0/時 ｜ Job 0/時 ｜ Zeny 0/時（累計擊殺 0 隻）"));
+    const rstBtn = mk("button", "padding:1px 6px;font-size:10px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:3px;cursor:pointer;", "重置統計");
+    rstBtn.onclick = window._resetGrindMetrics;
+    statBar.appendChild(rstBtn);
+    logBox.parentElement.insertBefore(statBar, logBox);
+  }
+
+
+  if (!document.getElementById("ro-grind-stats-bar")) {
+    const statBar = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:4px 8px;background:#0b1120;border:1px solid #1e293b;border-radius:5px;font-size:11px;color:#38bdf8;");
+    statBar.id = "ro-grind-stats-bar";
+    statBar.appendChild(mk("span", "font-weight:bold;", "📊 時效估算：Base 0/時 ｜ Job 0/時 ｜ Zeny 0/時（累計擊殺 0 隻）"));
+    const rstBtn = mk("button", "padding:1px 6px;font-size:10px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:3px;cursor:pointer;", "重置統計");
+    rstBtn.onclick = window._resetGrindMetrics;
+    statBar.appendChild(rstBtn);
+    logBox.parentElement.insertBefore(statBar, logBox);
+  }
+
+}
+
+setTimeout(function () {
+  patchCombatLogAttackerName();
+  mountLogFilterBar();
+  formatConsoleLogLines();
+}, 300);
+setInterval(function () {
+  patchCombatLogAttackerName();
+  mountLogFilterBar();
+}, 1000);
+function getBotGlobal() {
+if (typeof state === "undefined" || !state) return { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true };
+if (!state.autoBotCfg) state.autoBotCfg = { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true };
+return state.autoBotCfg;
+}
+function getCharBot(c) {
+if (!c) return { combatMode: "solo" };
+if (!c.botCfg) {
+const isHeal = ["acolyte", "priest", "arch_bishop", "cardinal"].includes(c.job);
+c.botCfg = { combatMode: isHeal ? "support" : "solo" };
+}
+if (!c.botCfg.combatMode) c.botCfg.combatMode = "solo";
+return c.botCfg;
+}
+function getSquadLeaderIdx(c) {
+const pid = c.partyId || 0;
+if (pid <= 0 || typeof state === "undefined") return -1;
+if (state.partyLeaders && typeof state.partyLeaders[pid] === "number" && state.partyLeaders[pid] >= 0) {
+return state.partyLeaders[pid];
+}
+return state.chars.findIndex(function (m) { return m && m.partyId === pid; });
+}
+function isSameSquad(a, b) {
+return a === b || ((a.partyId || 0) > 0 && a.partyId === b.partyId);
+}
+function applyCombatModeRules() {
+if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+state.chars.forEach(function (c, idx) {
+if (!c) return;
+const cc = getCharBot(c);
+if (cc.combatMode === "support") {
+if (typeof running !== "undefined" && running[idx] && typeof stopChar === "function") stopChar(idx);
+if (typeof mobs !== "undefined" && Array.isArray(mobs) && mobs[idx]) mobs[idx] = null;
+return;
+}
+if (cc.combatMode === "focus") {
+const lIdx = getSquadLeaderIdx(c);
+if (lIdx >= 0 && lIdx !== idx && state.chars[lIdx]) {
+const leader = state.chars[lIdx];
+if (typeof running !== "undefined" && running[lIdx] && !running[idx] && typeof startChar === "function") startChar(idx);
+if (c.map !== leader.map) c.map = leader.map;
+if (typeof mobs !== "undefined" && Array.isArray(mobs)) {
+if (mobs[lIdx] && mobs[lIdx].curHp > 0) {
+mobs[idx] = mobs[lIdx];
+} else {
+mobs[idx] = null;
+}
+}
+}
+}
+});
+}
+function getMapMobNames(c) {
+const names = [];
+try {
+if (typeof MAPS !== "undefined" && c && c.map && MAPS[c.map]) {
+const mList = MAPS[c.map].mobs || [];
+mList.forEach(function (m) {
+const n = typeof m === "string" ? m : (m && m.name);
+if (n && !names.includes(n)) names.push(n);
+});
+}
+} catch (e) {}
+return names;
+}
+function runSkillPageBotTick() {
+if (typeof state === "undefined" || !state || !Array.isArray(state.chars)) return;
+const g = getBotGlobal();
+applyCombatModeRules();
+if (!g.enabled) return;
+const now = Date.now();
+const hasMerc = state.chars.some(function (c) {
+return ["merchant", "blacksmith", "alchemist", "mechanic", "genetic", "meister", "biolo"].includes(c.job);
+});
+if (state.autoUseHomunElixir && (state.homunElixir || 0) > 0 && (state.homunElixirUntil || 0) <= now) {
+state.homunElixir -= 1;
+state.homunElixirUntil = now + 600000;
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🧪 全隊自動飲用【生命體奧義覺醒藥劑】！10分鐘內全小隊 ATK/MATK +45、MaxHP +1,800、掉礦/掉卡率 +3%（剩餘 " + state.homunElixir + " 瓶）！", "log-heal");
+}
+}
+state.chars.forEach(function (c) {
+if (!c || c.hp <= 0 || c._deadUntil) return;
+const st = typeof getStats === "function" ? getStats(c) : c;
+const mHp = st.maxHp || 100, mSp = st.maxSp || 50;
+const potCost = hasMerc ? 400 : 500;
+if ((c.hp / mHp) * 100 < g.hpPct) {
+if ((state.slimWhitePot || 0) > 0) {
+state.slimWhitePot -= 1;
+c.hp = Math.min(mHp, c.hp + Math.floor(mHp * 0.25) + 350);
+} else {
+if ((state.potions || 0) <= 0 && g.autoBuyPot && (state.zeny || 0) >= potCost) { state.zeny -= potCost; state.potions = (state.potions || 0) + 10; }
+if ((state.potions || 0) > 0) { state.potions -= 1; c.hp = Math.min(mHp, c.hp + Math.max(65, Math.floor(mHp * 0.25))); }
+}
+}
+if ((c.sp / mSp) * 100 < g.spPct) {
+const spPotMult = 1 + ((c.skills && c.skills.sp_recovery) || 0) * 0.10;
+if ((state.bluePot || 0) > 0) {
+state.bluePot -= 1;
+c.sp = Math.min(mSp, c.sp + Math.floor((Math.floor(mSp * 0.35) + 120) * spPotMult));
+} else {
+if ((state.potions || 0) <= 0 && g.autoBuyPot && (state.zeny || 0) >= potCost) { state.zeny -= potCost; state.potions = (state.potions || 0) + 10; }
+if ((state.potions || 0) > 0) {
+  state.potions -= 1;
+  c.sp = Math.min(mSp, c.sp + Math.floor(Math.max(30, Math.floor(mSp * 0.35)) * spPotMult));
+}
+}
+}
+
+});
+state.chars.forEach(function (c, idx) {
+if (!c || c.hp <= 0 || c._deadUntil) return;
+const cc = getCharBot(c);
+const rules = Array.isArray(c.skillRules) ? c.skillRules : [];
+if (rules.length === 0) return;
+if (c.activeBuffs && (c.activeBuffs.berserk || 0) > Date.now()) return;
+for (let r = 0; r < rules.length; r++) {
+const rule = rules[r];
+if (!rule || !rule.enabled || !rule.skKey) continue;
+const skInfo = (typeof SKILLS !== "undefined") ? SKILLS[rule.skKey] : null;
+const learnedLv = (typeof getEffectiveSkillLv === "function") ? getEffectiveSkillLv(c, rule.skKey) : ((c.skills && c.skills[rule.skKey]) || 0);
+if (!skInfo || learnedLv <= 0) continue;
+const stSelf = typeof getStats === "function" ? getStats(c) : c;
+const maxSpSelf = stSelf.maxSp || 50;
+const stopSpPct = (rule.stopSpPct !== undefined) ? Number(rule.stopSpPct) : 10;
+if (((c.sp || 0) / maxSpSelf) * 100 < stopSpPct) continue;
+const castLv = Math.max(1, Math.min(learnedLv, Number(rule.lv) || 1));
+const baseSp = skInfo.sp || 15;
+const manaSaveMult = 1 - ((c.skills && c.skills.mana_recharge) || 0) * 0.04;
+const spCost = Math.max(5, Math.floor(baseSp * (0.4 + castLv * 0.08) * manaSaveMult));
+if ((c.sp || 0) < spCost) continue;
+const isReviveSkill = (rule.skKey === "resurrection" || rule.skKey === "redemptio" || rule.skKey === "epiclesis" || rule.skKey === "valley_of_death");
+if (isReviveSkill) {
+const tListRev = Array.isArray(rule.targets) ? rule.targets : (rule.target ? [String(rule.target)] : ["SQUAD"]);
+const isAllSquadRev = tListRev.includes("SQUAD") || tListRev.includes("squad_lowest") || tListRev.includes("squad_all");
+const deadMates = [];
+state.chars.forEach(function (t, tIdx) {
+if (!t || t === c || !isSameSquad(c, t)) return;
+if (!isAllSquadRev && !tListRev.includes(String(tIdx))) return;
+if (t._deadUntil && t.hp <= 0) deadMates.push(t);
+});
+if (deadMates.length > 0) {
+const revZCost = rule.skKey === "epiclesis" ? 600 : (rule.skKey === "resurrection" ? 500 : 0);
+if (revZCost > 0 && (state.zeny || 0) < revZCost) continue;
+if (revZCost > 0) state.zeny -= revZCost;
+c.sp -= spCost;
+if (rule.skKey === "redemptio") {
+const revNames = [];
+deadMates.forEach(function (dm) {
+const dSt = typeof getStats === "function" ? getStats(dm) : dm;
+dm._deadUntil = 0;
+dm.hp = Math.max(1, Math.floor((dSt.maxHp || 100) * 0.50));
+dm.sp = Math.max(1, Math.floor((dSt.maxSp || 50) * 0.30));
+revNames.push(dm.name);
+});
+if (typeof addLog === "function") {
+addLog(idx, "🕊️ 奇蹟降臨！施放《" + skInfo.name + "》將陣亡的【" + revNames.join("、") + "】全數原地復活（恢復 50% HP）！", "log-heal");
+}
+} else {
+const dm = deadMates[0];
+const dSt = typeof getStats === "function" ? getStats(dm) : dm;
+const revRatio = rule.skKey === "resurrection" ? ([0, 0.10, 0.30, 0.50, 0.80][Math.min(4, castLv)] || 0.50) : 0.45;
+dm._deadUntil = 0;
+dm.hp = Math.max(1, Math.floor((dSt.maxHp || 100) * revRatio));
+dm.sp = Math.max(1, Math.floor((dSt.maxSp || 50) * 0.25));
+if (typeof addLog === "function") {
+addLog(idx, "✨ 施放 Lv." + castLv + "《" + skInfo.name + "》成功將倒地的【" + dm.name + "】原地復活（恢復 " + Math.round(revRatio * 100) + "% HP）！", "log-heal");
+}
+}
+break;
+}
+}
+if (skInfo.type === "heal") {
+const hpLimit = Number(rule.hpPct) || 70;
+const tList = Array.isArray(rule.targets) ? rule.targets : (rule.target ? [String(rule.target)] : ["SQUAD"]);
+const isAllSquad = tList.includes("SQUAD") || tList.includes("squad_lowest");
+let targetChar = null;
+let minRatio = hpLimit / 100;
+state.chars.forEach(function (t, tIdx) {
+if (!t || t.hp <= 0 || t._deadUntil || !isSameSquad(c, t)) return;
+if (!isAllSquad && !tList.includes(String(tIdx))) return;
+const st = typeof getStats === "function" ? getStats(t) : t;
+const mHp = st.maxHp || 100;
+if (t.hp / mHp < minRatio) { minRatio = t.hp / mHp; targetChar = t; }
+});
+if (targetChar) {
+const healZCost = rule.skKey === "sanctuary" ? 300 : 0;
+if (healZCost > 0 && (state.zeny || 0) < healZCost) continue;
+if (healZCost > 0) state.zeny -= healZCost;
+c.sp -= spCost;
+const cInt = (c.stats && c.stats.INT) || 10;
+
+
+const medMult = 1 + ((c.skills && c.skills.meditatio) || 0) * 0.04;
+const offerMult = (c.activeBuffs && (c.activeBuffs.offertorium || 0) > now) ? 1.30 : 1.0;
+const ancMult = (c.activeBuffs && (c.activeBuffs.ancilla || 0) > now) ? 1.15 : 1.0;
+const skHealMult = rule.skKey === "highness_heal" ? 2.2 : (rule.skKey === "coluceo_heal" ? 1.5 : (rule.skKey === "dilectio_heal" ? 3.0 : (rule.skKey === "reparatio" ? 3.5 : (rule.skKey === "mediale_votum" ? 2.4 : 1.0))));
+const healAmt = Math.max(50, Math.floor(((c.baseLv || 10) + cInt) * (1.1 + castLv * 0.55) * medMult * offerMult * ancMult * skHealMult));
+const isAoeHealPr = (rule.skKey === "sanctuary" || rule.skKey === "coluceo_heal" || rule.skKey === "dilectio_heal" || rule.skKey === "mediale_votum");
+
+if (isAoeHealPr) {
+const healedNames = [];
+state.chars.forEach(function (t, tIdx) {
+if (!t || t.hp <= 0 || t._deadUntil || !isSameSquad(c, t)) return;
+if (!isAllSquad && !tList.includes(String(tIdx))) return;
+const stM = typeof getStats === "function" ? getStats(t) : t;
+const maxHpM = stM.maxHp || 100;
+if (t.hp < maxHpM) {
+t.hp = Math.min(maxHpM, t.hp + healAmt);
+healedNames.push(t.name);
+}
+});
+if (typeof addLog === "function" && healedNames.length > 0) {
+addLog(idx, "💚 施放 Lv." + castLv + "《" + skInfo.name + "》展開聖光陣替【" + healedNames.join("、") + "】各恢復 +" + healAmt + " HP！", "log-heal");
+}
+} else {
+const stT = typeof getStats === "function" ? getStats(targetChar) : targetChar;
+const maxHpT = stT.maxHp || 100;
+const maxSpT = stT.maxSp || 50;
+targetChar.hp = Math.min(maxHpT, targetChar.hp + healAmt);
+if (rule.skKey === "full_spirit_inject") {
+targetChar.sp = Math.min(maxSpT, (targetChar.sp || 0) + 120);
+} else if (rule.skKey === "elemental_cure") {
+targetChar.sp = Math.min(maxSpT, (targetChar.sp || 0) + 80);
+}
+if (typeof addLog === "function") {
+const spInjectTag = rule.skKey === "full_spirit_inject" ? " 與 +120 SP" : (rule.skKey === "elemental_cure" ? " 與 +80 SP" : "");
+addLog(idx, "💚 施放 Lv." + castLv + "《" + skInfo.name + "》替【" + targetChar.name + "】恢復 +" + healAmt + " HP" + spInjectTag, "log-heal");
+}
+
+}
+break;
+}
+
+}
+
+const ENSEMBLE_SKILLS = new Set([
+"loki_veil", "siegfried", "mr_kim", "drum_battle", "ring_nibelungen", "eternal_chaos", "lullaby", "into_the_abyss", "hermode_wand",
+"lerad_dew", "mana_song", "dance_with_warg", "song_of_abundance",
+"war_cry_beyond", "sinking_melody", "saturday_night_fever", "unlimited_humming_voice"
+]);
+if (ENSEMBLE_SKILLS.has(rule.skKey)) {
+const BARD_JOBS = ["bard", "clown", "minstrel", "troubadour"];
+const DANCER_JOBS = ["dancer", "gypsy", "wanderer", "trouvere"];
+const mates = state.chars.filter(function (m) { return m && isSameSquad(c, m) && (m.hp || 0) > 0; });
+const hasKvasirSolo = mates.some(function (m) { return m.activeBuffs && (m.activeBuffs.kvasir_sonata || 0) > now; });
+const hasB = mates.some(function (m) { return BARD_JOBS.includes(m.job); });
+const hasD = mates.some(function (m) { return DANCER_JOBS.includes(m.job); });
+if (!hasKvasirSolo && (!hasB || !hasD)) continue;
+}
+const DEBUFF_TO_MOBS = new Set([
+"provoke", "decrease_agi", "signum_crucis", "lex_divina", "lex_aeterna", "oratio", "quagmire",
+"divest_weapon", "divest_armor", "divest_shield", "divest_helm", "full_strip", "strip_accessory", "strip_shadow",
+"venom_impress", "masquerade_weakness", "ugly_dance", "siren_voice", "deep_sleep_lullaby",
+"man_hole", "chaos_panic", "magnetic_field", "shrink", "wink_charm", "pang_voice", "elemental_change",
+"dont_forget_me", "loki_veil", "scream", "frost_joke", "dispel", "spider_web", "arrullo", "geffenia_nocturne",
+"dragon_howling", "white_imprison", "sienna_execrate", "marsh_of_abyss", "silentium", "analyze", "infrared_scan", "howling_of_mandragora"
+]);
+if (skInfo.type === "buff" && DEBUFF_TO_MOBS.has(rule.skKey)) {
+if (cc.combatMode === "support" || !running[idx]) continue;
+const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
+if (!mob || mob.curHp <= 0) continue;
+const mobList = Array.isArray(rule.mobs) ? rule.mobs : ["ALL"];
+if (!mobList.includes("ALL") && !mobList.includes(mob.name)) continue;
+if (!mob._debuffs) mob._debuffs = {};
+const renewMs = (Number(rule.renewSec) || 0) * 1000;
+const debuffExp = Number(mob._debuffs[rule.skKey]) || 0;
+if (now + renewMs >= debuffExp) {
+if (rule.skKey === "provoke" && (mob.name || "").includes("MVP")) continue;
+c.sp -= spCost;
+const durSec = 20 + castLv * 5;
+mob._debuffs[rule.skKey] = now + durSec * 1000;
+if (rule.skKey === "lex_aeterna") mob.curHp = Math.max(1, Math.floor(mob.curHp * 0.85));
+if (typeof addLog === "function") {
+addLog(idx, "💢 對【" + mob.name + "】施放 Lv." + castLv + "《" + skInfo.name + "》(" + durSec + "秒)", "log-sys");
+}
+break;
+}
+}
+if (skInfo.type === "buff" && !DEBUFF_TO_MOBS.has(rule.skKey)) {
+
+const SELF_ONLY_BUFFS = new Set([
+"improve_conc", "detect", "talkie_box", "true_sight", "fear_breeze", "unlimit", "calamity_gale", "wild_walk", "adaptation", "encore",
+"endure", "twohand_quicken", "onehand_quicken", "relax", "twohand_defending", "spear_quicken", "auto_berserk", "aura_blade", "parrying", "concentration", "enchant_blade", "reflect_shield", "defender", "auto_guard", "devotion",
+"sight", "sight_blaster", "fire_wall", "safety_wall", "energy_coat", "mystical_amp", "summon_fire_ball", "summon_lightning_ball", "summon_water_ball", "summon_stone", 
+"climax", "energy_conversion", "magic_rod", "hindsight", "double_casting", "health_conversion", "memorize", "spell_fist", "summon_agni", "summon_aqua", "summon_ventus", "summon_tera", "elemental_shield", "summon_ardor", "summon_diluvio", "summon_procella", "summon_terremotus", "summon_serpens",
+"hiding", "cloaking", "enchant_poison", "edp", "stalk", "chase_walk", "preserve", "graffiti", "deadly_infect", "bloody_lust",
+"loud_voice", "maximum_overthrust", "meltdown", "cart_boost", "cart_boost_genetic", "siege_turret_craft", "berserk_pitcher", "wall_of_thorns", "hallucination_drug",
+"play_dead", "back_slide", "hallucination_walk", "weapon_blocking", "cloaking_exceed", "poison_react", "poisoning_weapon",
+"auto_shadow_spell", "shadow_form_adv", "maelstrom", "invisibility", "enchanting_shadow", "illusion_shadow", "potent_venom", "fatal_shadow_claw", "shadow_exceed", "abyss_slayer", "sword_reject",
+"guard_stance", "attack_stance", "rebound_shield", "force_of_vanguard", "inspiration", "kings_grace", "exceed_break", "shield_spell", "prestige", "trample", "zen_sphere", "call_spirits", "fury", "mental_strength", "blade_stop", "snap", "absorb_spirits", "call_homunculus",
+"abr_infinity", "abr_dual_cannon", "abr_battle_warrior", "research_report", "shadow_chem_protect", "wooden_warrior", "wooden_fairy", "creeper", "hell_tree_summon",
+"faw_turret", "mado_hover_slide", "mado_accel", "neutral_barrier", "stealth_field", "shape_shift", "maximize_power_adv", "weapon_repair",
+"energy_manipulation", "activate_attack_dev", "activate_defense_dev",
+"death_bound", "recognized_spell", "camouflage", "rising_dragon", "gentle_touch_energy", "gentle_touch_revitalize", "gentle_touch_change", "cursed_circle", "lightning_walk", "crescent_elbow", "power_absorb", "berserk",
+"servant_weapon", "charging_pierce", "vigor", "from_the_abyss", "ruwach", "aqua_benedicta", "duple_light", "ancilla"
+]);
+
+
+const isSelfOnly = SELF_ONLY_BUFFS.has(rule.skKey) || skInfo.target === "self";
+const isSingleAllyOnly = rule.skKey === "marionette_control";
+let tList = isSelfOnly ? [String(idx)] : (Array.isArray(rule.targets) ? rule.targets : (rule.target ? [String(rule.target)] : ["SQUAD"]));
+if (isSingleAllyOnly) {
+  tList = tList.filter(function (x) { return x !== "SQUAD" && x !== "squad_all" && x !== String(idx); }).slice(0, 1);
+  if (tList.length === 0) {
+    const firstMateIdx = state.chars.findIndex(function (m, mIdx) { return m && mIdx !== idx && m.hp > 0 && isSameSquad(c, m); });
+    if (firstMateIdx >= 0) tList = [String(firstMateIdx)];
+  }
+}
+const isAllSquad = !isSingleAllyOnly && (tList.includes("SQUAD") || tList.includes("squad_all"));
+const targets = state.chars.filter(function (t, tIdx) {
+if (!t || t.hp <= 0 || !isSameSquad(c, t)) return false;
+if (isSingleAllyOnly && tIdx === idx) return false;
+return isAllSquad ? true : tList.includes(String(tIdx));
+});
+let castedBuff = false;
+const renewMs = (Number(rule.renewSec) || 0) * 1000;
+targets.forEach(function (t) {
+if (!t.activeBuffs || typeof t.activeBuffs !== "object") t.activeBuffs = {};
+const buffExp = Number(t.activeBuffs[rule.skKey]) || 0;
+if (now + renewMs >= buffExp && (c.sp || 0) >= spCost) {
+if (isSingleAllyOnly) {
+  state.chars.forEach(function (other) {
+    if (other && isSameSquad(c, other) && other.activeBuffs) delete other.activeBuffs.marionette_control;
+  });
+}
+const isChemProtect = ["chem_protect_helm", "chem_protect_shield", "chem_protect_armor", "chem_protect_weapon", "full_chem_protect", "total_chem_protect", "shadow_chem_protect"].includes(rule.skKey);
+const synMult = (c.skills && c.skills.potion_synthesis) ? 0.5 : 1.0;
+let baseZCost = 0;
+if (rule.skKey === "total_chem_protect") baseZCost = castLv * 180;
+else if (rule.skKey === "shadow_chem_protect") baseZCost = castLv * 150;
+else if (rule.skKey === "full_chem_protect") baseZCost = castLv * 120;
+else if (isChemProtect) baseZCost = castLv * 50;
+else if (rule.skKey === "wall_of_thorns") baseZCost = castLv * 150;
+else if (rule.skKey === "hallucination_drug") baseZCost = 800;
+else if (["wooden_warrior", "wooden_fairy", "creeper", "hell_tree_summon"].includes(rule.skKey)) baseZCost = castLv * 150;
+else if (rule.skKey === "aqua_benedicta" || rule.skKey === "aspersio") baseZCost = 100;
+else if (rule.skKey === "safety_wall" || rule.skKey === "spider_web") baseZCost = 200;
+else if (rule.skKey === "ancilla") baseZCost = 300;
+else if (rule.skKey === "poisoning_weapon") baseZCost = 400;
+else if (rule.skKey === "edp") baseZCost = 600;
+
+const chemZenyCost = baseZCost > 0 ? Math.floor(baseZCost * synMult) : 0;
+if (chemZenyCost > 0 && (state.zeny || 0) < chemZenyCost) return;
+if (chemZenyCost > 0) state.zeny -= chemZenyCost;
+c.sp -= spCost;
+if (rule.skKey === "aqua_benedicta") {
+  c.sp = Math.min(maxSpSelf, (c.sp || 0) + 45);
+} else if (rule.skKey === "ancilla") {
+  c.sp = Math.min(maxSpSelf, (c.sp || 0) + 120);
+} else if (rule.skKey === "absorb_spirits") {
+  c.sp = Math.min(maxSpSelf, (c.sp || 0) + 60);
+} else if (rule.skKey === "power_absorb") {
+  c.sp = Math.min(maxSpSelf, (c.sp || 0) + 100);
+} else if (rule.skKey === "energy_conversion") {
+  c.sp = Math.min(maxSpSelf, (c.sp || 0) + (150 + castLv * 50));
+} else if (rule.skKey === "health_conversion") {
+  const hpDrainHc = Math.floor((c.hp || 1) * 0.10);
+  if ((c.hp || 1) > hpDrainHc + 10) c.hp -= hpDrainHc;
+  c.sp = Math.min(maxSpSelf, (c.sp || 0) + (120 + castLv * 40));
+}
+
+if (rule.skKey === "assumptio") delete t.activeBuffs.kyrie_eleison;
+if (rule.skKey === "kyrie_eleison") delete t.activeBuffs.assumptio;
+if (rule.skKey === "firm_faith") { delete t.activeBuffs.powerful_faith; delete t.activeBuffs.sincere_faith; }
+if (rule.skKey === "powerful_faith") { delete t.activeBuffs.firm_faith; delete t.activeBuffs.sincere_faith; }
+if (rule.skKey === "sincere_faith") { delete t.activeBuffs.firm_faith; delete t.activeBuffs.powerful_faith; }
+if (rule.skKey === "competentia") {
+  const stComp = typeof getStats === "function" ? getStats(t) : t;
+  t.hp = stComp.maxHp || t.hp;
+  t.sp = stComp.maxSp || t.sp;
+}
+const durSec = 60 + castLv * 18;
+t.activeBuffs[rule.skKey] = now + durSec * 1000;
+castedBuff = true;
+
+
+if (typeof addLog === "function") {
+const zTag = chemZenyCost > 0 ? (" (-" + chemZenyCost + "z)") : "";
+addLog(idx, "✨ 施放 Lv." + castLv + "《" + skInfo.name + "》於【" + t.name + "】(" + durSec + "秒)" + zTag, "log-sys");
+}
+}
+});
+if (castedBuff) break;
+}
+if (skInfo.type === "steal" && cc.combatMode !== "support" && running[idx]) {
+  const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
+  if (!mob) continue;
+  if (mob._stolenBy && mob._stolenBy[idx]) continue;
+  const mobList = Array.isArray(rule.mobs) ? rule.mobs : ["ALL"];
+  if (!mobList.includes("ALL") && !mobList.includes(mob.name)) continue;
+  if (!mob._stolenBy) mob._stolenBy = {};
+  mob._stolenBy[idx] = true;
+  c.sp -= spCost;
+  if (rule.skKey === "steal_zeny") {
+    const cDex = (c.stats && c.stats.DEX) || 10;
+    const stealRate = Math.min(85, 25 + castLv * 5 + Math.floor(cDex * 0.25));
+    if (Math.random() * 100 < stealRate) {
+      const stealZeny = Math.max(15, Math.floor((mob.zeny || 25) * (0.6 + castLv * 0.15)));
+      state.zeny = (state.zeny || 0) + stealZeny;
+      let itemBonus = "";
+      if (mob.drop && Math.random() * 100 < (5 + castLv)) {
+        if (mob.drop.includes("卡片") && Array.isArray(state.invCards)) {
+          state.invCards.push("card" + mob.drop);
+          itemBonus = " 並摸走了稀有【" + mob.drop + "】！";
+        } else if (typeof EQ_DB !== "undefined" && Array.isArray(state.invEq)) {
+          const foundEq = EQ_DB.find(function (e) { return e.name === mob.drop; });
+          if (foundEq) {
+            const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+            state.invEq.push({ uid: newUid, dbId: foundEq.id, refine: 0, cards: [] });
+            itemBonus = " 並摸走了裝備【" + mob.drop + "】！";
+          }
+        }
+      }
+      if (typeof addLog === "function") {
+        addLog(idx, "🤏 施放 Lv." + castLv + "《偷竊》成功！從【" + mob.name + "】偷得 +" + stealZeny + " Zeny" + itemBonus, "log-skill");
+      }
+    } else if (typeof addLog === "function") {
+      addLog(idx, "🤏 施放 Lv." + castLv + "《偷竊》對【" + mob.name + "】失手了...", "log-dmg");
+    }
+    break;
+  }
+}
+}
+});
+syncSkillBotPanel();
+syncPage2SkillRulesUI();
+}
+let lastRuleUIIdx = -1;
+let lastRuleCount = -1;
+function syncPage2SkillRulesUI(forceRebuild) {
+const ruleContainer = document.getElementById("ro-sub-sk-rule") || document.getElementById("ro-page-skill");
+if (!ruleContainer || typeof state === "undefined" || !Array.isArray(state.chars)) return;
+let box = document.getElementById("ro-p2-rule-box");
+if (!box) {
+box = mk("div", "background:#161e2e;border:1px solid #3b82f6;border-radius:6px;padding:8px 10px;font-size:12px;color:#e6edf3;");
+box.id = "ro-p2-rule-box";
+ruleContainer.appendChild(box);
+}
+const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+const c = state.chars[idx];
+if (!c) return;
+if (!Array.isArray(c.skillRules)) c.skillRules = [];
+if (!forceRebuild && lastRuleUIIdx === idx && lastRuleCount === c.skillRules.length) return;
+lastRuleUIIdx = idx;
+lastRuleCount = c.skillRules.length;
+box.innerHTML = "";
+const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d3748;padding-bottom:6px;margin-bottom:6px;");
+head.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（【" + c.name + "】已學主動/輔助技能）"));
+const addBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;border-radius:4px;padding:3px 9px;font-size:11px;font-weight:bold;cursor:pointer;", "➕ 新增施放規則");
+head.appendChild(addBtn);
+box.appendChild(head);
+const rulesListWrap = mk("div", "max-height:64vh;overflow-y:auto;padding-right:4px;");
+box.appendChild(rulesListWrap);
+const usableSkills = [];
+if (c.skills && typeof SKILLS !== "undefined") {
+for (const k in c.skills) {
+const lv = c.skills[k] || 0;
+const sk = SKILLS[k];
+if (lv <= 0 || !sk || sk.type === "passive") continue;
+usableSkills.push({ key: k, name: sk.name, type: sk.type, maxLearned: lv });
+}
+}
+addBtn.onclick = function () {
+if (usableSkills.length === 0) {
+alert("請先切換到「📖 技能樹配點」分頁點出至少 1 個主動攻擊、治療或 Buff 技能！");
+return;
+}
+const first = usableSkills[0];
+c.skillRules.push({
+enabled: true,
+skKey: first.key,
+targets: ["SQUAD"],
+hpPct: 70,
+stopSpPct: 10,
+renewSec: 5,
+mobs: ["ALL"],
+lv: first.maxLearned
+});
+if (typeof saveAll === "function") saveAll();
+syncPage2SkillRulesUI(true);
+};
+if (c.skillRules.length === 0) {
+rulesListWrap.appendChild(mk("div", "color:#94a3b8;font-size:11px;padding:6px 0;", "尚未設定自動施放規則。點右上角「➕ 新增施放規則」即可指定技能、對象/魔物、血量門檻與施放等級！"));
+return;
+}
+const mapMobs = getMapMobNames(c);
+c.skillRules.forEach(function (rule, rIdx) {
+const row = mk("div", "background:#0f172a;border:1px solid #263345;border-radius:5px;padding:6px 8px;margin-bottom:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;");
+const chk = document.createElement("input");
+chk.type = "checkbox";
+chk.checked = rule.enabled !== false;
+chk.onchange = function () { rule.enabled = chk.checked; if (typeof saveAll === "function") saveAll(); };
+row.appendChild(chk);
+row.appendChild(mk("span", "color:#fbbf24;font-weight:bold;font-size:11px;", "#" + (rIdx + 1)));
+const skSel = mk("select", "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;padding:2px 4px;font-size:11px;");
+usableSkills.forEach(function (u) {
+const opt = document.createElement("option");
+opt.value = u.key;
+opt.textContent = u.name + " (已學Lv." + u.maxLearned + ")";
+skSel.appendChild(opt);
+});
+if (usableSkills.some(function (u) { return u.key === rule.skKey; })) {
+skSel.value = rule.skKey;
+} else if (usableSkills.length > 0) {
+rule.skKey = usableSkills[0].key;
+skSel.value = rule.skKey;
+}
+row.appendChild(skSel);
+const SELF_ONLY_UI = new Set([
+"improve_conc", "detect", "talkie_box", "true_sight", "fear_breeze", "unlimit", "calamity_gale", "wild_walk", "adaptation", "encore",
+"endure", "twohand_quicken", "onehand_quicken", "relax", "twohand_defending", "spear_quicken", "auto_berserk", "aura_blade", "parrying", "concentration", "enchant_blade", "reflect_shield", "defender", "auto_guard", "devotion",
+"sight", "sight_blaster", "fire_wall", "safety_wall", "energy_coat", "mystical_amp", "summon_fire_ball", "summon_lightning_ball", "summon_water_ball", "summon_stone", 
+"climax", "energy_conversion", "spell_enchanting", "magic_rod", "hindsight", "double_casting", "health_conversion", "memorize", "spell_fist", "summon_agni", "summon_aqua", "summon_ventus", "summon_tera", "elemental_shield",
+"hiding", "cloaking", "enchant_poison", "edp", "stalk", "chase_walk", "preserve", "graffiti", "deadly_infect", "bloody_lust",
+"loud_voice", "maximum_overthrust", "meltdown", "cart_boost", "cart_boost_genetic", "siege_turret_craft", "berserk_pitcher", "wall_of_thorns", "hallucination_drug",
+"play_dead", "back_slide", "hallucination_walk", "weapon_blocking", "cloaking_exceed", "poison_react", "poisoning_weapon",
+"auto_shadow_spell", "shadow_form_adv", "maelstrom", "invisibility", "enchanting_shadow", "illusion_shadow", "potent_venom", "fatal_shadow_claw", "shadow_exceed", "abyss_slayer", "sword_reject",
+"guard_stance", "attack_stance", "rebound_shield", "force_of_vanguard", "inspiration", "kings_grace", "exceed_break", "shield_spell", "prestige", "trample", "zen_sphere", "call_spirits", "fury", "mental_strength", "blade_stop", "snap", "absorb_spirits", "call_homunculus",
+"abr_infinity", "abr_dual_cannon", "abr_battle_warrior", "research_report", "shadow_chem_protect", "wooden_warrior", "wooden_fairy", "creeper", "hell_tree_summon",
+"faw_turret", "mado_hover_slide", "mado_accel", "neutral_barrier", "stealth_field", "shape_shift", "maximize_power_adv", "weapon_repair",
+"energy_manipulation", "activate_attack_dev", "activate_defense_dev",
+"death_bound", "recognized_spell", "camouflage", "rising_dragon", "gentle_touch_energy", "gentle_touch_revitalize", "gentle_touch_change", "cursed_circle", "lightning_walk", "crescent_elbow", "power_absorb", "berserk",
+"servant_weapon", "charging_pierce", "vigor", "from_the_abyss", "ruwach", "aqua_benedicta", "duple_light", "ancilla",
+"firm_faith", "powerful_faith", "sincere_faith", "first_faith_power", "second_faith_power", "third_faith_power" 	
+]);
+const SQUAD_ONLY_UI = new Set([
+"wind_walk", "assassin_cross", "poems_bragi", "apple_of_idun", "whistle",
+"kiss_of_fortune", "humming", "service_for_you",
+"loki_veil", "siegfried", "mr_kim", "drum_battle", "ring_nibelungen", "eternal_chaos", "lullaby", "into_the_abyss",
+"windmill_rush", "echo_song", "swing_dance", "moonlight_serenade", "symphony_of_lover", "lerad_dew", "mana_song", "dance_with_warg", "song_of_abundance", "war_cry_beyond", "sinking_melody", "saturday_night_fever", "unlimited_humming_voice", "mystic_symphony", "kvasir_sonata", "retrospection", "loki_sonata", "requiem_of_undead", "march_of_prontera", "serenade_of_jawaii", "nippleheim_rhapsody", "evening_serenade", "enchanting_dance", "gaia_rhapsody", "serenade_of_rest",
+"pneuma", "angelus", "bs_sacramenti", "basilica", "magnificat", "gloria", "clementia", "lauda_agnus", "lauda_ramus", "canto_candidus", "praefatio", "convenio", "competentia", "mediale_votum", "gospel", "hermode_wand",
+"offertorium", "harmonize", "gloomy_day", "guardian_shield", "holy_shield", "ultimate_sacrifice", "dragonic_aura_master",
+"adrenaline_rush", "full_adrenaline", "weapon_perfection", "overthrust", "abr_mother_net",
+"volcano", "deluge", "violent_gale", "land_protector", "wall_of_fog", "warmer", "striking", "spell_enchanting", "increasing_activity",
+"chem_protect_helm", "chem_protect_shield", "chem_protect_armor", "chem_protect_weapon", "full_chem_protect", "total_chem_protect"
+]);
+const curSk = usableSkills.find(function (u) { return u.key === rule.skKey; }) || { type: "active", maxLearned: 1 };
+const DEBUFF_UI_MOBS = new Set([
+"provoke", "decrease_agi", "signum_crucis", "lex_divina", "lex_aeterna", "oratio", "quagmire",
+"divest_weapon", "divest_armor", "divest_shield", "divest_helm", "full_strip", "strip_accessory", "strip_shadow",
+"venom_impress", "masquerade_weakness", "ugly_dance", "siren_voice", "deep_sleep_lullaby",
+"man_hole", "chaos_panic", "magnetic_field", "shrink", "wink_charm", "pang_voice", "elemental_change",
+"dont_forget_me", "loki_veil", "scream", "frost_joke", "dispel", "spider_web", "arrullo", "geffenia_nocturne",
+"dragon_howling", "white_imprison", "sienna_execrate", "marsh_of_abyss", "silentium", "analyze", "infrared_scan", "howling_of_mandragora"
+]);
+if (curSk.type === "heal" || (curSk.type === "buff" && !DEBUFF_UI_MOBS.has(rule.skKey))) {
+if (curSk.type === "buff" && SELF_ONLY_UI.has(rule.skKey)) {
+rule.targets = [String(idx)];
+row.appendChild(mk("span", "background:#162032;padding:2px 8px;border-radius:4px;border:1px solid #334155;font-size:11px;color:#fbbf24;", "對象: 僅自己（自身Buff消失補）"));
+} else if (curSk.type === "buff" && SQUAD_ONLY_UI.has(rule.skKey)) {
+rule.targets = ["SQUAD"];
+row.appendChild(mk("span", "background:#162032;padding:2px 8px;border-radius:4px;border:1px solid #334155;font-size:11px;color:#6ee7b7;", "對象: 同小隊全員（團隊光環自動補）"));
+} else {
+if (!Array.isArray(rule.targets)) rule.targets = ["SQUAD"];
+const isOneAlly = rule.skKey === "marionette_control";
+const tWrap = mk("div", "display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#162032;padding:2px 6px;border-radius:4px;border:1px solid #334155;");
+tWrap.appendChild(mk("span", "font-size:11px;color:#6ee7b7;", isOneAlly ? "單選對象(限1位隊友):" : "對象:"));
+const choices = isOneAlly ? [] : [{ val: "SQUAD", label: "同小隊全員" }];
+state.chars.forEach(function (ch, cIdx) {
+if (ch && isSameSquad(c, ch) && (!isOneAlly || cIdx !== idx)) choices.push({ val: String(cIdx), label: ch.name });
+});
+if (isOneAlly && choices.length > 0) {
+  const validPick = rule.targets.find(function (v) { return choices.some(function (ch) { return ch.val === v; }); });
+  rule.targets = [validPick || choices[0].val];
+}
+choices.forEach(function (item) {
+const lbl = mk("label", "display:flex;align-items:center;gap:2px;font-size:11px;cursor:pointer;");
+const tChk = document.createElement("input");
+tChk.type = isOneAlly ? "radio" : "checkbox";
+if (isOneAlly) tChk.name = "ro-mc-target-" + idx + "-" + rIdx;
+tChk.checked = rule.targets.includes(item.val);
+tChk.onchange = function () {
+if (isOneAlly) {
+  rule.targets = [item.val];
+} else if (tChk.checked) {
+if (item.val === "SQUAD") rule.targets = ["SQUAD"];
+else {
+rule.targets = rule.targets.filter(function (x) { return x !== "SQUAD"; });
+if (!rule.targets.includes(item.val)) rule.targets.push(item.val);
+}
+} else {
+rule.targets = rule.targets.filter(function (x) { return x !== item.val; });
+if (rule.targets.length === 0) rule.targets = ["SQUAD"];
+}
+if (typeof saveAll === "function") saveAll();
+syncPage2SkillRulesUI(true);
+};
+lbl.append(tChk, mk("span", "", item.label));
+tWrap.appendChild(lbl);
+});
+row.appendChild(tWrap);
+}
+if (curSk.type === "heal") {
+row.appendChild(mk("span", "font-size:11px;", "HP <"));
+const hpInp = mk("input", "width:42px;background:#1e293b;color:#34d399;border:1px solid #475569;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;");
+hpInp.type = "number"; hpInp.min = 1; hpInp.max = 99; hpInp.value = rule.hpPct || 70;
+hpInp.onchange = function () { rule.hpPct = Math.max(1, Math.min(99, Math.floor(Number(hpInp.value) || 70))); hpInp.value = rule.hpPct; if (typeof saveAll === "function") saveAll(); };
+row.append(hpInp, mk("span", "font-size:11px;", "%"));
+} else {
+row.appendChild(mk("span", "color:#93c5fd;font-size:11px;", "剩 <"));
+const renInp = mk("input", "width:40px;background:#1e293b;color:#fbbf24;border:1px solid #475569;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;");
+renInp.type = "number"; renInp.min = 0; renInp.max = 300;
+renInp.value = (rule.renewSec !== undefined) ? rule.renewSec : 5;
+renInp.onchange = function () { rule.renewSec = Math.max(0, Math.min(300, Math.floor(Number(renInp.value) || 0))); renInp.value = rule.renewSec; if (typeof saveAll === "function") saveAll(); };
+row.append(renInp, mk("span", "color:#93c5fd;font-size:11px;", "秒補"));
+}
+} else {
+if (!Array.isArray(rule.mobs)) rule.mobs = ["ALL"];
+const mobWrap = mk("div", "display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#162032;padding:2px 6px;border-radius:4px;border:1px solid #334155;");
+mobWrap.appendChild(mk("span", "font-size:11px;color:#fca5a5;", "目標魔物:"));
+const allChoices = ["ALL"].concat(mapMobs);
+allChoices.forEach(function (mName) {
+const lbl = mk("label", "display:flex;align-items:center;gap:2px;font-size:11px;cursor:pointer;");
+const mChk = document.createElement("input");
+mChk.type = "checkbox";
+mChk.checked = rule.mobs.includes(mName);
+mChk.onchange = function () {
+if (mChk.checked) {
+if (mName === "ALL") rule.mobs = ["ALL"];
+else {
+rule.mobs = rule.mobs.filter(function (x) { return x !== "ALL"; });
+if (!rule.mobs.includes(mName)) rule.mobs.push(mName);
+}
+} else {
+rule.mobs = rule.mobs.filter(function (x) { return x !== mName; });
+if (rule.mobs.length === 0) rule.mobs = ["ALL"];
+}
+if (typeof saveAll === "function") saveAll();
+syncPage2SkillRulesUI(true);
+};
+lbl.append(mChk, mk("span", "", mName === "ALL" ? "全部魔物" : mName));
+mobWrap.appendChild(lbl);
+});
+row.appendChild(mobWrap);
+if (DEBUFF_UI_MOBS.has(rule.skKey)) {
+row.appendChild(mk("span", "color:#93c5fd;font-size:11px;", "剩 <"));
+const debRenInp = mk("input", "width:40px;background:#1e293b;color:#fbbf24;border:1px solid #475569;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;");
+debRenInp.type = "number"; debRenInp.min = 0; debRenInp.max = 300;
+debRenInp.value = (rule.renewSec !== undefined) ? rule.renewSec : 5;
+debRenInp.onchange = function () { rule.renewSec = Math.max(0, Math.min(300, Math.floor(Number(debRenInp.value) || 0))); debRenInp.value = rule.renewSec; if (typeof saveAll === "function") saveAll(); };
+row.append(debRenInp, mk("span", "color:#93c5fd;font-size:11px;", "秒補"));
+}
+}
+row.appendChild(mk("span", "font-size:11px;", "施放:"));
+const lvSel = mk("select", "background:#1e293b;color:#38bdf8;font-weight:bold;border:1px solid #475569;border-radius:4px;padding:2px 4px;font-size:11px;");
+for (let lv = 1; lv <= curSk.maxLearned; lv++) {
+const o = document.createElement("option");
+o.value = String(lv);
+o.textContent = "Lv." + lv;
+lvSel.appendChild(o);
+}
+const clampedLv = Math.max(1, Math.min(curSk.maxLearned, Number(rule.lv) || curSk.maxLearned));
+rule.lv = clampedLv;
+lvSel.value = String(clampedLv);
+lvSel.onchange = function () { rule.lv = Number(lvSel.value); if (typeof saveAll === "function") saveAll(); };
+row.appendChild(lvSel);
+
+row.appendChild(mk("span", "font-size:11px;color:#93c5fd;", "SP <"));
+const spStopInp = mk("input", "width:42px;background:#1e293b;color:#38bdf8;border:1px solid #475569;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;");
+spStopInp.type = "number";
+spStopInp.min = 0;
+spStopInp.max = 99;
+spStopInp.step = 1;
+spStopInp.value = (rule.stopSpPct !== undefined) ? rule.stopSpPct : 10;
+spStopInp.onchange = function () {
+  const v = Math.floor(Number(spStopInp.value));
+  rule.stopSpPct = isNaN(v) ? 10 : Math.max(0, Math.min(99, v));
+  spStopInp.value = rule.stopSpPct;
+  if (typeof saveAll === "function") saveAll();
+};
+row.append(spStopInp, mk("span", "font-size:11px;color:#93c5fd;", "%停放"));
+skSel.onchange = function () {
+rule.skKey = skSel.value;
+const nextSk = usableSkills.find(function (u) { return u.key === rule.skKey; }) || { type: "active", maxLearned: 1 };
+rule.targets = ["SQUAD"];
+rule.mobs = ["ALL"];
+rule.lv = nextSk.maxLearned;
+if (typeof saveAll === "function") saveAll();
+syncPage2SkillRulesUI(true);
+};
+const delBtn = mk("button", "margin-left:auto;background:#991b1b;border:none;color:#fff;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;", "✖");
+delBtn.onclick = function () {
+c.skillRules.splice(rIdx, 1);
+if (typeof saveAll === "function") saveAll();
+syncPage2SkillRulesUI(true);
+};
+row.appendChild(delBtn);
+rulesListWrap.appendChild(row);
+});
+}
+let lastBotPanelIdx = -1;
+let stagedBotDraft = null;
+function makeBotDraft(c) {
+const cc = getCharBot(c);
+const g = getBotGlobal();
+return {
+combatMode: cc.combatMode || "solo",
+hpPct: Number(g.hpPct) || 65,
+spPct: Number(g.spPct) || 30,
+autoBuyPot: !!g.autoBuyPot,
+deathRetreatCount: c.deathRetreatCount === undefined ? 3 : Number(c.deathRetreatCount),
+deathRetreatMap: c.deathRetreatMap || "prt_fild08"
+};
+}
+function isBotDraftDirty(c) {
+if (!c || !stagedBotDraft) return false;
+const cc = getCharBot(c);
+const g = getBotGlobal();
+return stagedBotDraft.combatMode !== (cc.combatMode || "solo") ||
+stagedBotDraft.hpPct !== (Number(g.hpPct) || 65) ||
+stagedBotDraft.spPct !== (Number(g.spPct) || 30) ||
+stagedBotDraft.autoBuyPot !== !!g.autoBuyPot ||
+stagedBotDraft.deathRetreatCount !== (c.deathRetreatCount === undefined ? 3 : Number(c.deathRetreatCount)) ||
+stagedBotDraft.deathRetreatMap !== (c.deathRetreatMap || "prt_fild08");
+}
+function renderBotControlsFromDraft() {
+if (!stagedBotDraft) return;
+const mEl = document.getElementById("ro-sb-mode");
+const hpEl = document.getElementById("ro-sb-hp");
+const hplEl = document.getElementById("ro-sb-hpl");
+const spEl = document.getElementById("ro-sb-sp");
+const splEl = document.getElementById("ro-sb-spl");
+const buyEl = document.getElementById("ro-sb-buy");
+const drCntEl = document.getElementById("ro-sb-drcnt");
+const drMapEl = document.getElementById("ro-sb-drmap");
+if (mEl) mEl.value = stagedBotDraft.combatMode;
+if (hpEl) hpEl.value = stagedBotDraft.hpPct;
+if (hplEl) hplEl.textContent = "HP喝水線:" + stagedBotDraft.hpPct + "%";
+if (spEl) spEl.value = stagedBotDraft.spPct;
+if (splEl) splEl.textContent = "SP補魔線:" + stagedBotDraft.spPct + "%";
+if (buyEl) buyEl.checked = stagedBotDraft.autoBuyPot;
+if (drCntEl) drCntEl.value = String(stagedBotDraft.deathRetreatCount);
+if (drMapEl) drMapEl.value = stagedBotDraft.deathRetreatMap;
+}
+function updateBotActionBar(c) {
+const bar = document.getElementById("ro-sb-action-bar");
+if (bar) bar.style.display = isBotDraftDirty(c) ? "flex" : "none";
+}
+function syncSkillBotPanel() {
+const pageChar = document.getElementById("ro-page-char");
+const leftCol = pageChar ? pageChar.children[0] : null;
+if (!leftCol || typeof state === "undefined" || !Array.isArray(state.chars)) return;
+if (!document.getElementById("ro-skill-bot-box")) {
+const g = getBotGlobal();
+const panel = mk("div", "background:#161e2e;border:1px solid #3b82f6;border-radius:6px;padding:8px;margin-top:8px;font-size:12px;color:#e6edf3;");
+panel.id = "ro-skill-bot-box";
+const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d3748;padding-bottom:4px;margin-bottom:6px;font-weight:bold;color:#60a5fa;");
+topBar.appendChild(mk("span", "", "🤖 戰鬥策略 & 喝水保底"));
+const tog = mk("button", "border:none;border-radius:4px;padding:2px 7px;color:#fff;cursor:pointer;font-size:11px;");
+tog.id = "ro-sb-tog";
+topBar.appendChild(tog);
+panel.appendChild(topBar);
+const statusDiv = mk("div", "background:#0f172a;border-radius:4px;padding:3px 6px;margin-bottom:6px;color:#fbbf24;font-weight:bold;text-align:center;font-size:11px;");
+statusDiv.id = "ro-sb-status";
+panel.appendChild(statusDiv);
+const row = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;");
+row.appendChild(mk("span", "font-size:11px;", "⚔️ 戰鬥模式："));
+const sel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:2px 4px;width:128px;font-size:11px;");
+sel.id = "ro-sb-mode";
+[["solo", "各打各的 (自由練功)"], ["focus", "集中打 (集火隊長目標)"], ["support", "不打怪 (專心補血/上八副)"]].forEach(function (o) {
+const opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; sel.appendChild(opt);
+});
+row.appendChild(sel);
+panel.appendChild(row);
+function addPctRow(prefix, lblId, rngId, initVal, min, max) {
+const r = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;");
+const l = mk("span", "font-size:11px;", prefix + ":" + initVal + "%");
+l.id = lblId;
+const inp = mk("input", "width:95px;");
+inp.id = rngId; inp.type = "range"; inp.min = min; inp.max = max; inp.value = initVal;
+r.append(l, inp);
+panel.appendChild(r);
+}
+addPctRow("HP喝水線", "ro-sb-hpl", "ro-sb-hp", g.hpPct, 10, 95);
+addPctRow("SP補魔線", "ro-sb-spl", "ro-sb-sp", g.spPct, 5, 90);
+const buyRow = mk("label", "display:flex;align-items:center;gap:5px;margin-top:4px;cursor:pointer;font-size:11px;");
+const buyChk = document.createElement("input");
+buyChk.id = "ro-sb-buy"; buyChk.type = "checkbox"; buyChk.checked = !!g.autoBuyPot;
+buyRow.append(buyChk, mk("span", "", "沒水自動扣 Zeny 買紅水"));
+panel.appendChild(buyRow);
+
+const drBox = mk("div", "margin-top:6px;padding-top:6px;border-top:1px dashed #334155;display:flex;flex-direction:column;gap:4px;");
+const drRow1 = mk("div", "display:flex;justify-content:space-between;align-items:center;");
+drRow1.appendChild(mk("span", "font-size:11px;color:#fca5a5;", "💀 連死轉移門檻："));
+const drCntSel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:1px 4px;width:110px;font-size:11px;");
+drCntSel.id = "ro-sb-drcnt";
+[[0, "關閉 (不轉移)"], [1, "連續死 1 次"], [2, "連續死 2 次"], [3, "連續死 3 次"], [5, "連續死 5 次"], [10, "連續死 10 次"]].forEach(function (pair) {
+const opt = document.createElement("option"); opt.value = String(pair[0]); opt.textContent = pair[1]; drCntSel.appendChild(opt);
+});
+drRow1.appendChild(drCntSel);
+drBox.appendChild(drRow1);
+
+const drRow2 = mk("div", "display:flex;justify-content:space-between;align-items:center;");
+drRow2.appendChild(mk("span", "font-size:11px;color:#93c5fd;", "🏠 轉移練功地圖："));
+const drMapSel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:1px 4px;width:110px;font-size:11px;");
+drMapSel.id = "ro-sb-drmap";
+if (typeof MAPS !== "undefined") {
+Object.keys(MAPS).forEach(function (mKey) {
+const opt = document.createElement("option");
+opt.value = mKey;
+opt.textContent = (MAPS[mKey] && MAPS[mKey].name) ? MAPS[mKey].name : mKey;
+drMapSel.appendChild(opt);
+});
+}
+drRow2.appendChild(drMapSel);
+drBox.appendChild(drRow2);
+panel.appendChild(drBox);
+
+const actBar = mk("div", "display:none;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid #2d3748;");
+actBar.id = "ro-sb-action-bar";
+const okBtn = mk("button", "flex:1;background:#27ae60;border:1px solid #2ecc71;color:#fff;border-radius:4px;font-weight:bold;padding:4px;font-size:11px;cursor:pointer;", "✔ 確認套用");
+const noBtn = mk("button", "flex:1;background:#c0392b;border:1px solid #e74c3c;color:#fff;border-radius:4px;font-weight:bold;padding:4px;font-size:11px;cursor:pointer;", "✖ 取消");
+actBar.append(okBtn, noBtn);
+panel.appendChild(actBar);
+leftCol.appendChild(panel);
+const updTog = function () { tog.textContent = g.enabled ? "運行中" : "已暫停"; tog.style.background = g.enabled ? "#16a34a" : "#64748b"; };
+updTog();
+tog.onclick = function () { g.enabled = !g.enabled; updTog(); };
+function getCurChar() {
+const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+return state.chars[idx];
+}
+document.getElementById("ro-sb-mode").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.combatMode = e.target.value; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-hp").oninput = function (e) { if (stagedBotDraft) { stagedBotDraft.hpPct = Number(e.target.value); document.getElementById("ro-sb-hpl").textContent = "HP喝水線:" + stagedBotDraft.hpPct + "%"; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-sp").oninput = function (e) { if (stagedBotDraft) { stagedBotDraft.spPct = Number(e.target.value); document.getElementById("ro-sb-spl").textContent = "SP補魔線:" + stagedBotDraft.spPct + "%"; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-buy").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.autoBuyPot = e.target.checked; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-drcnt").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.deathRetreatCount = Number(e.target.value); updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-drmap").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.deathRetreatMap = e.target.value; updateBotActionBar(getCurChar()); } };
+okBtn.onclick = function () {
+const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+const ch = getCurChar();
+if (!ch || !stagedBotDraft) return;
+const cc = getCharBot(ch), gb = getBotGlobal();
+cc.combatMode = stagedBotDraft.combatMode;
+ch.combatMode = stagedBotDraft.combatMode;
+gb.hpPct = stagedBotDraft.hpPct;
+gb.spPct = stagedBotDraft.spPct;
+gb.autoBuyPot = stagedBotDraft.autoBuyPot;
+ch.deathRetreatCount = stagedBotDraft.deathRetreatCount;
+ch.deathRetreatMap = stagedBotDraft.deathRetreatMap;
+try {
+if (cc.combatMode === "support" && typeof stopChar === "function") stopChar(idx);
+if (cc.combatMode === "focus" && typeof startChar === "function") startChar(idx);
+applyCombatModeRules();
+} catch (e) {}
+stagedBotDraft = makeBotDraft(ch);
+updateBotActionBar(ch);
+try { if (typeof saveAll === "function") saveAll(); } catch (e) {}
+try { if (typeof renderUI === "function") renderUI(); } catch (e) {}
+};
+noBtn.onclick = function () {
+const ch = getCurChar();
+if (!ch) return;
+stagedBotDraft = makeBotDraft(ch);
+renderBotControlsFromDraft();
+updateBotActionBar(ch);
+};
+}
+const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+const c = state.chars[idx];
+if (!c) return;
+const stEl = document.getElementById("ro-sb-status");
+if (stEl) {
+if (c._deadUntil && c.hp <= 0) {
+const leftSec = Math.max(0, Math.ceil((c._deadUntil - Date.now()) / 1000));
+stEl.style.color = "#f87171";
+stEl.textContent = "💀 【" + c.name + "】待援倒數中（剩 " + leftSec + " 秒）";
+} else {
+stEl.style.color = "#fbbf24";
+const bCnt = c.activeBuffs ? Object.values(c.activeBuffs).filter(function (exp) { return exp > Date.now(); }).length : 0;
+const dStrk = c._deathStreak || 0;
+stEl.textContent = "【" + c.name + "】Buff:" + bCnt + " | 藥水:" + (state.potions || 0) + (dStrk > 0 ? (" | 連死:" + dStrk) : "");
+}
+}
+
+if (lastBotPanelIdx !== idx || !stagedBotDraft) {
+lastBotPanelIdx = idx;
+stagedBotDraft = makeBotDraft(c);
+renderBotControlsFromDraft();
+updateBotActionBar(c);
+}
+}
+setTimeout(function () {
+syncSkillBotPanel();
+syncPage2SkillRulesUI(true);
+setInterval(runSkillPageBotTick, 1000);
+}, 500);
+// ==================== 五、華爾基里聖殿轉生系統 ====================
+const REBIRTH_JOB_TREE = {
+knight:     { t1: "swordman", t2: "knight",     advName: "騎士領主" },
+crusader:   { t1: "swordman", t2: "crusader",   advName: "聖殿十字軍" },
+wizard:     { t1: "mage",     t2: "wizard",     advName: "超魔導師" },
+sage:       { t1: "mage",     t2: "sage",       advName: "智者" },
+hunter:     { t1: "archer",   t2: "hunter",     advName: "神射手" },
+bard:       { t1: "archer",   t2: "bard",       advName: "搞笑藝人" },
+dancer:     { t1: "archer",   t2: "dancer",     advName: "冷豔舞姬" },
+assassin:   { t1: "thief",    t2: "assassin",   advName: "十字刺客" },
+rogue:      { t1: "thief",    t2: "rogue",      advName: "神行太保" },
+priest:     { t1: "acolyte",  t2: "priest",     advName: "神官" },
+monk:       { t1: "acolyte",  t2: "monk",       advName: "武術宗師" },
+blacksmith: { t1: "merchant", t2: "blacksmith", advName: "神工匠" },
+alchemist:  { t1: "merchant", t2: "alchemist",  advName: "創造者" }
+};
+window.canCharRebirth = function (c) {
+if (!c || c.isRebirth) return false;
+if (!REBIRTH_JOB_TREE[c.job]) return false;
+return (c.baseLv || 1) >= 99 && (c.jobLv || 1) >= 50;
+};
+window._doCharRebirth = function () {
+try {
+const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+const c = state.chars[idx];
+if (!window.canCharRebirth(c)) return;
+const info = REBIRTH_JOB_TREE[c.job];
+const ok = confirm(
+"🔥 確定要讓【" + c.name + "】進行華爾基里轉生嗎？\n\n" +
+"✦ 轉生後福利：\n" +
+"1. 獲得永久「轉生體質」（MaxHP / MaxSP +25%）。\n" +
+"2. 六大素質重置為 1，並直接獲得【100 點】初始素質點！\n" +
+"3. 解鎖【" + info.advName + "】專屬轉生技能池！\n" +
+"4. Base Lv 與 Job Lv 歸 1 重新修煉（裝備與倉庫完整保留）。"
+);
+if (!ok) return;
+c.isRebirth = true;
+c.rebirthFrom = c.job;
+c.job = "novice";
+c.baseLv = 1;
+c.baseExp = 0;
+c.jobLv = 1;
+c.jobExp = 0;
+c.stats = { STR: 1, AGI: 1, VIT: 1, INT: 1, DEX: 1, LUK: 1 };
+if (c.autoStatCfg) c.autoStatCfg.enabled = false;
+c.statPts = 100;
+c.skills = {};
+c.skillPts = 0;
+const st = typeof getStats === "function" ? getStats(c) : c;
+c.hp = st.maxHp || 100;
+c.sp = st.maxSp || 50;
+const win = document.getElementById("ro-classic-mid-win");
+if (win) win.dataset.lastSig = "";
+if (typeof addLog === "function") {
+addLog(idx, "🔥 奇蹟降臨！【" + c.name + "】在華爾基里神殿完成轉生（獲得 +100 素質點與 25% HP/SP 加成）！", "log-sys");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+} catch (e) {}
+};
+function syncRebirthUI() {
+try {
+if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+const c = state.chars[idx];
+if (!c) return;
+const win = document.getElementById("ro-classic-mid-win");
+if (win && c.isRebirth) {
+const jSmall = win.querySelector("small");
+const tree = REBIRTH_JOB_TREE[c.job] || REBIRTH_JOB_TREE[c.rebirthFrom];
+if (jSmall && !jSmall.textContent.startsWith("★")) {
+if (c.job === "novice") {
+jSmall.textContent = "★進階初心者 (" + (tree ? tree.advName : "") + "路線)";
+} else if (REBIRTH_JOB_TREE[c.job]) {
+jSmall.textContent = "★" + REBIRTH_JOB_TREE[c.job].advName;
+} else {
+jSmall.textContent = "★" + jSmall.textContent;
+}
+jSmall.style.color = "#fbbf24";
+}
+}
+const jobBox = document.getElementById("ro-moved-job-box");
+if (!jobBox) return;
+let rebPanel = document.getElementById("ro-rebirth-action-panel");
+if (!rebPanel) {
+rebPanel = mk("div", "margin-top:6px;padding:8px;background:linear-gradient(135deg,#2e1065,#4c1d95);border:1px solid #a855f7;border-radius:6px;text-align:center;");
+rebPanel.id = "ro-rebirth-action-panel";
+jobBox.appendChild(rebPanel);
+}
+const remSkPts = c.skillPts || 0;
+const canReb = window.canCharRebirth(c);
+if (canReb) {
+const info = REBIRTH_JOB_TREE[c.job];
+if (rebPanel.style.display !== "block") rebPanel.style.display = "block";
+const rebSig = activeIdx + "|" + c.job + "|" + remSkPts;
+if (rebPanel.dataset.rebSig !== rebSig) {
+rebPanel.dataset.rebSig = rebSig;
+if (remSkPts > 0) {
+rebPanel.innerHTML =
+'<div style="color:#fca5a5;font-size:12px;font-weight:bold;">⚠️ 尚有 ' + remSkPts + ' 點技能點數未分配，請先至「⚡ 技能頁」點完再進行轉生！</div>';
+} else {
+rebPanel.innerHTML =
+'<div style="color:#f3e8ff;font-size:12px;margin-bottom:6px;">✨ 已達 Base Lv.99 / Job Lv.50 轉生巔峰！</div>' +
+'<button onclick="window._doCharRebirth()" style="width:100%;padding:6px;background:#9333ea;border:1px solid #d8b4fe;color:#fff;font-weight:bold;border-radius:4px;cursor:pointer;">' +
+'🔥 華爾基里轉生 → 進階【' + info.advName + '】路線 (+100素質點)</button>';
+}
+}
+if (jobBox.style.display === "none") jobBox.style.display = "";
+} else {
+if (rebPanel.style.display !== "none") rebPanel.style.display = "none";
+rebPanel.dataset.rebSig = "";
+}
+const allBtns = Array.from(jobBox.querySelectorAll("button")).filter(function (b) {
+  const oc = b.getAttribute("onclick") || "";
+  return !oc.includes("_doCharRebirth");
+});
+
+const isT2Job = !!REBIRTH_JOB_TREE[c.job];
+let rebLockWarnEl = document.getElementById("ro-t3-rebirth-lock-warn");
+if (isT2Job && (!c.isRebirth || (c.baseLv || 1) < 99 || (c.jobLv || 1) < 50)) {
+  allBtns.forEach(function (b) { b.style.display = "none"; });
+  if (!rebLockWarnEl) {
+    rebLockWarnEl = mk("div", "margin-top:6px;padding:6px 8px;background:#1e1b4b;border:1px solid #818cf8;border-radius:5px;color:#c7d2fe;font-size:11px;font-weight:bold;text-align:center;");
+    rebLockWarnEl.id = "ro-t3-rebirth-lock-warn";
+    jobBox.appendChild(rebLockWarnEl);
+  }
+  if (!c.isRebirth) {
+    rebLockWarnEl.textContent = "🔒 依正版 RO 規則：二轉須先完成「華爾基里轉生」，才可進行三轉！";
+  } else {
+    rebLockWarnEl.textContent = "🔒 進階二轉須達 Base Lv.99 且 Job Lv.50 以上（練滿 Job 70 可拿滿技能點）才可三轉！";
+  }
+  rebLockWarnEl.style.display = "block";
+  jobBox.style.display = "";
+} else {
+  if (rebLockWarnEl) rebLockWarnEl.style.display = "none";
+}
+
+let ptsWarnEl = document.getElementById("ro-job-skpts-warn");
+const visibleBtns = allBtns.filter(function (b) { return b.style.display !== "none"; });
+if (remSkPts > 0 && visibleBtns.length > 0) {
+  if (!ptsWarnEl) {
+    ptsWarnEl = mk("div", "margin-top:6px;padding:6px 8px;background:#450a0a;border:1px solid #ef4444;border-radius:5px;color:#fca5a5;font-size:11px;font-weight:bold;text-align:center;");
+    ptsWarnEl.id = "ro-job-skpts-warn";
+    jobBox.appendChild(ptsWarnEl);
+  }
+  ptsWarnEl.textContent = "⚠️ 尚有 " + remSkPts + " 點剩餘技能點數，依 RO 規則須先點完才可轉職！";
+  ptsWarnEl.style.display = "block";
+  visibleBtns.forEach(function (b) { b.disabled = true; b.style.opacity = "0.45"; });
+} else {
+  if (ptsWarnEl) ptsWarnEl.style.display = "none";
+  visibleBtns.forEach(function (b) { b.disabled = false; b.style.opacity = "1"; });
+}
+
+if (c.isRebirth && c.rebirthFrom && REBIRTH_JOB_TREE[c.rebirthFrom]) {
+  const tree = REBIRTH_JOB_TREE[c.rebirthFrom];
+  if (c.job === "novice" && typeof JOBS !== "undefined" && JOBS[tree.t1]) {
+    const targetT1Name = JOBS[tree.t1].name;
+    allBtns.forEach(function (b) {
+      if (!b.textContent.includes(targetT1Name)) b.style.display = "none";
+    });
+  } else if (c.job === tree.t1 && typeof JOBS !== "undefined" && JOBS[tree.t2]) {
+    const targetT2Name = JOBS[tree.t2].name;
+    allBtns.forEach(function (b) {
+      if (!b.textContent.includes(targetT2Name)) b.style.display = "none";
+    });
+  }
+}
+} catch (e) {}
+}
+if (typeof renderUI === "function" && !renderUI._outerRebirthHooked) {
+  const outerOrigRenderUI = renderUI;
+  renderUI = function () {
+    const res = outerOrigRenderUI.apply(this, arguments);
+    syncRebirthUI();
+    return res;
+  };
+  renderUI._outerRebirthHooked = true;
+}
+if (typeof doJob === "function" && !doJob._rebirthGuardWrapped) {
+  const origDoJobGuard = doJob;
+  doJob = function (nj) {
+    try {
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      const c = state.chars[idx];
+      if (c && REBIRTH_JOB_TREE[c.job] && !c.isRebirth) {
+        alert("⚠️ 依正版 RO 規則：二轉須先完成「華爾基里轉生」，才可進行三轉！");
+        syncRebirthUI();
+        return;
+      }
+      if (c && c.isRebirth && c.rebirthFrom && REBIRTH_JOB_TREE[c.rebirthFrom]) {
+        const tree = REBIRTH_JOB_TREE[c.rebirthFrom];
+        const allowed = c.job === "novice" ? tree.t1 : (c.job === tree.t1 ? tree.t2 : null);
+        if (allowed && nj !== allowed) {
+          const rightName = (typeof JOBS !== "undefined" && JOBS[allowed]) ? JOBS[allowed].name : allowed;
+          alert("⚠️ 轉生路線鎖定：此角色必須轉職為【" + rightName + "】！");
+          syncRebirthUI();
+          return;
+        }
+      }
+    } catch (e) {}
+    return origDoJobGuard.apply(this, arguments);
+  };
+  doJob._rebirthGuardWrapped = true;
+}
+setInterval(syncRebirthUI, 350);
+// ==================== 六、道具商人、單件賣出與自動清白裝 ====================
+const SHOP_PRICES = [
+  500, 1500, 4000, 9000, 4500, 6000, 3500, 1200,
+  2000, 8500, 25000, 12000, 48000, 65000, 68000, 62000, 75000, 66000,
+  6000, 15000, 9000, 11000, 14000, 55000, 45000, 32000, 35000, 40000,
+  75000, 60000, 675000, 540000
+];
+const SHOP_NAMES = [
+  "紅色藥水 (10瓶)", "橙色藥水 (10瓶)", "黃色藥水 (10瓶)", "白色藥水 (10瓶)",
+  "白色纖細藥水 (10瓶)", "藍色魔力藥水 (10瓶)", "覺醒/菠色克藥水組 (10瓶)", "獵人箭矢補給箱 (500支)",
+  "短劍 [4]", "長柄短劍 [3]", "雙手巨劍 [2]", "十字弓 [3]",
+  "刺殺拳刃 [1]", "剛尼爾長矛 [2]", "元素魔杖 [2]", "精靈弓 [1]", "狂暴颶風斧 [1]", "大主教聖杖 [2]",
+  "圓盾 [1]", "鎖子甲 [1]", "披肩 [1]", "長靴 [1]", "髮夾 [1]",
+  "巴基力亞鋼盾 [1]", "奔跑鎧甲 [1]", "羊毛圍巾 [1]", "潮汐戰靴 [1]", "力量戒指 [1]",
+  "神之金屬", "鋁", "神之金屬禮包 (10顆)", "鋁礦石禮包 (10顆)"
+];
+const SHOP_DETAILS = [
+  "消耗品｜自動補血每瓶恢復約 45~65 HP（掛機基礎使用）",
+  "消耗品｜中階補血藥水，每瓶恢復約 105~145 HP",
+  "消耗品｜高階補血藥水，每瓶恢復約 175~235 HP",
+  "消耗品｜頂級補血藥水，每瓶恢復約 325~405 HP",
+  "特調消耗品｜直接補充倉庫白色纖細藥水 ×10（每瓶恢復 25% MaxHP + 350 HP）",
+  "特調消耗品｜直接補充倉庫藍色魔力藥水 ×10（每瓶恢復 35% MaxSP + 120 SP）",
+  "消耗品｜軍用高濃度活力藥水包（補充紅水 ×10 與藍水 ×5）",
+  "消耗品｜弓箭手專用補給箭筒（補充戰鬥補給藥水 ×10）",
+  "右手單手武器｜ATK +28 ｜ 4 洞（全職業通用）",
+  "右手單手武器｜ATK +52 ｜ 3 洞（劍/盜/商/弓/法）",
+  "右手雙手武器｜ATK +125 ｜ 2 洞（劍士系專用重武器）",
+  "右手雙手武器｜ATK +78, HIT +12 ｜ 3 洞（弓箭手/盜賊）",
+  "右手雙手拳刃｜ATK +175, CRIT +18 ｜ 1 洞（刺客系進階武器）",
+  "右手雙手長矛｜ATK +195, HIT +30 ｜ 2 洞（騎士/十字軍系進階長矛）",
+  "右手單手法杖｜ATK +65, MATK +210 ｜ 2 洞（法師/賢者/牧師進階杖）",
+  "右手雙手弓｜ATK +210, HIT +20 ｜ 1 洞（獵人/詩舞/流氓進階弓）",
+  "右手雙手巨斧｜ATK +265, ASPD +8% ｜ 1 洞（鐵匠/機匠進階戰斧）",
+  "右手單手權杖｜ATK +80, MATK +195, HP +500 ｜ 2 洞（祭司/武僧系進階杖）",
+  "左手防禦盾牌｜DEF +14, HP +120 ｜ 1 洞（單手武可用）",
+  "身體鎧甲｜DEF +18, HP +220 ｜ 1 洞（全職業通用）",
+  "披肩防具｜DEF +4, FLEE(迴避) +6 ｜ 1 洞（全職業通用）",
+  "鞋子防具｜DEF +5, HP +60 ｜ 1 洞（全職業通用）",
+  "飾品 (左右通用)｜ATK +5, MATK +5 ｜ 1 洞（全職業通用）",
+  "左手進階盾牌｜DEF +80 ｜ 1 洞（高防禦重型鋼盾）",
+  "身體進階鎧甲｜DEF +75, ATK +10, MATK +10 ｜ 1 洞（全職業通用）",
+  "進階披肩防具｜DEF +28 ｜ 1 洞（高防禦保暖圍巾）",
+  "進階鞋子防具｜DEF +30 ｜ 1 洞（高防禦戰靴）",
+  "進階飾品｜ATK +15, DEF +3 ｜ 1 洞（物理系高攻戒指）",
+  "精煉材料（每日限購100顆）｜用於精煉強化「武器」等級",
+  "精煉材料（每日限購100顆）｜用於精煉強化「防具」等級",
+  "精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆神之金屬（9折）",
+  "精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆鋁（9折）"
+];
+const SHOP_EQ_NAMES = {
+  8: "短劍", 9: "長柄短劍", 10: "雙手巨劍", 11: "十字弓",
+  12: "刺殺拳刃", 13: "剛尼爾長矛", 14: "元素魔杖", 15: "精靈弓", 16: "狂暴颶風斧", 17: "大主教聖杖",
+  18: "圓盾", 19: "鎖子甲", 20: "披肩", 21: "長靴", 22: "髮夾",
+  23: "巴基力亞鋼盾", 24: "奔跑鎧甲", 25: "羊毛圍巾", 26: "潮汐戰靴", 27: "力量戒指"
+};
+function getDailyShopOreState() {
+  if (typeof state === "undefined") return { date: "", ori: 0, elu: 0 };
+  const d = new Date();
+  const todayStr = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  if (!state.shopOreDaily || state.shopOreDaily.date !== todayStr) {
+    state.shopOreDaily = { date: todayStr, ori: 0, elu: 0 };
+  }
+  return state.shopOreDaily;
+}
+
+function hasMerchantDiscount() {
+try {
+return Array.isArray(state.chars) && state.chars.some(function (c) {
+return ["merchant", "blacksmith", "alchemist", "mechanic", "genetic", "meister", "biolo"].includes(c.job);
+});
+} catch (e) {
+return false;
+}
+}
+function calcEquipSellPrice(it) {
+const db = (typeof EQ_DB !== "undefined" && it) ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+const power = db ? ((db.atk || 0) + (db.matk || 0) + (db.def || 0) * 2) : 30;
+const baseVal = Math.max(250, Math.floor(power * 4.5) + (it.refine || 0) * 600);
+return hasMerchantDiscount() ? Math.floor(baseVal * 1.24) : baseVal;
+}
+function cleanInvalidInvEq() {
+if (typeof state === "undefined" || !Array.isArray(state.invEq)) return;
+if (typeof EQ_DB === "undefined" || !Array.isArray(EQ_DB)) return;
+const fixedList = [];
+state.invEq.forEach(function (it) {
+if (!it || !it.dbId) return;
+if (EQ_DB.some(function (e) { return e.id === it.dbId; })) {
+fixedList.push(it);
+return;
+}
+const rawParts = String(it.dbId).split(",");
+rawParts.forEach(function (part) {
+const cleanName = part.trim().replace(/^(ex_|norm_)/, "");
+if (!cleanName) return;
+const found = EQ_DB.find(function (e) { return e.name === cleanName || e.id === cleanName; });
+if (found) {
+fixedList.push({ uid: Date.now() + Math.random(), dbId: found.id, refine: it.refine || 0, cards: Array.isArray(it.cards) ? it.cards.slice() : [] });
+}
+});
+});
+state.invEq = fixedList;
+}
+
+window.toggleShopModal = function () {
+const modal = document.getElementById("ro-merchant-modal");
+if (!modal) return;
+if (modal.style.display === "none") {
+renderShopModal();
+modal.style.display = "block";
+} else {
+modal.style.display = "none";
+}
+};
+function renderShopModal() {
+  const modal = document.getElementById("ro-merchant-modal");
+  if (!modal) return;
+  const disc = hasMerchantDiscount();
+  const rate = disc ? 0.8 : 1.0;
+  const curZeny = (typeof state !== "undefined" && state.zeny) ? state.zeny : 0;
+
+  modal.innerHTML = "";
+
+  const head = mk("div", "display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #444; padding-bottom:8px; margin-bottom:10px;");
+  head.appendChild(mk("h3", "margin:0; color:#f39c12;", "🛒 普隆德拉一般道具商人"));
+  const closeBtn = mk("button", "background:#c0392b;", "✖ 關閉");
+  closeBtn.onclick = window.toggleShopModal;
+  head.appendChild(closeBtn);
+  modal.appendChild(head);
+
+  const infoRow = mk("div", "font-size:13px; margin-bottom:10px; color:#ccc; display:flex; justify-content:space-between;");
+  const zSpan = mk("span", "", "持有 Zeny: ");
+  zSpan.appendChild(mk("b", "color:#f1c40f;", String(curZeny)));
+  const dSpan = disc ? mk("b", "color:#2ecc71;", "★ 商人低價買進生效 (-20%)") : mk("span", "", "隊伍含商人可享8折");
+  infoRow.append(zSpan, dSpan);
+  modal.appendChild(infoRow);
+
+  const dailyOreInfo = getDailyShopOreState();
+  const limitRow = mk("div", "font-size:11px; margin-bottom:8px; padding:5px 8px; background:#262626; border:1px solid #444; border-radius:4px; color:#93c5fd; display:flex; justify-content:space-between;");
+  limitRow.appendChild(mk("span", "", "💎 今日神金可購：" + Math.max(0, 100 - dailyOreInfo.ori) + " / 100 顆"));
+  limitRow.appendChild(mk("span", "", "🔷 今日鋁礦可購：" + Math.max(0, 100 - dailyOreInfo.elu) + " / 100 顆"));
+  modal.appendChild(limitRow);
+
+  const sellWrap = mk("div", "margin-bottom:10px;");
+  const sellBtn = mk("button", "width:100%; background:#2980b9; border-color:#3498db; padding:6px;", "💰 一鍵賣出倉庫多餘白裝與雜物換取 Zeny");
+  sellBtn.onclick = window._sellJunkItems;
+  sellWrap.appendChild(sellBtn);
+  modal.appendChild(sellWrap);
+
+  SHOP_NAMES.forEach(function (name, idx) {
+    const finalPrice = Math.floor(SHOP_PRICES[idx] * rate);
+    const row = mk("div", "display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #2c2c2c; font-size:13px;");
+    const left = mk("div");
+    left.appendChild(mk("b", "", name));
+    left.appendChild(mk("div", "font-size:11px; color:#93c5fd; margin-top:2px;", SHOP_DETAILS[idx]));
+    const buyBtn = mk("button", "background:#27ae60; min-width:85px;", finalPrice + " z");
+    if (curZeny < finalPrice) buyBtn.disabled = true;
+    buyBtn.onclick = function () { window._buyShopItem(idx); };
+    row.append(left, buyBtn);
+    modal.appendChild(row);
+  });
+}
+
+window._buyShopItem = function (idx) {
+if (typeof state === "undefined" || !state) return;
+const dailyOre = getDailyShopOreState();
+if (idx === 28 && dailyOre.ori + 1 > 100) { alert("今日神之金屬限購 100 顆已達上限（每日 00:00 重置）！"); return; }
+if (idx === 30 && dailyOre.ori + 10 > 100) { alert("今日神之金屬剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.ori) + " 顆）！"); return; }
+if (idx === 29 && dailyOre.elu + 1 > 100) { alert("今日鋁礦石限購 100 顆已達上限（每日 00:00 重置）！"); return; }
+if (idx === 31 && dailyOre.elu + 10 > 100) { alert("今日鋁礦石剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.elu) + " 顆）！"); return; }
+const rate = hasMerchantDiscount() ? 0.8 : 1.0;
+const finalPrice = Math.floor((SHOP_PRICES[idx] || 0) * rate);
+if ((state.zeny || 0) < finalPrice) return;
+state.zeny -= finalPrice;
+if (idx <= 3 || idx === 7) {
+state.potions = (state.potions || 0) + 10;
+} else if (idx === 4) {
+state.slimWhitePot = (state.slimWhitePot || 0) + 10;
+} else if (idx === 5) {
+state.bluePot = (state.bluePot || 0) + 10;
+} else if (idx === 6) {
+state.potions = (state.potions || 0) + 10;
+state.bluePot = (state.bluePot || 0) + 5;
+} else if (idx === 28) {
+state.ori = (state.ori || 0) + 1;
+dailyOre.ori += 1;
+} else if (idx === 29) {
+state.elu = (state.elu || 0) + 1;
+dailyOre.elu += 1;
+} else if (idx === 30) {
+state.ori = (state.ori || 0) + 10;
+dailyOre.ori += 10;
+} else if (idx === 31) {
+state.elu = (state.elu || 0) + 10;
+dailyOre.elu += 10;
+} else if (SHOP_EQ_NAMES[idx]) {
+if (!Array.isArray(state.invEq)) state.invEq = [];
+const eqName = SHOP_EQ_NAMES[idx];
+let dbId = "";
+if (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) {
+if (EQ_DB.some(function (e) { return e.id === "norm_" + eqName; })) {
+dbId = "norm_" + eqName;
+} else {
+const found = EQ_DB.find(function (e) { return e.name === eqName; });
+if (found) dbId = found.id;
+}
+}
+if (dbId) {
+const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+state.invEq.push({ uid: newUid, dbId: dbId, refine: 0, cards: [] });
+}
+}
+cleanInvalidInvEq();
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🛒 向商人購買了【" + SHOP_NAMES[idx] + "】(-" + finalPrice.toLocaleString() + "z)", "log-sys");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+renderShopModal();
+};
+
+window._sellJunkItems = function () {
+if (!Array.isArray(state.invEq)) return;
+let soldCount = 0;
+let totalGain = 0;
+for (let i = state.invEq.length - 1; i >= 0; i--) {
+const it = state.invEq[i];
+if ((it.refine || 0) === 0 && (!it.cards || it.cards.length === 0)) {
+totalGain += calcEquipSellPrice(it);
+state.invEq.splice(i, 1);
+soldCount++;
+}
+}
+if (soldCount > 0) {
+state.zeny = (state.zeny || 0) + totalGain;
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 賣出了 " + soldCount + " 件未強化白裝，獲得 +" + totalGain + " Zeny！", "log-sys");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+renderShopModal();
+} else {
+alert("倉庫中沒有可賣出的未強化白裝（已精煉或已插卡的裝備會自動保留）。");
+}
+};
+window._sellSingleEquip = function (uid) {
+try {
+if (typeof state === "undefined" || !Array.isArray(state.invEq)) return;
+const idx = state.invEq.findIndex(function (x) { return String(x.uid) === String(uid); });
+if (idx === -1) return;
+const it = state.invEq[idx];
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+const eqName = (it.refine > 0 ? "+" + it.refine + " " : "") + (db ? db.name : it.dbId);
+if ((it.refine || 0) > 0 || (it.cards && it.cards.length > 0)) {
+if (!confirm("確定要賣出已強化或已插卡的【" + eqName + "】嗎？")) return;
+}
+const gain = calcEquipSellPrice(it);
+state.invEq.splice(idx, 1);
+state.zeny = (state.zeny || 0) + gain;
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 賣出【" + eqName + "】獲得 +" + gain + " Zeny！", "log-sys");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+} catch (e) {}
+};
+function injectSingleSellButtons() {
+const invBox = document.getElementById("inv-list");
+if (!invBox) return;
+const btns = Array.from(invBox.querySelectorAll("button[onclick^='refineEq(']"));
+btns.forEach(function (refBtn) {
+const parent = refBtn.parentElement;
+if (!parent || parent.querySelector(".ro-sell-one-btn")) return;
+const m = (refBtn.getAttribute("onclick") || "").match(/refineEq\(([^)]+)\)/);
+if (!m) return;
+const uid = m[1];
+const itObj = (typeof state !== "undefined" && Array.isArray(state.invEq)) ? state.invEq.find(function (x) { return String(x.uid) === String(uid); }) : null;
+if (itObj && Array.isArray(itObj.cards) && itObj.cards.length > 0 && !parent.querySelector(".ro-uncard-btn")) {
+const uBtn = document.createElement("button");
+uBtn.className = "ro-uncard-btn";
+uBtn.textContent = "💎拔卡(1億z)";
+uBtn.style.cssText = "margin-left:4px;background:#7e22ce;border-color:#c084fc;color:#fff;";
+uBtn.onclick = function () { window._unsocketCards(uid); };
+parent.appendChild(uBtn);
+}
+const sBtn = document.createElement("button");
+sBtn.className = "ro-sell-one-btn";
+sBtn.textContent = "賣出";
+sBtn.style.cssText = "margin-left:4px;background:#b91c1c;border-color:#ef4444;color:#fff;";
+sBtn.onclick = function () { window._sellSingleEquip(uid); };
+parent.appendChild(sBtn);
+});
+}
+const ORE_TIERS = [
+{ tier: 1, wKey: "concOri1", aKey: "concElu1", wPrev: "ori", aPrev: "elu", wName: "1階 濃縮神之金屬", aName: "1階 濃縮鋁", prevLabel: "一般礦石", baseReq: 4, minReq: 2, zenyCost: 50000, baseRate: 0.90, refBonus: 0.10, breakRate: 0.35, downRate: 0.40, keepRate: 0.25 },
+{ tier: 2, wKey: "concOri2", aKey: "concElu2", wPrev: "concOri1", aPrev: "concElu1", wName: "2階 濃縮強神之金屬", aName: "2階 濃縮強鋁", prevLabel: "1階濃縮", baseReq: 4, minReq: 2, zenyCost: 200000, baseRate: 0.80, refBonus: 0.20, breakRate: 0.20, downRate: 0.45, keepRate: 0.35 },
+{ tier: 3, wKey: "concOri3", aKey: "concElu3", wPrev: "concOri2", aPrev: "concElu2", wName: "3階 濃縮神之金屬", aName: "3階 濃縮鋁", prevLabel: "2階濃縮", baseReq: 4, minReq: 2, zenyCost: 800000, baseRate: 0.70, refBonus: 0.30, breakRate: 0.00, downRate: 0.55, keepRate: 0.45 },
+{ tier: 4, wKey: "concOri4", aKey: "concElu4", wPrev: "concOri3", aPrev: "concElu3", wName: "4階 濃縮神之金屬", aName: "4階 濃縮鋁", prevLabel: "3階濃縮", baseReq: 5, minReq: 3, zenyCost: 3000000, baseRate: 0.60, refBonus: 0.40, breakRate: 0.00, downRate: 0.35, keepRate: 0.65 },
+{ tier: 5, wKey: "concOri5", aKey: "concElu5", wPrev: "concOri4", aPrev: "concElu4", wName: "5階 濃縮神之金屬", aName: "5階 濃縮鋁", prevLabel: "4階濃縮", baseReq: 6, minReq: 3, zenyCost: 10000000, baseRate: 0.50, refBonus: 0.50, breakRate: 0.00, downRate: 0.15, keepRate: 0.85 }
+];
+function getMaxMetalCraftLv() {
+if (typeof state === "undefined" || !Array.isArray(state.chars)) return 0;
+let maxLv = 0;
+state.chars.forEach(function (c) {
+if (c && c.skills && (c.skills.refine_ore_mastery || 0) > maxLv) maxLv = c.skills.refine_ore_mastery;
+});
+return maxLv;
+}
+function getOreCraftSpec(tObj) {
+const mcLv = getMaxMetalCraftLv();
+const reduce = tObj.tier === 5 ? Math.floor((mcLv + 1) / 2) : Math.floor(mcLv * 0.4);
+const reqQty = Math.max(tObj.minReq, tObj.baseReq - reduce);
+const succRate = Math.min(0.98, tObj.baseRate + mcLv * 0.03);
+return { reqQty: reqQty, succRate: succRate, mcLv: mcLv };
+}
+window.toggleOreCraftModal = function () {
+const modal = document.getElementById("ro-orecraft-modal");
+if (!modal) return;
+if (modal.style.display === "none") {
+renderOreCraftModal();
+modal.style.display = "block";
+} else {
+modal.style.display = "none";
+}
+};
+window._doCraftConcOre = function (tierIdx, kind, times) {
+const tObj = ORE_TIERS[tierIdx];
+if (!tObj || typeof state === "undefined") return;
+const spec = getOreCraftSpec(tObj);
+const isW = kind === "ori";
+const prevKey = isW ? tObj.wPrev : tObj.aPrev;
+const outKey = isW ? tObj.wKey : tObj.aKey;
+const outName = isW ? tObj.wName : tObj.aName;
+const totalMat = spec.reqQty * times;
+const totalZ = tObj.zenyCost * times;
+if ((state[prevKey] || 0) < totalMat || (state.zeny || 0) < totalZ) {
+alert("材料或 Zeny 不足！");
+return;
+}
+state[prevKey] -= totalMat;
+state.zeny -= totalZ;
+let okCnt = 0;
+for (let i = 0; i < times; i++) {
+if (Math.random() < spec.succRate) okCnt++;
+}
+if (okCnt > 0) state[outKey] = (state[outKey] || 0) + okCnt;
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💎 提純【" + outName + "】" + times + " 次：成功 " + okCnt + " 顆、失敗 " + (times - okCnt) + " 顆（消耗 " + totalMat + " 顆" + tObj.prevLabel + " 與 " + totalZ.toLocaleString() + "z）！", "log-sys");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+renderOreCraftModal();
+};
+function renderOreCraftModal() {
+const modal = document.getElementById("ro-orecraft-modal");
+if (!modal || typeof state === "undefined") return;
+modal.innerHTML = "";
+const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0284c7;padding-bottom:8px;margin-bottom:10px;");
+head.appendChild(mk("h3", "margin:0;color:#38bdf8;", "💎 1～5 階濃縮神金／濃縮鋁提純工坊"));
+const closeBtn = mk("button", "background:#c0392b;", "✖ 關閉");
+closeBtn.onclick = window.toggleOreCraftModal;
+head.appendChild(closeBtn);
+modal.appendChild(head);
+const mcLv = getMaxMetalCraftLv();
+const topInfo = mk("div", "display:flex;justify-content:space-between;font-size:12px;background:#1e293b;padding:6px 8px;border-radius:5px;margin-bottom:8px;");
+topInfo.appendChild(mk("span", "color:#facc15;font-weight:bold;", "持有 Zeny: " + (state.zeny || 0).toLocaleString() + " z"));
+topInfo.appendChild(mk("span", mcLv > 0 ? "color:#4ade80;font-weight:bold;" : "color:#94a3b8;", mcLv > 0 ? ("★ 神工匠《金屬塊製造》Lv." + mcLv + " 生效（減材料 + 成功率+" + (mcLv * 3) + "%）") : "神工匠習得《金屬塊製造》可減材料與提升合成成功率"));
+modal.appendChild(topInfo);
+const invBox = mk("div", "background:#090d16;border:1px solid #334155;border-radius:5px;padding:7px;margin-bottom:10px;font-size:11px;line-height:1.6;");
+invBox.appendChild(mk("div", "color:#fca5a5;", "⚔️ 神金系：一般[" + (state.ori || 0) + "] ｜ 1階[" + (state.concOri1 || 0) + "] ｜ 2階[" + (state.concOri2 || 0) + "] ｜ 3階[" + (state.concOri3 || 0) + "] ｜ 4階[" + (state.concOri4 || 0) + "] ｜ 5階[" + (state.concOri5 || 0) + "]"));
+invBox.appendChild(mk("div", "color:#93c5fd;", "🛡️ 鋁礦系：一般[" + (state.elu || 0) + "] ｜ 1階[" + (state.concElu1 || 0) + "] ｜ 2階[" + (state.concElu2 || 0) + "] ｜ 3階[" + (state.concElu3 || 0) + "] ｜ 4階[" + (state.concElu4 || 0) + "] ｜ 5階[" + (state.concElu5 || 0) + "]"));
+modal.appendChild(invBox);
+ORE_TIERS.forEach(function (tObj, idx) {
+const spec = getOreCraftSpec(tObj);
+const ratePct = Math.round(spec.succRate * 100);
+const breakTxt = tObj.breakRate === 0 ? "失敗裝備永不碎裂" : ("失敗碎裂率降至 " + Math.round(tObj.breakRate * 100) + "%");
+const card = mk("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:8px;margin-bottom:7px;");
+const r1 = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;");
+r1.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "第 " + tObj.tier + " 階（精煉 +" + Math.round(tObj.refBonus * 100) + "%｜" + breakTxt + "）"));
+r1.appendChild(mk("span", "color:#34d399;font-size:11px;font-weight:bold;", "合成成功率：" + ratePct + "%"));
+card.appendChild(r1);
+card.appendChild(mk("div", "font-size:11px;color:#cbd5e1;margin-bottom:6px;", "單次配方：" + spec.reqQty + " 顆" + tObj.prevLabel + " ＋ " + tObj.zenyCost.toLocaleString() + " Zeny（第5階最低保底 3 顆四階）"));
+const btns = mk("div", "display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;");
+const canW1 = (state[tObj.wPrev] || 0) >= spec.reqQty && (state.zeny || 0) >= tObj.zenyCost;
+const canW5 = (state[tObj.wPrev] || 0) >= spec.reqQty * 5 && (state.zeny || 0) >= tObj.zenyCost * 5;
+const canA1 = (state[tObj.aPrev] || 0) >= spec.reqQty && (state.zeny || 0) >= tObj.zenyCost;
+const canA5 = (state[tObj.aPrev] || 0) >= spec.reqQty * 5 && (state.zeny || 0) >= tObj.zenyCost * 5;
+const bw1 = mk("button", "background:#b91c1c;border-color:#f87171;font-size:11px;", "合神金×1"); bw1.disabled = !canW1; bw1.onclick = function () { window._doCraftConcOre(idx, "ori", 1); };
+const bw5 = mk("button", "background:#991b1b;border-color:#fca5a5;font-size:11px;", "神金×5"); bw5.disabled = !canW5; bw5.onclick = function () { window._doCraftConcOre(idx, "ori", 5); };
+const ba1 = mk("button", "background:#1d4ed8;border-color:#60a5fa;font-size:11px;", "合鋁×1"); ba1.disabled = !canA1; ba1.onclick = function () { window._doCraftConcOre(idx, "elu", 1); };
+const ba5 = mk("button", "background:#1e3a8a;border-color:#93c5fd;font-size:11px;", "鋁×5"); ba5.disabled = !canA5; ba5.onclick = function () { window._doCraftConcOre(idx, "elu", 5); };
+btns.append(bw1, bw5, ba1, ba5);
+card.appendChild(btns);
+modal.appendChild(card);
+});
+}
+function getBaseRefineRate(curRef) {
+const nextLv = curRef + 1;
+
+if (nextLv <= 10) return 1.00;
+if (nextLv <= 15) return 0.80;
+if (nextLv <= 20) return 0.60;
+if (nextLv <= 25) return 0.40;
+if (nextLv <= 30) return 0.30;
+return 0.10;
+}
+function getSmithRefineBonus() {
+if (typeof state === "undefined" || !Array.isArray(state.chars)) return { lv: 0, bonus: 0 };
+let maxLv = 0;
+state.chars.forEach(function (c) {
+if (c && c.skills && (c.skills.weapon_refine_sk || 0) > maxLv) maxLv = c.skills.weapon_refine_sk;
+});
+return { lv: maxLv, bonus: maxLv * 0.015 };
+}
+window._openRefineWorkshopModal = function (uid) {
+const modal = document.getElementById("ro-refine-modal");
+if (!modal || typeof state === "undefined") return;
+const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
+if (!item) return;
+if ((item.refine || 0) >= 99) { alert("此裝備已達精煉上限 +99！"); return; }
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
+const isWep = db && db.slot === "weapon";
+const eqName = "+" + (item.refine || 0) + " " + (db ? db.name : item.dbId);
+const baseRate = getBaseRefineRate(item.refine || 0);
+const smith = getSmithRefineBonus();
+const zCost = ((item.refine || 0) + 1) * 500;
+const hasCards = Array.isArray(item.cards) && item.cards.length > 0;
+modal.innerHTML = "";
+const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d97706;padding-bottom:8px;margin-bottom:10px;");
+head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🔨 鐵匠精煉工坊（上限 +99）"));
+const cBtn = mk("button", "background:#c0392b;", "✖ 關閉");
+cBtn.onclick = function () { modal.style.display = "none"; };
+head.appendChild(cBtn);
+modal.appendChild(head);
+const info = mk("div", "background:#1f2937;padding:8px;border-radius:5px;margin-bottom:8px;font-size:12px;line-height:1.6;");
+info.appendChild(mk("div", "color:#f8fafc;font-weight:bold;", "目標裝備：" + eqName + " ➔ 衝刺 +" + ((item.refine || 0) + 1)));
+info.appendChild(mk("div", "color:#93c5fd;", "區間基礎機率：" + Math.round(baseRate * 100) + "% ｜ 鐵匠《武器精煉》加成：+" + (smith.bonus * 100).toFixed(1) + "% (Lv." + smith.lv + ")"));
+info.appendChild(mk("div", "color:#facc15;", "單次精煉費：" + zCost.toLocaleString() + " Zeny（每次限用一種礦石）"));
+if (hasCards) {
+info.appendChild(mk("div", "color:#f87171;font-weight:bold;", "⚠️ 警告：此裝備已鑲嵌卡片，若失敗碎裂卡片將一併消失！"));
+}
+modal.appendChild(info);
+const oreChoices = [
+{ tier: 0, key: isWep ? "ori" : "elu", name: isWep ? "一般神之金屬" : "一般鋁", bonus: 0, brk: 0.50, dwn: 0.30, kep: 0.20 }
+].concat(ORE_TIERS.map(function (t) {
+return { tier: t.tier, key: isWep ? t.wKey : t.aKey, name: isWep ? t.wName : t.aName, bonus: t.refBonus, brk: t.breakRate, dwn: t.downRate, kep: t.keepRate };
+}));
+oreChoices.forEach(function (oc) {
+const finalRate = Math.min(1.0, baseRate + smith.bonus + oc.bonus);
+const stock = state[oc.key] || 0;
+const row = mk("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;");
+const left = mk("div", "font-size:11px;line-height:1.5;");
+left.appendChild(mk("b", "color:#f8fafc;font-size:12px;", oc.name + "（庫存: " + stock + "）"));
+const failDesc = oc.brk > 0
+? ("失敗：" + Math.round(oc.brk * 100) + "%碎裂 / " + Math.round(oc.dwn * 100) + "%扣1~3級 / " + Math.round(oc.kep * 100) + "%保持")
+: ("失敗：0%碎裂(不碎) / " + Math.round(oc.dwn * 100) + "%扣1~3級 / " + Math.round(oc.kep * 100) + "%保持");
+left.appendChild(mk("div", "color:#94a3b8;", failDesc));
+const goBtn = mk("button", finalRate >= 1 ? "background:#15803d;border-color:#22c55e;font-weight:bold;" : "background:#b45309;border-color:#f59e0b;font-weight:bold;", "精煉 (" + Math.round(finalRate * 100) + "%)");
+goBtn.disabled = stock <= 0 || (state.zeny || 0) < zCost;
+goBtn.onclick = function () { window._execRefineWithOre(uid, oc.tier); };
+row.append(left, goBtn);
+modal.appendChild(row);
+});
+modal.style.display = "block";
+};
+window._execRefineWithOre = function (uid, tier) {
+const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
+if (!item || (item.refine || 0) >= 99) return;
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
+const isWep = db && db.slot === "weapon";
+const tObj = tier === 0 ? null : ORE_TIERS[tier - 1];
+const oreKey = tier === 0 ? (isWep ? "ori" : "elu") : (isWep ? tObj.wKey : tObj.aKey);
+const oreName = tier === 0 ? (isWep ? "一般神之金屬" : "一般鋁") : (isWep ? tObj.wName : tObj.aName);
+const refBonus = tier === 0 ? 0 : tObj.refBonus;
+const brkRate = tier === 0 ? 0.50 : tObj.breakRate;
+const dwnRate = tier === 0 ? 0.30 : tObj.downRate;
+const zCost = ((item.refine || 0) + 1) * 500;
+if ((state[oreKey] || 0) <= 0 || (state.zeny || 0) < zCost) { alert("礦石或 Zeny 不足！"); return; }
+const baseRate = getBaseRefineRate(item.refine || 0);
+const smith = getSmithRefineBonus();
+const finalRate = Math.min(1.0, baseRate + smith.bonus + refBonus);
+const eqLabel = "+" + (item.refine || 0) + " " + (db ? db.name : item.dbId);
+if (Array.isArray(item.cards) && item.cards.length > 0 && finalRate < 1.0) {
+if (!confirm("⚠️ 防誤爆二次確認：\n【" + eqLabel + "】已鑲嵌卡片，目前成功率為 " + Math.round(finalRate * 100) + "%！\n確定要使用【" + oreName + "】進行有風險精煉嗎？")) return;
+}
+state[oreKey] -= 1;
+state.zeny -= zCost;
+if (Math.random() < finalRate) {
+item.refine = (item.refine || 0) + 1;
+if (typeof addLog === "function") addLog(activeIdx, "🔨 使用【" + oreName + "】精煉成功！【" + (db ? db.name : item.dbId) + "】強化至 +" + item.refine + "！", "log-sys");
+} else {
+const fRoll = Math.random();
+if (fRoll < brkRate) {
+state.invEq = state.invEq.filter(function (x) { return String(x.uid) !== String(uid); });
+if (typeof addLog === "function") addLog(activeIdx, "💥 精煉失敗！【" + eqLabel + "】碎裂消失了...", "log-dmg");
+const modal = document.getElementById("ro-refine-modal");
+if (modal) modal.style.display = "none";
+saveAll(); renderUI();
+return;
+} else if (fRoll < brkRate + dwnRate) {
+const dropLv = 1 + Math.floor(Math.random() * 3);
+item.refine = Math.max(0, (item.refine || 0) - dropLv);
+if (typeof addLog === "function") addLog(activeIdx, "📉 精煉失敗！【" + (db ? db.name : item.dbId) + "】精煉值下降 " + dropLv + " 級，變為 +" + item.refine + "！", "log-dmg");
+} else {
+if (typeof addLog === "function") addLog(activeIdx, "🛡️ 精煉失敗！【" + (db ? db.name : item.dbId) + "】受礦石保護維持 +" + (item.refine || 0) + " 不變！", "log-sys");
+}
+}
+saveAll(); renderUI();
+window._openRefineWorkshopModal(uid);
+};
+window._safeSocketCard = function (cardIdx) {
+const cid = state.invCards[cardIdx];
+const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
+if (!cd) return;
+const targetEq = state.invEq.find(function (item) {
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
+if (!db) return false;
+const matchType = (cd.target === db.slot) || (cd.target === "weapon" && db.slot === "weapon");
+return matchType && (item.cards || []).length < db.slots;
+});
+if (!targetEq) { alert("倉庫中沒有適合【" + cd.name + "】(" + cd.desc + ") 且還有空插槽的裝備！請先將目標裝備卸下至倉庫。"); return; }
+const eqName = EQ_DB.find(function (x) { return x.id === targetEq.dbId; }).name;
+if (!confirm("🃏 第一次確認：確定要將【" + cd.name + "】鑲嵌進【+" + (targetEq.refine || 0) + " " + eqName + "】嗎？")) return;
+if (!confirm("⚠️ 第二次防呆確認：卡片一旦鑲嵌後，未來拔卡（拆卡）需花費 1 億 Zeny（100,000,000z）！\n確定執行鑲嵌嗎？")) return;
+targetEq.cards.push(cid);
+state.invCards.splice(cardIdx, 1);
+if (typeof addLog === "function") addLog(activeIdx, "🃏 成功將【" + cd.name + "】鑲嵌進【" + eqName + "】！", "log-drop");
+saveAll(); renderUI();
+};
+window._unsocketCards = function (uid) {
+const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
+if (!item || !Array.isArray(item.cards) || item.cards.length === 0) return;
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
+const eqName = "+" + (item.refine || 0) + " " + (db ? db.name : item.dbId);
+const fee = 100000000;
+if ((state.zeny || 0) < fee) { alert("拔卡費用不足！需要 1 億 Zeny（100,000,000z）。"); return; }
+if (!confirm("💎 拔卡（拆卡）確認：\n確定要花費 1 億 Zeny（100,000,000z）將【" + eqName + "】上的 " + item.cards.length + " 張卡片完整拆回倉庫嗎？")) return;
+state.zeny -= fee;
+item.cards.forEach(function (cid) { state.invCards.push(cid); });
+const removedCnt = item.cards.length;
+item.cards = [];
+if (typeof addLog === "function") addLog(activeIdx, "💎 花費 1 億 Zeny 成功將【" + eqName + "】上的 " + removedCnt + " 張卡片完整拆回倉庫！", "log-sys");
+saveAll(); renderUI();
+};
+const SET_CORE_CARDS = new Set([
+  "海葵卡片", "邪骸礦工卡片", "米洛斯卡片", "幽靈劍士卡片", "深淵騎士卡片", "虎蜥人卡片", "邪骸浪人卡片",
+  "鐘怪卡片", "古鐘魔卡片", "鐘塔守護者卡片", "闇神官卡片", "飛行魔書卡片", "獸人戰士長卡片", "吸血蝙蝠卡片",
+  "邪骸弓箭手卡片", "鴞裊男爵卡片", "鴞裊首領卡片", "犬妖弓箭手卡片", "石像怪卡片", "豹貓卡片", "巡禮者卡片",
+  "邪骸戰俘卡片", "狂暴殭屍卡片", "瑞比歐卡片", "黑狐卡片", "單眼蟲卡片", "狂暴邪骸士兵卡片",
+  "黑蛇卡片", "白幽靈卡片", "邪骸士兵卡片", "忍蜥卡片", "小丑卡片",
+  "拉鍊熊卡片", "甜餅人卡片", "邪惡禮盒卡片", "小惡魔卡片", "三頭龍卡片",
+  "艾勒梅斯卡片", "迪文卡片", "凱特莉娜卡片", "瑪嘉雷特卡片", "哈沃得卡片"
+]);
+function getNpcEquipBasePrice(db) {
+  if (!db) return 5000;
+  const idxInShop = SHOP_NAMES.findIndex(function (n) { return n.startsWith(db.name); });
+  if (idxInShop >= 0 && SHOP_PRICES[idxInShop]) return SHOP_PRICES[idxInShop];
+  const power = (db.atk || 0) + (db.matk || 0) + (db.def || 0) * 2;
+  return Math.max(3000, power * 280);
+}
+function calcCumulativeRefineCost(baseEqPrice, refLv) {
+  let total = baseEqPrice;
+  const unitCosts = new Array(75000, 350000, 1600000, 7200000, 39000000, 244000000);
+  const expTries = new Array(1.0, 1.25, 1.67, 3.2, 4.5, 12.0);
+
+
+  for (let lv = 1; lv <= refLv; lv++) {
+    const fee = lv * 500;
+    let tierIdx = 0;
+    if (lv <= 10) tierIdx = 0;
+    else if (lv <= 15) tierIdx = 1;
+    else if (lv <= 20) tierIdx = 2;
+    else if (lv <= 25) tierIdx = 3;
+    else if (lv <= 30) tierIdx = 4;
+    else tierIdx = 5;
+    total += fee + unitCosts[tierIdx] * expTries[tierIdx];
+  }
+  return Math.floor(total);
+}
+function rollAuctionRefineLv() {
+  const r = Math.random() * 100;
+  if (r < 45) return 0;
+  if (r < 73) return 1 + Math.floor(Math.random() * 10);
+  if (r < 88) return 11 + Math.floor(Math.random() * 10);
+  if (r < 95) return 21 + Math.floor(Math.random() * 10);
+  if (r < 98.5) return 31 + Math.floor(Math.random() * 30);
+  if (r < 99.7) return 61 + Math.floor(Math.random() * 25);
+  return 86 + Math.floor(Math.random() * 14);
+}
+function generateVAuctionItems() {
+  const items = [];
+  const eqPool = (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) ? EQ_DB : [];
+  const cardPool = (typeof CARD_DB !== "undefined" && Array.isArray(CARD_DB)) ? CARD_DB : [];
+  const normalCards = [], setCards = [], mvpCards = [];
+  cardPool.forEach(function (cd) {
+    const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+    if (cd.name.includes("MVP") || sumStat >= 160 || ["黃金蟲卡片", "巴風特卡片", "海盜之王卡片", "蟻后卡片", "俄塞里斯卡片", "法老王卡片", "卡崙卡片", "德古拉男爵卡片", "血腥騎士卡片", "迷幻之王卡片", "迪塔勒泰晤勒卡片", "伊夫利特卡片", "月夜貓卡片", "獸人英雄卡片", "獸人酋長卡片", "阿蒙拉卡片", "黑暗之王卡片", "雙子星-S58卡片", "黑蛇王卡片", "怨靈武士卡片", "死靈騎士卡片", "白素貞卡片", "RSX-0806卡片", "貝思波卡片", "冰暴騎士卡片", "齊爾-D-01卡片", "別西卜卡片", "絕望之神夢羅克卡片", "波伊塔塔卡片", "博依塔塔卡片", "失落之龍卡片", "女王甲蟲卡片", "星界之王納格法爾卡片", "烏龜將軍卡片", "憤怒月夜貓卡片", "覺醒冰暴騎士卡片", "毀滅夢羅克幼體卡片", "閃亮泰迪熊卡片", "德古拉伯爵卡片", "耶夢加得卡片"].includes(cd.name)) {
+
+      mvpCards.push(cd);
+    } else if (SET_CORE_CARDS.has(cd.name) || sumStat >= 55) {
+      setCards.push(cd);
+    } else {
+      normalCards.push(cd);
+    }
+  });
+  const oreDefs = [
+    { key: "ori", name: "神之金屬", baseUnit: 75000, w: 23 },
+    { key: "elu", name: "鋁", baseUnit: 60000, w: 22 },
+    { key: "concOri1", name: "1階 濃縮神之金屬", baseUnit: 350000, w: 10 },
+    { key: "concElu1", name: "1階 濃縮鋁", baseUnit: 290000, w: 10 },
+    { key: "concOri2", name: "2階 濃縮強神之金屬", baseUnit: 1600000, w: 8 },
+    { key: "concElu2", name: "2階 濃縮強鋁", baseUnit: 1360000, w: 7 },
+    { key: "concOri3", name: "3階 濃縮神之金屬", baseUnit: 7200000, w: 5 },
+    { key: "concElu3", name: "3階 濃縮鋁", baseUnit: 6240000, w: 5 },
+    { key: "concOri4", name: "4階 濃縮神之金屬", baseUnit: 39000000, w: 3 },
+    { key: "concElu4", name: "4階 濃縮鋁", baseUnit: 34200000, w: 3 },
+    { key: "concOri5", name: "5階 濃縮神之金屬", baseUnit: 244000000, w: 2 },
+    { key: "concElu5", name: "5階 濃縮鋁", baseUnit: 215200000, w: 2 }
+  ];
+  for (let i = 0; i < 100; i++) {
+    const uid = "auc_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 9999);
+    if (i < 50 && eqPool.length > 0) {
+      const eq = eqPool[Math.floor(Math.random() * eqPool.length)];
+      const ref = rollAuctionRefineLv();
+      const baseP = getNpcEquipBasePrice(eq);
+      let price = 0;
+      if (ref === 0) {
+        const discMult = 0.50 + Math.random() * 0.40;
+        price = Math.max(500, Math.floor(baseP * discMult));
+      } else {
+        const buildCost = calcCumulativeRefineCost(baseP, ref);
+        const rareMult = +(3.0 + Math.random() * 7.0).toFixed(2);
+        price = Math.floor(buildCost * rareMult);
+      }
+
+      items.push({ id: uid, kind: "eq", dbId: eq.id, name: "+" + ref + " " + eq.name, refine: ref, qty: 1, unitPrice: price, desc: "ATK:" + (eq.atk || 0) + " MATK:" + (eq.matk || 0) + " DEF:" + (eq.def || 0) + " 洞:" + (eq.slots || 0) });
+    } else if (i < 75 && cardPool.length > 0) {
+      const rc = Math.random() * 100;
+      let poolPick = normalCards;
+      let tierTag = "一般卡";
+      let minP = 100000, maxP = 600000;
+      if (rc >= 95 && mvpCards.length > 0) { poolPick = mvpCards; tierTag = "👑MVP神卡"; minP = 30000000; maxP = 150000000; }
+      else if (rc >= 68 && setCards.length > 0) { poolPick = setCards; tierTag = "⭐套裝/核心卡"; minP = 2500000; maxP = 18000000; }
+      if (poolPick.length === 0) poolPick = cardPool;
+      const cd = poolPick[Math.floor(Math.random() * poolPick.length)];
+      const price = Math.floor(minP + Math.random() * (maxP - minP));
+      items.push({ id: uid, kind: "card", cardId: cd.id, name: cd.name, tierTag: tierTag, qty: 1, unitPrice: price, desc: cd.desc || "卡片" });
+    } else {
+      let rW = Math.random() * 100, chosen = oreDefs[0];
+      for (let j = 0; j < oreDefs.length; j++) {
+        if (rW < oreDefs[j].w) { chosen = oreDefs[j]; break; }
+        rW -= oreDefs[j].w;
+      }
+      const qty = 1 + Math.floor(Math.random() * 100);
+      const mult = 0.70 + Math.random() * 0.60;
+      const uPrice = Math.max(1000, Math.floor(chosen.baseUnit * mult));
+      const pctDiff = Math.round((mult - 1) * 100);
+      const tag = pctDiff <= 0 ? ("比基準便宜 " + Math.abs(pctDiff) + "%") : ("市場搶手 +" + pctDiff + "%");
+      items.push({ id: uid, kind: "ore", oreKey: chosen.key, name: chosen.name, qty: qty, unitPrice: uPrice, desc: "單顆價格波動：" + tag + "（支援單買 1 顆或全包）" });
+    }
+  }
+  return items;
+}
+function ensureVAuctionState() {
+  if (typeof state === "undefined") return;
+  const now = Date.now();
+  const d = new Date(now);
+  const todayStr = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  if (!state.vAuction || state.vAuction.dateStr !== todayStr || !Array.isArray(state.vAuction.items)) {
+    state.vAuction = {
+      dateStr: todayStr,
+      lastDecayTs: now,
+      items: generateVAuctionItems()
+    };
+    if (typeof saveAll === "function") saveAll();
+  } else {
+    const elapsedHrs = Math.floor((now - (state.vAuction.lastDecayTs || now)) / 3600000);
+    if (elapsedHrs >= 1 && state.vAuction.items.length > 0) {
+      const removeCnt = Math.min(state.vAuction.items.length, elapsedHrs * 24);
+      for (let k = 0; k < removeCnt; k++) {
+        const rIdx = Math.floor(Math.random() * state.vAuction.items.length);
+        state.vAuction.items.splice(rIdx, 1);
+      }
+      state.vAuction.lastDecayTs = (state.vAuction.lastDecayTs || now) + elapsedHrs * 3600000;
+      if (typeof saveAll === "function") saveAll();
+    }
+  }
+}
+let curAucTab = "buy";
+let curAucFilter = "all";
+window.toggleVAuctionModal = function () {
+  const modal = document.getElementById("ro-vauction-modal");
+  if (!modal) return;
+  if (modal.style.display === "none") {
+    ensureVAuctionState();
+    renderVAuctionModal();
+    modal.style.display = "block";
+  } else {
+    modal.style.display = "none";
+  }
+};
+window._manualRefreshVAuction = function () {
+  if (typeof state === "undefined") return;
+  const fee = 100000;
+  if ((state.zeny || 0) < fee) { alert("手動刷新拍賣場需要 100,000 Zeny！"); return; }
+  state.zeny -= fee;
+  const now = Date.now();
+  const d = new Date(now);
+  const todayStr = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  state.vAuction = { dateStr: todayStr, lastDecayTs: now, items: generateVAuctionItems() };
+  if (typeof addLog === "function") addLog(activeIdx, "🏛️ 花費 100,000z 手動刷新了【虛擬拍賣場】100 項新商品（每日 00:00 亦會統一刷新）！", "log-sys");
+  if (typeof saveAll === "function") saveAll();
+  renderVAuctionModal();
+};
+window._buyVAuctionItem = function (itemId, buyQty) {
+  ensureVAuctionState();
+  const list = state.vAuction.items;
+  const idx = list.findIndex(function (x) { return x.id === itemId; });
+  if (idx === -1) return;
+  const it = list[idx];
+  const actualQty = Math.min(it.qty, buyQty);
+  const totalCost = it.unitPrice * actualQty;
+  if ((state.zeny || 0) < totalCost) { alert("Zeny 不足！需要 " + totalCost.toLocaleString() + " Zeny。"); return; }
+  state.zeny -= totalCost;
+  if (it.kind === "eq") {
+    const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+    state.invEq.push({ uid: newUid, dbId: it.dbId, refine: it.refine, cards: [] });
+  } else if (it.kind === "card") {
+    state.invCards.push(it.cardId);
+  } else if (it.kind === "ore") {
+    state[it.oreKey] = (state[it.oreKey] || 0) + actualQty;
+  }
+  it.qty -= actualQty;
+  if (it.qty <= 0) list.splice(idx, 1);
+  if (typeof addLog === "function") addLog(activeIdx, "🏛️ 從虛擬拍賣場購得【" + it.name + "】×" + actualQty + "（-" + totalCost.toLocaleString() + "z）！", "log-drop");
+  if (typeof saveAll === "function") saveAll();
+  if (typeof renderUI === "function") renderUI();
+  renderVAuctionModal();
+};
+function getBuyingStoreBonusInfo() {
+  if (typeof state === "undefined" || !Array.isArray(state.chars)) return { hasStore: false, smithLv: 0, mult: 1.0 };
+  const hasStore = state.chars.some(function (c) { return c && c.skills && (c.skills.buying_store || 0) > 0; });
+  let smithLv = 0;
+  state.chars.forEach(function (c) {
+    if (c && c.skills && (c.skills.smith_forging || 0) > smithLv) smithLv = c.skills.smith_forging;
+  });
+  const mult = 1.25 + (hasStore ? 0.25 : 0) + smithLv * 0.05;
+  return { hasStore: hasStore, smithLv: smithLv, mult: mult };
+}
+window._sellToVirtualPlayer = function (kind, keyOrUid, qty) {
+  const info = getBuyingStoreBonusInfo();
+if (!info.hasStore) { alert("隊伍中必須有習得商人技能《開設採購商店》的角色，才能高價賣給虛擬玩家！"); return; }
+if (kind === "eq") {
+const idx = state.invEq.findIndex(function (x) { return String(x.uid) === String(keyOrUid); });
+if (idx === -1) return;
+const it = state.invEq[idx];
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+const baseP = getNpcEquipBasePrice(db);
+const buildCost = (it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP;
+const sellPrice = Math.floor(buildCost * info.mult);
+const eqName = "+" + (it.refine || 0) + " " + (db ? db.name : it.dbId);
+if (!confirm("💰 虛擬玩家高價收購確認：\n確定要將【" + eqName + "】以 " + sellPrice.toLocaleString() + " Zeny（造價 ×" + info.mult.toFixed(2) + " 倍）賣給虛擬玩家嗎？")) return;
+state.invEq.splice(idx, 1);
+state.zeny = (state.zeny || 0) + sellPrice;
+if (typeof addLog === "function") addLog(activeIdx, "💰 透過《開設採購商店》將【" + eqName + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+} else if (kind === "card") {
+const cIdx = Number(keyOrUid);
+const cid = state.invCards[cIdx];
+const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (c) { return c.id === cid; }) : null;
+if (!cd) return;
+const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
+const sellPrice = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
+if (!confirm("🃏 虛擬玩家收購卡片確認：\n確定要將【" + cd.name + "】以 " + sellPrice.toLocaleString() + " Zeny 高價賣給虛擬玩家嗎？")) return;
+state.invCards.splice(cIdx, 1);
+state.zeny = (state.zeny || 0) + sellPrice;
+if (typeof addLog === "function") addLog(activeIdx, "🃏 將稀有【" + cd.name + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+} else if (kind === "ore") {
+const oreMap = {
+ori: { name: "神之金屬", base: 75000 }, elu: { name: "鋁", base: 60000 },
+concOri1: { name: "1階 濃縮神之金屬", base: 350000 }, concElu1: { name: "1階 濃縮鋁", base: 290000 },
+concOri2: { name: "2階 濃縮強神之金屬", base: 1600000 }, concElu2: { name: "2階 濃縮強鋁", base: 1360000 },
+concOri3: { name: "3階 濃縮神之金屬", base: 7200000 }, concElu3: { name: "3階 濃縮鋁", base: 6240000 },
+concOri4: { name: "4階 濃縮神之金屬", base: 39000000 }, concElu4: { name: "4階 濃縮鋁", base: 34200000 },
+concOri5: { name: "5階 濃縮神之金屬", base: 244000000 }, concElu5: { name: "5階 濃縮鋁", base: 215200000 }
+};
+const om = oreMap[keyOrUid];
+if (!om || (state[keyOrUid] || 0) < qty) return;
+const sellPrice = Math.floor(om.base * qty * 1.45);
+state[keyOrUid] -= qty;
+state.zeny = (state.zeny || 0) + sellPrice;
+if (typeof addLog === "function") addLog(activeIdx, "💎 將【" + om.name + "】×" + qty + " 高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+renderVAuctionModal();
+};
+function renderVAuctionModal() {
+const modal = document.getElementById("ro-vauction-modal");
+if (!modal || typeof state === "undefined") return;
+ensureVAuctionState();
+modal.innerHTML = "";
+const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d97706;padding-bottom:8px;margin-bottom:8px;");
+head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🏛️ 虛擬拍賣場（每日 00:00 統一重置｜每小時售出 24 項）"));
+const closeBtn = mk("button", "background:#c0392b;", "✖ 關閉");
+closeBtn.onclick = window.toggleVAuctionModal;
+head.appendChild(closeBtn);
+modal.appendChild(head);
+const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;background:#1f2937;padding:6px 8px;border-radius:5px;margin-bottom:8px;font-size:12px;");
+topBar.appendChild(mk("span", "color:#facc15;font-weight:bold;", "持有 Zeny: " + (state.zeny || 0).toLocaleString() + " z ｜ 場上剩餘：" + state.vAuction.items.length + " 項"));
+const refBtn = mk("button", "background:#2563eb;border-color:#60a5fa;font-size:11px;", "🔄 手動刷新 (100,000z)");
+refBtn.onclick = window._manualRefreshVAuction;
+topBar.appendChild(refBtn);
+modal.appendChild(topBar);
+const modeBar = mk("div", "display:flex;gap:6px;margin-bottom:8px;");
+const bBuy = mk("button", "flex:1;padding:6px;font-weight:bold;background:" + (curAucTab === "buy" ? "#d97706" : "#374151") + ";", "🛒 瀏覽競標區（購買虛擬玩家上架物）");
+const bSell = mk("button", "flex:1;padding:6px;font-weight:bold;background:" + (curAucTab === "sell" ? "#059669" : "#374151") + ";", "💰 採購收購區（高價賣給虛擬玩家）");
+bBuy.onclick = function () { curAucTab = "buy"; renderVAuctionModal(); };
+bSell.onclick = function () { curAucTab = "sell"; renderVAuctionModal(); };
+modeBar.append(bBuy, bSell);
+modal.appendChild(modeBar);
+
+if (curAucTab === "buy") {
+const fBar = mk("div", "display:flex;gap:4px;margin-bottom:8px;");
+const filterOpts = new Array(
+  new Array("all", "全部 (" + state.vAuction.items.length + ")"),
+  new Array("eq", "⚔️ 武器/防具"),
+  new Array("card", "🃏 卡片"),
+  new Array("ore", "💎 精煉礦石")
+);
+filterOpts.forEach(function (pair) {
+const fb = mk("button", "font-size:11px;padding:3px 8px;background:" + (curAucFilter === pair.at(0) ? "#2563eb" : "#1e293b") + ";", pair.at(1));
+fb.onclick = function () { curAucFilter = pair.at(0); renderVAuctionModal(); };
+fBar.appendChild(fb);
+});
+modal.appendChild(fBar);
+const list = state.vAuction.items.filter(function (x) { return curAucFilter === "all" || x.kind === curAucFilter; });
+if (list.length === 0) {
+modal.appendChild(mk("div", "text-align:center;color:#9ca3af;padding:20px;", "此分類商品已被其他虛擬玩家搶購一空！"));
+return;
+}
+list.forEach(function (it) {
+const row = mk("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;");
+const left = mk("div", "font-size:11px;line-height:1.5;");
+const nameColor = it.kind === "card" ? (it.tierTag && it.tierTag.includes("MVP") ? "#f472b6" : "#facc15") : (it.refine >= 21 ? "#fb923c" : "#f8fafc");
+left.appendChild(mk("b", "color:" + nameColor + ";font-size:12px;", it.name + (it.tierTag ? (" [" + it.tierTag + "]") : "") + (it.qty > 1 ? (" ×" + it.qty + "顆") : "")));
+left.appendChild(mk("div", "color:#94a3b8;", it.desc));
+left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
+const right = mk("div", "display:flex;gap:4px;flex-shrink:0;");
+if (it.kind === "ore" && it.qty > 1) {
+const bOne = mk("button", "background:#0284c7;font-size:11px;", "買1顆");
+bOne.disabled = (state.zeny || 0) < it.unitPrice;
+bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
+const bAll = mk("button", "background:#15803d;font-size:11px;", "全包(" + it.qty + ")");
+bAll.disabled = (state.zeny || 0) < it.unitPrice * it.qty;
+bAll.onclick = function () { window._buyVAuctionItem(it.id, it.qty); };
+right.append(bOne, bAll);
+} else {
+const bOne = mk("button", "background:#15803d;font-size:11px;", "立即購買");
+bOne.disabled = (state.zeny || 0) < it.unitPrice;
+bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
+right.appendChild(bOne);
+}
+row.append(left, right);
+modal.appendChild(row);
+});
+} else {
+const info = getBuyingStoreBonusInfo();
+const banner = mk("div", "background:#064e3b;border:1px solid #10b981;border-radius:5px;padding:7px 8px;margin-bottom:8px;font-size:11px;line-height:1.5;color:#d1fae5;");
+banner.textContent = info.hasStore
+? ("✔《開設採購商店》已啟動！當前裝備收購倍率：造價 ×" + info.mult.toFixed(2) + " 倍（含鐵匠《武器製作》Lv." + info.smithLv + " 加成 +" + (info.smithLv * 5) + "%；藥水類禁止上架）。")
+: "🔒 需隊伍中任一商人系角色習得《開設採購商店》，才可將高精煉武器、卡片與稀有礦石高價賣給虛擬玩家！";
+modal.appendChild(banner);
+if (!info.hasStore) return;
+modal.appendChild(mk("div", "color:#fbbf24;font-weight:bold;font-size:12px;margin:6px 0 4px 0;", "⚔️ 倉庫裝備高價收購（建議衝高精煉後賣出）："));
+const eqListSell = Array.isArray(state.invEq) ? state.invEq : new Array();
+eqListSell.forEach(function (it) {
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+const baseP = getNpcEquipBasePrice(db);
+const buildCost = (it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP;
+const sellP = Math.floor(buildCost * info.mult);
+const r = mk("div", "background:#1e293b;padding:5px 8px;border-radius:4px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:11px;");
+r.appendChild(mk("span", "", "+" + (it.refine || 0) + " " + (db ? db.name : it.dbId) + "（收購價：" + sellP.toLocaleString() + "z）"));
+const sb = mk("button", "background:#059669;font-size:11px;", "賣給玩家");
+sb.onclick = function () { window._sellToVirtualPlayer("eq", it.uid, 1); };
+r.appendChild(sb);
+modal.appendChild(r);
+});
+modal.appendChild(mk("div", "color:#38bdf8;font-weight:bold;font-size:12px;margin:8px 0 4px 0;", "🃏 倉庫卡片高價收購："));
+const cardListSell = Array.isArray(state.invCards) ? state.invCards : new Array();
+cardListSell.forEach(function (cid, cIdx) {
+const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (c) { return c.id === cid; }) : null;
+if (!cd) return;
+const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
+const sellP = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
+const r = mk("div", "background:#1e293b;padding:5px 8px;border-radius:4px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:11px;");
+r.appendChild(mk("span", "", cd.name + "（收購價：" + sellP.toLocaleString() + "z）"));
+const sb = mk("button", "background:#059669;font-size:11px;", "賣給玩家");
+sb.onclick = function () { window._sellToVirtualPlayer("card", cIdx, 1); };
+r.appendChild(sb);
+modal.appendChild(r);
+});
+modal.appendChild(mk("div", "color:#f472b6;font-weight:bold;font-size:12px;margin:8px 0 4px 0;", "💎 稀有礦石高價收購（溢價 +45%）："));
+const oreSellDefs = new Array(
+  { k: "ori", n: "神之金屬", b: 75000 }, { k: "elu", n: "鋁", b: 60000 },
+  { k: "concOri1", n: "1階 濃縮神之金屬", b: 350000 }, { k: "concElu1", n: "1階 濃縮鋁", b: 290000 },
+  { k: "concOri2", n: "2階 濃縮強神之金屬", b: 1600000 }, { k: "concElu2", n: "2階 濃縮強鋁", b: 1360000 },
+  { k: "concOri3", n: "3階 濃縮神之金屬", b: 7200000 }, { k: "concElu3", n: "3階 濃縮鋁", b: 6240000 },
+  { k: "concOri4", n: "4階 濃縮神之金屬", b: 39000000 }, { k: "concElu4", n: "4階 濃縮鋁", b: 34200000 },
+  { k: "concOri5", n: "5階 濃縮神之金屬", b: 244000000 }, { k: "concElu5", n: "5階 濃縮鋁", b: 215200000 }
+);
+oreSellDefs.forEach(function (om) {
+const cnt = state[om.k] || 0;
+if (cnt <= 0) return;
+const unitP = Math.floor(om.b * 1.45);
+const r = mk("div", "background:#1e293b;padding:5px 8px;border-radius:4px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:11px;");
+r.appendChild(mk("span", "", om.n + "（持有 " + cnt + " 顆｜單顆收購：" + unitP.toLocaleString() + "z）"));
+const b1 = mk("button", "background:#059669;font-size:11px;", "賣1顆");
+b1.onclick = function () { window._sellToVirtualPlayer("ore", om.k, 1); };
+r.appendChild(b1);
+modal.appendChild(r);
+});
+}
+}
+function updateAutoSellBtnStyle(btn) {
+const onStr = (typeof state !== "undefined" && state.autoSellJunk) ? "1" : "0";
+if (btn.dataset.lastState === onStr) return;
+btn.dataset.lastState = onStr;
+const on = onStr === "1";
+btn.textContent = on ? "🤖 自動清白裝: 開" : "🤖 自動清白裝: 關";
+btn.style.background = on ? "#15803d" : "#475569";
+btn.style.borderColor = on ? "#22c55e" : "#64748b";
+}
+
+function injectShopAndAutoSellUI() {
+    const tabBarAnchor = document.getElementById("ro-three-tab-bar");
+    let townBar = document.getElementById("ro-town-facility-bar");
+    if (!townBar && tabBarAnchor && tabBarAnchor.parentNode) {
+    townBar = mk("div", "display:flex;flex-wrap:wrap;gap:5px;background:#0b1120;padding:5px 6px;border-radius:7px;border:1px solid #1e293b;align-items:center;");
+    townBar.id = "ro-town-facility-bar";
+    tabBarAnchor.parentNode.insertBefore(townBar, tabBarAnchor);
+    }
+    if (!document.getElementById("btn-open-merchant")) {
+    const potBtn = Array.from(document.querySelectorAll("button")).find(function (b) { return b.textContent.includes("買紅水"); });
+    const targetParent = townBar || (potBtn && potBtn.parentNode);
+    if (targetParent) {
+    const shopBtn = document.createElement("button");
+    shopBtn.id = "btn-open-merchant";
+    shopBtn.innerText = "🛒 道具商人";
+    shopBtn.style.cssText = "background:#d35400;border-color:#e67e22;font-weight:bold;padding:4px 8px;white-space:nowrap;";
+    shopBtn.onclick = window.toggleShopModal;
+    targetParent.appendChild(shopBtn);
+    }
+    }
+
+if (!document.getElementById("ro-merchant-modal")) {
+const modal = document.createElement("div");
+modal.id = "ro-merchant-modal";
+modal.style.cssText = "display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:460px; max-height:80vh; background:#1a1a1a; border:2px solid #e67e22; border-radius:8px; padding:15px; z-index:9999; overflow-y:auto; box-shadow:0 0 25px rgba(0,0,0,0.85); color:#eee; font-family:inherit;";
+document.body.appendChild(modal);
+}
+
+const potBtnForAuto = Array.from(document.querySelectorAll("button")).find(function (b) { return b.textContent.includes("買紅水"); });
+let autoBtn = document.getElementById("btn-auto-sell-junk");
+if (!autoBtn && potBtnForAuto && potBtnForAuto.parentNode) {
+autoBtn = document.createElement("button");
+autoBtn.id = "btn-auto-sell-junk";
+autoBtn.style.cssText = "margin-left:5px;font-weight:bold;white-space:nowrap;";
+autoBtn.onclick = function () {
+if (typeof state !== "undefined") {
+state.autoSellJunk = !state.autoSellJunk;
+if (typeof saveAll === "function") saveAll();
+updateAutoSellBtnStyle(autoBtn);
+}
+};
+potBtnForAuto.parentNode.insertBefore(autoBtn, potBtnForAuto.nextSibling);
+}
+if (autoBtn) updateAutoSellBtnStyle(autoBtn);
+
+const facilityParent = townBar || (potBtnForAuto && potBtnForAuto.parentNode);
+const guideBtn = document.getElementById("btn-open-dropguide");
+if (guideBtn && facilityParent && guideBtn.parentElement !== facilityParent) {
+guideBtn.style.cssText = "background:#16a085;border-color:#1abc9c;font-weight:bold;padding:4px 8px;white-space:nowrap;";
+facilityParent.appendChild(guideBtn);
+}
+if (facilityParent && !document.getElementById("btn-open-alchemylab")) {
+const labBtn = document.createElement("button");
+labBtn.id = "btn-open-alchemylab";
+labBtn.textContent = "🧪 鍊金實驗室";
+labBtn.style.cssText = "background:#6d28d9;border-color:#a855f7;font-weight:bold;padding:4px 8px;white-space:nowrap;";
+labBtn.onclick = window.toggleAlchemyLabModal;
+facilityParent.appendChild(labBtn);
+}
+if (facilityParent && !document.getElementById("btn-open-orecraft")) {
+const oreBtn = document.createElement("button");
+oreBtn.id = "btn-open-orecraft";
+oreBtn.textContent = "💎 濃縮礦石合成";
+oreBtn.style.cssText = "background:#0369a1;border-color:#38bdf8;font-weight:bold;padding:4px 8px;white-space:nowrap;";
+oreBtn.onclick = window.toggleOreCraftModal;
+facilityParent.appendChild(oreBtn);
+}
+if (facilityParent && !document.getElementById("btn-open-vauction")) {
+const aucBtn = document.createElement("button");
+aucBtn.id = "btn-open-vauction";
+aucBtn.textContent = "🏛️ 虛擬拍賣場";
+aucBtn.style.cssText = "background:#b45309;border-color:#f59e0b;font-weight:bold;padding:4px 8px;white-space:nowrap;";
+aucBtn.onclick = window.toggleVAuctionModal;
+facilityParent.appendChild(aucBtn);
+}
+const wikiBtn = document.getElementById("btn-open-wiki");
+if (wikiBtn && facilityParent && wikiBtn.parentElement !== facilityParent) {
+wikiBtn.style.cssText = "background:#2563eb;border-color:#60a5fa;font-weight:bold;padding:4px 8px;white-space:nowrap;";
+facilityParent.appendChild(wikiBtn);
+}
+if (townBar && typeof state !== "undefined") {
+let statusRight = document.getElementById("ro-town-right-status");
+if (!statusRight) {
+statusRight = mk("div", "margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;white-space:nowrap;padding-right:4px;");
+statusRight.id = "ro-town-right-status";
+townBar.appendChild(statusRight);
+}
+if (statusRight.parentElement.lastElementChild !== statusRight) {
+townBar.appendChild(statusRight);
+}
+const nowTs = Date.now();
+const elxRem = (state.homunElixirUntil || 0) > nowTs ? Math.ceil((state.homunElixirUntil - nowTs) / 1000) : 0;
+const elxStock = state.homunElixir || 0;
+const elxTxt = elxRem > 0 ? ("🧬 覺醒藥劑: " + elxRem + "s") : ("🧬 覺醒藥劑: " + elxStock + "瓶");
+const elxColor = elxRem > 0 ? "#4ade80" : "#94a3b8";
+const zenyTxt = "💰 " + (state.zeny || 0).toLocaleString() + " z";
+const sig = zenyTxt + "|" + elxTxt;
+if (statusRight.dataset.lastSig !== sig) {
+statusRight.dataset.lastSig = sig;
+statusRight.innerHTML = "";
+statusRight.appendChild(mk("span", "color:" + elxColor + ";font-weight:bold;", elxTxt));
+statusRight.appendChild(mk("span", "color:#facc15;font-weight:bold;", zenyTxt));
+}
+}
+
+
+if (!document.getElementById("ro-vauction-modal")) {
+const aucModal = document.createElement("div");
+aucModal.id = "ro-vauction-modal";
+aucModal.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:620px;max-width:96vw;max-height:86vh;background:#111827;border:2px solid #f59e0b;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 32px rgba(0,0,0,0.95);color:#eee;";
+document.body.appendChild(aucModal);
+}
+if (!document.getElementById("ro-orecraft-modal")) {
+const oreModal = document.createElement("div");
+oreModal.id = "ro-orecraft-modal";
+oreModal.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:540px;max-width:95vw;max-height:85vh;background:#0f172a;border:2px solid #38bdf8;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 28px rgba(0,0,0,0.92);color:#eee;";
+document.body.appendChild(oreModal);
+}
+if (!document.getElementById("ro-refine-modal")) {
+const refModal = document.createElement("div");
+refModal.id = "ro-refine-modal";
+refModal.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:500px;max-width:95vw;max-height:85vh;background:#111827;border:2px solid #f59e0b;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 28px rgba(0,0,0,0.92);color:#eee;";
+document.body.appendChild(refModal);
+}
+if (!document.getElementById("ro-alchemylab-modal")) {
+const labModal = document.createElement("div");
+labModal.id = "ro-alchemylab-modal";
+labModal.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:520px;max-width:95vw;max-height:84vh;background:#161324;border:2px solid #a855f7;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 28px rgba(0,0,0,0.9);color:#eee;";
+document.body.appendChild(labModal);
+}
+if (!document.getElementById("btn-reset-single-char")) {
+const nameInp = document.getElementById("char-name");
+if (nameInp && nameInp.parentNode) {
+nameInp.style.width = "82px";
+const rOneBtn = mk("button", "margin-left:4px;padding:2px 6px;font-size:11px;background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;border-radius:4px;cursor:pointer;font-weight:bold;white-space:nowrap;", "🔄 重置");
+rOneBtn.id = "btn-reset-single-char";
+rOneBtn.title = "單獨將目前角色重置回初心者 Lv.1（裝備自動卸回倉庫，雙重防呆確認）";
+rOneBtn.onclick = window._resetSingleChar;
+nameInp.parentNode.insertBefore(rOneBtn, nameInp.nextSibling);
+}
+}
+
+if (autoBtn) updateAutoSellBtnStyle(autoBtn);
+}
+
+
+const ALCHEMY_RECIPES = [
+{ id: "slim_1", reqSk: "prepare_potion", name: "《配藥》白色纖細藥水 × 5 瓶", baseCost: 1500, outKey: "slimWhitePot", outQty: 5, desc: "掛機 HP 不足優先自動飲用，每瓶恢復 25% MaxHP + 350 HP。" },
+{ id: "slim_2", reqSk: "slim_prepare_123", name: "《寬廣配藥 1~3》白色纖細藥水 × 25 瓶", baseCost: 6000, outKey: "slimWhitePot", outQty: 25, desc: "高階批量煉成白色纖細藥水，省時高效（每瓶恢復 25% MaxHP + 350 HP）。" },
+{ id: "blue_1", reqSk: "potion_synthesis", name: "《藥水合成》藍色魔力藥水 × 5 瓶", baseCost: 3000, outKey: "bluePot", outQty: 5, desc: "掛機 SP 不足優先自動飲用，每瓶恢復 35% MaxSP + 120 SP（同時享有消耗 Zeny 減半 -50% 被動）。" },
+{ id: "acid_1", reqSk: "change_material", name: "《素材變化 & 炸彈製作》濃縮火煙強酸瓶組 × 5 組", baseCost: 4000, outKey: "acidBombSet", outQty: 5, desc: "鍊金系投擲技能（火煙瓶／強酸攻擊／強酸火煙瓶／手推車加農砲／地獄植物）優先扣除瓶組免扣 Zeny 且威力 +20%！" },
+{ id: "homun_1", reqSk: "bionic_pharmacy", name: "《仿生配藥》生命體奧義覺醒藥劑 × 3 瓶", baseCost: 12000, outKey: "homunElixir", outQty: 3, desc: "飲用後全小隊 10 分鐘 ATK/MATK +45、MaxHP +1,800、掉礦／掉卡率 +3%（可勾選自動續飲）。" }
+];
+function getAlchemyBrewer(reqSk) {
+if (typeof state === "undefined" || !Array.isArray(state.chars)) return null;
+return state.chars.find(function (c) { return c && c.skills && (c.skills[reqSk] || 0) > 0; }) || null;
+}
+window.toggleAlchemyLabModal = function () {
+const modal = document.getElementById("ro-alchemylab-modal");
+if (!modal) return;
+if (modal.style.display === "none") {
+renderAlchemyLabModal();
+modal.style.display = "block";
+} else {
+modal.style.display = "none";
+}
+};
+window._craftAlchemyRecipe = function (rIdx, times) {
+const rec = ALCHEMY_RECIPES[rIdx];
+if (!rec || typeof state === "undefined") return;
+const brewer = getAlchemyBrewer(rec.reqSk);
+if (!brewer) {
+alert("隊伍中尚無習得對應技能的鍊金師！請先讓鍊金／創造者／基因／生物學家點出該技能。");
+return;
+}
+const hasSyn = state.chars.some(function (c) { return c && c.skills && (c.skills.potion_synthesis || 0) > 0; });
+const unitCost = Math.floor(rec.baseCost * (hasSyn ? 0.5 : 1.0));
+const totalCost = unitCost * times;
+if ((state.zeny || 0) < totalCost) {
+alert("Zeny 不足！需要 " + totalCost.toLocaleString() + " Zeny。");
+return;
+}
+state.zeny -= totalCost;
+state[rec.outKey] = (state[rec.outKey] || 0) + rec.outQty * times;
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🧪 【" + brewer.name + "】調配了 " + rec.name + " ×" + times + " 次（-" + totalCost.toLocaleString() + "z）！", "log-sys");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+renderAlchemyLabModal();
+};
+window._drinkHomunElixirNow = function () {
+if (typeof state === "undefined" || (state.homunElixir || 0) <= 0) return;
+state.homunElixir -= 1;
+state.homunElixirUntil = Date.now() + 600000;
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🧪 全隊立即飲用【生命體奧義覺醒藥劑】！10分鐘內全小隊 ATK/MATK +45、MaxHP +1,800、掉礦/掉卡率 +3%！", "log-heal");
+}
+if (typeof saveAll === "function") saveAll();
+renderAlchemyLabModal();
+};
+function renderAlchemyLabModal() {
+const modal = document.getElementById("ro-alchemylab-modal");
+if (!modal || typeof state === "undefined") return;
+modal.innerHTML = "";
+const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #4c1d95;padding-bottom:8px;margin-bottom:10px;");
+head.appendChild(mk("h3", "margin:0;color:#d8b4fe;", "🧪 鍊金實驗室（全隊自用特調消耗品）"));
+const closeBtn = mk("button", "background:#c0392b;", "✖ 關閉");
+closeBtn.onclick = window.toggleAlchemyLabModal;
+head.appendChild(closeBtn);
+modal.appendChild(head);
+const hasSyn = Array.isArray(state.chars) && state.chars.some(function (c) { return c && c.skills && (c.skills.potion_synthesis || 0) > 0; });
+const subBar = mk("div", "font-size:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;background:#1e1b4b;padding:6px 8px;border-radius:5px;");
+subBar.appendChild(mk("span", "color:#facc15;font-weight:bold;", "持有 Zeny: " + (state.zeny || 0).toLocaleString() + " z"));
+subBar.appendChild(mk("span", hasSyn ? "color:#4ade80;font-weight:bold;" : "color:#94a3b8;", hasSyn ? "★《藥水合成》材料費半價 -50% 生效中" : "創造者習得《藥水合成》可享材料費半價"));
+modal.appendChild(subBar);
+const invBar = mk("div", "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;background:#0f172a;padding:8px;border-radius:5px;border:1px solid #334155;font-size:12px;");
+invBar.appendChild(mk("div", "color:#f8fafc;", "🤍 白色纖細藥水：" + (state.slimWhitePot || 0) + " 瓶"));
+invBar.appendChild(mk("div", "color:#38bdf8;", "💙 藍色魔力藥水：" + (state.bluePot || 0) + " 瓶"));
+invBar.appendChild(mk("div", "color:#fb923c;", "💣 濃縮火煙強酸瓶組：" + (state.acidBombSet || 0) + " 組"));
+invBar.appendChild(mk("div", "color:#c084fc;", "🧬 生命體奧義覺醒藥劑：" + (state.homunElixir || 0) + " 瓶"));
+modal.appendChild(invBar);
+const buffActive = (state.homunElixirUntil || 0) > Date.now();
+const remSec = buffActive ? Math.ceil((state.homunElixirUntil - Date.now()) / 1000) : 0;
+const elxRow = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;padding:6px 8px;background:#2e1065;border:1px solid #7e22ce;border-radius:5px;font-size:12px;");
+elxRow.appendChild(mk("span", buffActive ? "color:#4ade80;font-weight:bold;" : "color:#cbd5e1;", buffActive ? ("✨ 覺醒藥劑生效中（剩 " + remSec + " 秒）") : "💤 覺醒藥劑未啟動"));
+const rightElx = mk("div", "display:flex;align-items:center;gap:6px;");
+const autoLbl = mk("label", "display:flex;align-items:center;gap:3px;cursor:pointer;font-size:11px;color:#fde047;");
+const autoChk = document.createElement("input");
+autoChk.type = "checkbox";
+autoChk.checked = !!state.autoUseHomunElixir;
+autoChk.onchange = function () { state.autoUseHomunElixir = autoChk.checked; if (typeof saveAll === "function") saveAll(); };
+autoLbl.append(autoChk, mk("span", "", "自動續飲"));
+const drinkBtn = mk("button", "background:#7c3aed;border-color:#c084fc;font-size:11px;padding:3px 7px;", "立即飲用1瓶");
+drinkBtn.disabled = (state.homunElixir || 0) <= 0;
+drinkBtn.onclick = window._drinkHomunElixirNow;
+rightElx.append(autoLbl, drinkBtn);
+elxRow.appendChild(rightElx);
+modal.appendChild(elxRow);
+ALCHEMY_RECIPES.forEach(function (rec, idx) {
+const brewer = getAlchemyBrewer(rec.reqSk);
+const unitCost = Math.floor(rec.baseCost * (hasSyn ? 0.5 : 1.0));
+const card = mk("div", "background:#1e1b2e;border:1px solid #3b3355;border-radius:5px;padding:8px;margin-bottom:7px;");
+const top = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;");
+top.appendChild(mk("b", "color:#f3e8ff;font-size:13px;", rec.name));
+top.appendChild(mk("span", brewer ? "color:#4ade80;font-size:11px;" : "color:#f87171;font-size:11px;", brewer ? ("✔ 調配師：" + brewer.name) : "🔒 需隊友習得技能"));
+card.appendChild(top);
+card.appendChild(mk("div", "font-size:11px;color:#cbd5e1;margin-bottom:6px;line-height:1.4;", rec.desc));
+const btnBar = mk("div", "display:flex;gap:6px;justify-content:flex-end;");
+const b1 = mk("button", "background:#2563eb;border-color:#60a5fa;font-size:11px;", "調配 1 次 (" + unitCost.toLocaleString() + "z)");
+b1.disabled = !brewer || (state.zeny || 0) < unitCost;
+b1.onclick = function () { window._craftAlchemyRecipe(idx, 1); };
+const b10 = mk("button", "background:#059669;border-color:#34d399;font-size:11px;", "批量 10 次 (" + (unitCost * 10).toLocaleString() + "z)");
+b10.disabled = !brewer || (state.zeny || 0) < unitCost * 10;
+b10.onclick = function () { window._craftAlchemyRecipe(idx, 10); };
+btnBar.append(b1, b10);
+card.appendChild(btnBar);
+modal.appendChild(card);
+});
+}
+
+let curBankCat = "all";
+const BANK_CATS = [
+  { key: "all", label: "全部" },
+  { key: "consume", label: "消耗(藥水、箭)" },
+  { key: "material", label: "材料(礦石與合成原料)" },
+  { key: "weapon", label: "武器" },
+  { key: "shield", label: "盾牌" },
+  { key: "head", label: "頭飾" },
+  { key: "armor", label: "鎧甲" },
+  { key: "garment", label: "披肩" },
+  { key: "shoes", label: "鞋" },
+  { key: "acc", label: "飾品" },
+  { key: "card", label: "卡片" },
+  { key: "other", label: "其他(賣NPC雜物)" }
+];
+function matchBankEqCategory(db, cat) {
+  if (!db) return false;
+  const s = db.slot || "";
+  if (cat === "weapon") return s === "weapon";
+  if (cat === "shield") return s === "shield";
+  if (cat === "head") return s === "head_top" || s === "head_mid" || s === "head_low";
+  if (cat === "armor") return s === "armor";
+  if (cat === "garment") return s === "garment";
+  if (cat === "shoes") return s === "shoes";
+  if (cat === "acc") return s === "acc";
+  return false;
+}
+window.renderBankWith12Cats = function () {
+  const invBox = document.getElementById("inv-list");
+  if (!invBox || typeof state === "undefined") return;
+  const oldTabRow = document.getElementById("itab-eq") ? document.getElementById("itab-eq").parentElement : null;
+  if (oldTabRow) oldTabRow.style.display = "none";
+  let catBar = document.getElementById("ro-bank-12cat-bar");
+  if (!catBar && invBox.parentElement) {
+    catBar = mk("div", "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;padding:6px;background:#0f172a;border:1px solid #334155;border-radius:5px;");
+    catBar.id = "ro-bank-12cat-bar";
+    invBox.parentElement.insertBefore(catBar, invBox);
+  }
+  if (catBar) {
+    catBar.innerHTML = "";
+    BANK_CATS.forEach(function (cObj) {
+      const active = curBankCat === cObj.key;
+      const b = mk("button", "padding:3px 7px;font-size:11px;border-radius:4px;font-weight:bold;background:" + (active ? "#2563eb" : "#1e293b") + ";border:1px solid " + (active ? "#60a5fa" : "#475569") + ";color:" + (active ? "#fff" : "#cbd5e1") + ";", cObj.label);
+      b.onclick = function () {
+        curBankCat = cObj.key;
+        window.renderBankWith12Cats();
+      };
+      catBar.appendChild(b);
+    });
+  }
+  invBox.innerHTML = "";
+  let renderedCnt = 0;
+  if (curBankCat === "all" || curBankCat === "consume") {
+    const consList = [
+      { name: "紅色/一般回復藥水", qty: state.potions || 0, desc: "掛機預設補血與回魔藥水" },
+      { name: "🤍 白色纖細藥水", qty: state.slimWhitePot || 0, desc: "鍊金特調｜掛機 HP 不足優先自動飲用（恢復 25% MaxHP + 350 HP）" },
+      { name: "💙 藍色魔力藥水", qty: state.bluePot || 0, desc: "鍊金特調｜掛機 SP 不足優先自動飲用（恢復 35% MaxSP + 120 SP）" },
+      { name: "🧬 生命體奧義覺醒藥劑", qty: state.homunElixir || 0, desc: "仿生配藥｜全隊 10 分鐘 ATK/MATK+45、MaxHP+1,800、掉礦/掉卡+3%" }
+    ];
+    consList.forEach(function (ci) {
+      if (ci.qty <= 0 && curBankCat === "all") return;
+      renderedCnt++;
+      const row = mk("div", "inv-item");
+      const top = mk("div", "row");
+      top.append(mk("b", "color:#4ade80;", ci.name + " × " + ci.qty + " 瓶"), mk("span", "font-size:11px;color:#94a3b8;", "[消耗品]"));
+      row.append(top, mk("div", "font-size:11px;color:#aaa;", ci.desc));
+      invBox.appendChild(row);
+    });
+  }
+  if (curBankCat === "all" || curBankCat === "material") {
+    const matList = [
+      { name: "💎 神之金屬", qty: state.ori || 0, desc: "武器精煉基礎礦石 / 提純 1 階濃縮神金原料" },
+      { name: "🔷 鋁", qty: state.elu || 0, desc: "防具精煉基礎礦石 / 提純 1 階濃縮鋁原料" },
+      { name: "💣 濃縮火煙強酸瓶組", qty: state.acidBombSet || 0, desc: "鍊金投擲技能優先消耗免扣 Zeny 且威力 +20%" },
+      { name: "1階 濃縮神之金屬", qty: state.concOri1 || 0, desc: "武器精煉成功率 +10%" },
+      { name: "1階 濃縮鋁", qty: state.concElu1 || 0, desc: "防具精煉成功率 +10%" },
+      { name: "2階 濃縮強神之金屬", qty: state.concOri2 || 0, desc: "武器精煉成功率 +20%" },
+      { name: "2階 濃縮強鋁", qty: state.concElu2 || 0, desc: "防具精煉成功率 +20%" },
+      { name: "3階 濃縮神之金屬", qty: state.concOri3 || 0, desc: "武器精煉成功率 +30%（失敗武器永不碎裂）" },
+      { name: "3階 濃縮鋁", qty: state.concElu3 || 0, desc: "防具精煉成功率 +30%（失敗防具永不碎裂）" },
+      { name: "4階 濃縮神之金屬", qty: state.concOri4 || 0, desc: "武器精煉成功率 +40%（失敗武器永不碎裂）" },
+      { name: "4階 濃縮鋁", qty: state.concElu4 || 0, desc: "防具精煉成功率 +40%（失敗防具永不碎裂）" },
+      { name: "5階 濃縮神之金屬", qty: state.concOri5 || 0, desc: "武器精煉成功率 +50%（失敗武器永不碎裂）" },
+      { name: "5階 濃縮鋁", qty: state.concElu5 || 0, desc: "防具精煉成功率 +50%（失敗防具永不碎裂）" }
+    ];
+    matList.forEach(function (mi) {
+      if (mi.qty <= 0 && curBankCat === "all") return;
+      renderedCnt++;
+      const row = mk("div", "inv-item");
+      const top = mk("div", "row");
+      top.append(mk("b", "color:#38bdf8;", mi.name + " × " + mi.qty), mk("span", "font-size:11px;color:#94a3b8;", "[材料/礦石]"));
+      row.append(top, mk("div", "font-size:11px;color:#aaa;", mi.desc));
+      invBox.appendChild(row);
+    });
+  }
+  const eqCats = ["all", "weapon", "shield", "head", "armor", "garment", "shoes", "acc"];
+  if (eqCats.includes(curBankCat) && Array.isArray(state.invEq)) {
+    cleanInvalidInvEq();
+    state.invEq.forEach(function (item) {
+      if (!item || !item.dbId) return;
+      const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
+      if (!db || !db.name) return;
+      if (curBankCat !== "all" && !matchBankEqCategory(db, curBankCat)) return;
+      renderedCnt++;
+      const cNames = (item.cards || []).map(function (cid) {
+        const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
+        return cd ? cd.name : cid;
+      }).join(",");
+      const row = mk("div", "inv-item", "");
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
+      const leftInfo = mk("div", "min-width:0;flex:1;");
+      leftInfo.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "+" + (item.refine || 0) + " " + db.name));
+      leftInfo.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", "ATK:" + (db.atk || 0) + " MATK:" + (db.matk || 0) + " DEF:" + (db.def || 0) + (cNames ? " | 插卡:" + cNames : "")));
+      const btns = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
+      const bEq = mk("button", "white-space:nowrap;", "裝備");
+      bEq.onclick = function () { if (typeof equipItem === "function") equipItem(item.uid); };
+      const bRef = mk("button", "white-space:nowrap;", "精煉");
+      bRef.setAttribute("onclick", "refineEq(" + item.uid + ")");
+      btns.append(bEq, bRef);
+      row.append(leftInfo, btns);
+      invBox.appendChild(row);
+    });
+  }
+
+  if ((curBankCat === "all" || curBankCat === "card") && Array.isArray(state.invCards)) {
+    state.invCards.forEach(function (cid, idx) {
+      const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : { name: cid, desc: "卡片" };
+      renderedCnt++;
+      const row = mk("div", "", "");
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
+      const left = mk("div", "min-width:0;flex:1;");
+      left.appendChild(mk("b", "color:#facc15;font-size:12px;", cd ? cd.name : cid));
+      left.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", (cd && cd.desc) || "卡片"));
+      const bSock = mk("button", "white-space:nowrap;flex-shrink:0;", "鑲嵌");
+      bSock.onclick = function () { if (typeof socketCard === "function") socketCard(idx); };
+      row.append(left, bSock);
+      invBox.appendChild(row);
+    });
+  }
+
+  if (curBankCat === "other") {
+    renderedCnt++;
+    const infoCard = mk("div", "inv-item");
+    infoCard.appendChild(mk("b", "color:#facc15;", "📦 戰利品雜物與未強化白裝（NPC 變現專區）"));
+    infoCard.appendChild(mk("div", "font-size:11px;color:#cbd5e1;margin:5px 0;", "一般怪物雜物（傑勒比結晶、三葉幸運草、蝙蝠牙等）打怪拾取時已自動折算為 Zeny 入帳；若倉庫中有打怪掉落的未強化白裝，可直接點擊下方按鈕一鍵賣給 NPC 道具商人換取 Zeny！"));
+    const sellBtn = mk("button", "width:100%;background:#2980b9;border-color:#3498db;padding:6px;font-weight:bold;", "💰 一鍵將倉庫未強化白裝賣給 NPC 換取 Zeny");
+    sellBtn.onclick = window._sellJunkItems;
+    infoCard.appendChild(sellBtn);
+    invBox.appendChild(infoCard);
+  }
+  if (renderedCnt === 0) {
+    invBox.appendChild(mk("div", "color:#666;padding:12px;text-align:center;", "此分類目前沒有道具"));
+  }
+  injectSingleSellButtons();
+};
+if (typeof renderUI === "function" && !renderUI._bank12Wrapped) {
+  const origRenderBank12 = renderUI;
+  renderUI = function () {
+    const res = origRenderBank12.apply(this, arguments);
+    if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
+    return res;
+  };
+  renderUI._bank12Wrapped = true;
+}
+
+function runAutoSellJunkTick() {
+
+
+try {
+if (typeof state === "undefined" || !state.autoSellJunk || !Array.isArray(state.invEq)) return;
+if (state.invEq.length <= 15) return;
+let soldCount = 0;
+let totalGain = 0;
+for (let i = state.invEq.length - 1; i >= 0; i--) {
+if (state.invEq.length <= 10) break;
+const it = state.invEq[i];
+if ((it.refine || 0) === 0 && (!it.cards || it.cards.length === 0) && !String(it.dbId || "").startsWith("ex_")) {
+totalGain += calcEquipSellPrice(it);
+state.invEq.splice(i, 1);
+soldCount++;
+}
+}
+if (soldCount > 0) {
+state.zeny = (state.zeny || 0) + totalGain;
+if (typeof addLog === "function") {
+addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🤖 自動清包賣出 " + soldCount + " 件多餘白裝，獲得 +" + totalGain + " Zeny！", "log-sys");
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+}
+} catch (e) {}
+}
+let isUpdatingDOM = false;
+function attachNoFlickerObserver() {
+if (window._wpnObserverAttached || !document.body) return;
+const obs = new MutationObserver(function () {
+if (isUpdatingDOM) return;
+isUpdatingDOM = true;
+try {
+injectSingleSellButtons();
+injectShopAndAutoSellUI();
+} finally {
+isUpdatingDOM = false;
+}
+});
+obs.observe(document.body, { childList: true, subtree: true });
+window._wpnObserverAttached = true;
+}
+(function installModalEscAndSticky() {
+  const MODAL_IDS = [
+    "ro-refine-modal",
+    "ro-orecraft-modal",
+    "ro-alchemylab-modal",
+    "ro-vauction-modal",
+    "ro-merchant-modal",
+    "ro-wiki-modal",
+    "ro-dropguide-modal"
+  ];
+  const st = document.createElement("style");
+  st.textContent = MODAL_IDS.map(function (id) {
+    return "#" + id + " > div:first-child { position: sticky !important; top: -15px !important; z-index: 20 !important; background: inherit !important; padding-top: 10px !important; margin-top: -10px !important; }";
+  }).join("\n");
+  document.head.appendChild(st);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" || e.keyCode === 27) {
+      for (let i = 0; i < MODAL_IDS.length; i++) {
+        const m = document.getElementById(MODAL_IDS[i]);
+        if (m && m.style.display !== "none") {
+          m.style.display = "none";
+          e.preventDefault();
+          break;
+        }
+      }
+    }
+  });
+
+  document.addEventListener("mousedown", function (e) {
+    if (e.target && e.target.closest && e.target.closest("button, input, select, label")) return;
+    for (let i = 0; i < MODAL_IDS.length; i++) {
+      const m = document.getElementById(MODAL_IDS[i]);
+      if (m && m.style.display !== "none" && !m.contains(e.target)) {
+        m.style.display = "none";
+        break;
+      }
+    }
+  });
+})();
+
+setTimeout(function () {
+cleanInvalidInvEq();
+attachNoFlickerObserver();
+injectSingleSellButtons();
+injectShopAndAutoSellUI();
+renderPartyBar();
+if (typeof renderUI === "function") renderUI();
+setInterval(runAutoSellJunkTick, 3000);
+}, 400);
+
+})();
+// === 真實當前地圖 5 種生態魔物離線結算系統 ===
+(function () {
+  var lastActiveTs = Date.now();
+  var offlineSettled = false;
+
+  function settleRealOfflineProgress(offlineSec) {
+    if (typeof state === "undefined" || !state || !Array.isArray(state.chars)) return;
+    if (offlineSec < 15) return;
+    var cappedSec = Math.min(offlineSec, 28800); // 最高補算 8 小時
+
+    state.chars.forEach(function (c, idx) {
+      if (!c) return;
+      var mapData = (typeof MAPS !== "undefined" && MAPS[c.map]) ? MAPS[c.map] : (typeof MAPS !== "undefined" ? MAPS["prt_fild08"] : null);
+      if (!mapData || !Array.isArray(mapData.mobs) || mapData.mobs.length === 0) return;
+
+      var mobs = mapData.mobs;
+      var st = (typeof getStats === "function") ? getStats(c) : { atk: 30, matk: 30, aspd: "1.0" };
+      var power = Math.max(st.atk || 10, st.matk || 10);
+      var avgHp = 0;
+      mobs.forEach(function (mb) { avgHp += (mb.hp || 50); });
+      avgHp = Math.max(30, avgHp / mobs.length);
+
+      var secPerKill = Math.max(2.5, Math.min(7.5, (avgHp / Math.max(20, power)) * 1.5));
+      var kills = Math.max(1, Math.floor(cappedSec / secPerKill));
+
+      var killCounts = new Array(mobs.length).fill(0);
+      var sumBase = 0;
+      var sumJob = 0;
+      var sumZeny = 0;
+      var lootNames = [];
+
+      for (var k = 0; k < kills; k++) {
+        var mIdx = k % mobs.length;
+        var mb = mobs[mIdx];
+        killCounts[mIdx]++;
+        sumBase += (mb.exp || 15);
+        sumJob += (mb.jexp || 10);
+        sumZeny += (mb.zeny || 10);
+
+        if (mb.eq && Math.random() < 0.04 && Array.isArray(state.invEq)) {
+          state.invEq.push({ uid: Date.now() + Math.random(), dbId: mb.eq, refine: 0, cards: [] });
+          var eqObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === mb.eq; }) : null;
+          if (eqObj && lootNames.indexOf(eqObj.name) === -1) lootNames.push(eqObj.name);
+        }
+        if (mb.card && Math.random() < 0.015 && Array.isArray(state.invCards)) {
+          state.invCards.push(mb.card);
+          var cdObj = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === mb.card; }) : null;
+          if (cdObj && lootNames.indexOf(cdObj.name) === -1) lootNames.push(cdObj.name);
+        }
+      }
+
+      if (typeof giveExp === "function") {
+        giveExp(idx, sumBase, sumJob);
+      }
+      state.zeny = (state.zeny || 0) + sumZeny;
+
+      var detailParts = [];
+      for (var j = 0; j < mobs.length; j++) {
+        if (killCounts[j] > 0) detailParts.push(mobs[j].name + "×" + killCounts[j]);
+      }
+      var lootStr = lootNames.length > 0 ? ("，掉落戰利品：【" + lootNames.slice(0, 3).join("、") + "】") : "";
+      var logMsg = "★ 離線 " + cappedSec + " 秒（" + mapData.name + "），補算擊殺 " + kills + " 隻（" + detailParts.join("、") + "），Base+" + sumBase.toLocaleString() + "、Job+" + sumJob.toLocaleString() + "、Zeny+" + sumZeny.toLocaleString() + lootStr + "！";
+      if (typeof addLog === "function") {
+        addLog(idx, logMsg, "log-sys");
+      }
+    });
+
+    if (typeof saveAll === "function") saveAll();
+    if (typeof renderUI === "function") renderUI();
+  }
+
+  // 頁面重新開啟時結算（等 3_world_db.js 與 1_core_ui.js 初始化完成）
+  setTimeout(function () {
+    if (!offlineSettled && typeof state !== "undefined" && state && state.lastSave) {
+      var offSec = Math.floor((Date.now() - state.lastSave) / 1000);
+      if (offSec > 15) {
+        offlineSettled = true;
+        settleRealOfflineProgress(offSec);
+      }
+    }
+  }, 500);
+
+  // 瀏覽器切換分頁休眠回來時也自動補算
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      lastActiveTs = Date.now();
+    } else {
+      var hiddenSec = Math.floor((Date.now() - lastActiveTs) / 1000);
+      if (hiddenSec > 20) {
+        settleRealOfflineProgress(hiddenSec);
+      }
+      lastActiveTs = Date.now();
+    }
+  });
+})();
+// ==================== 流氓「抄襲」與魅影「繁殖」三記憶槽選擇器 UI ====================
+function renderPlagiarismSelector() {
+  if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+  const c = state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0];
+  if (!c) return;
+  const pLv = (c.skills && c.skills.plagiarism) || 0;
+  const repLv = (c.skills && c.skills.reproduce) || 0;
+  const hasPreserve = (c.skills && c.skills.preserve) > 0;
+  const oldBox = document.getElementById("ro-plagiarism-box");
+
+  // 隱藏技能樹列表中虛擬的 plagiarized_cast、plagiarized_cast2 與 reproduced_cast 條目
+  const skBox = document.getElementById("skills-box");
+  if (skBox) {
+    Array.from(skBox.querySelectorAll("button[onclick*='plagiarized_cast'], button[onclick*='reproduced_cast']")).forEach(function (btn) {
+      const row = btn.closest(".row");
+      if (row) row.style.display = "none";
+    });
+  }
+
+  if (pLv <= 0 && repLv <= 0) {
+    if (oldBox) oldBox.remove();
+    return;
+  }
+
+  const scrollBody = document.getElementById("ro-sk-scroll-body") || skBox;
+  if (!scrollBody || !scrollBody.parentElement) return;
+
+  let box = oldBox;
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "ro-plagiarism-box";
+    box.style.cssText = "margin:0 0 8px 0;padding:8px 10px;background:linear-gradient(90deg,#1e1b4b,#312e81);border:1px solid #818cf8;border-radius:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;";
+    scrollBody.parentElement.insertBefore(box, scrollBody);
+  }
+
+  const curPick1 = c.plagiarizedSkill || "";
+  const curPick2 = c.plagiarizedSkill2 || "";
+  const curRep = c.reproducedSkill || "";
+  const stateSig = curPick1 + "|" + curPick2 + "|" + curRep + "|" + pLv + "|" + repLv + "|" + (hasPreserve ? 1 : 0) + "|" + activeIdx;
+  if (box.dataset.sig === stateSig) return;
+  box.dataset.sig = stateSig;
+  box.innerHTML = "";
+
+  const title = document.createElement("div");
+  title.style.cssText = "font-size:12px;font-weight:bold;color:#e0e7ff;";
+  title.textContent = repLv > 0
+    ? ("📋 抄襲(上限Lv." + pLv + ") & 繁殖三轉技(上限Lv." + repLv + ")：")
+    : (hasPreserve ? ("📋 抄襲記憶技 [雙重抄襲已解鎖] (上限 Lv." + pLv + ")：") : ("📋 流氓抄襲記憶技 (上限 Lv." + pLv + ")："));
+  box.appendChild(title);
+
+   const selWrap = document.createElement("div");
+  selWrap.style.cssText = "display:flex;flex-wrap:nowrap;gap:6px;align-items:center;width:100%;";
+  const pool = window.PLAGIARISM_POOL || {};
+
+  function buildSlotSelect(slotNum, curVal, otherVal) {
+    const sel = document.createElement("select");
+    sel.style.cssText = "flex:1;min-width:0;background:#0f172a;color:" + (slotNum === 1 ? "#facc15" : "#4ade80") + ";border:1px solid " + (slotNum === 1 ? "#6366f1" : "#22c55e") + ";border-radius:4px;padding:4px 6px;font-size:11px;font-weight:bold;cursor:pointer;text-overflow:ellipsis;";
+    Object.keys(pool).forEach(function (k) {
+      const opt = document.createElement("option");
+      opt.value = k;
+      const typeTxt = pool[k].type === "magic" ? "魔法" : (pool[k].type === "passive" ? "普攻被動" : (pool[k].type === "heal" ? "治癒" : "物理"));
+      const prefix = slotNum === 1 ? "[抄襲] " : "[雙抄] ";
+      const cleanName = (pool[k].name || "").replace(/^抄襲：/, "");
+      const isDup = k && otherVal && k === otherVal;
+      opt.textContent = k ? (prefix + cleanName + " (Lv." + pLv + " / " + typeTxt + ")" + (isDup ? " [已記憶]" : "")) : (prefix + cleanName);
+      if (k === curVal) opt.selected = true;
+      if (isDup && k !== curVal) opt.disabled = true;
+      sel.appendChild(opt);
+    });
+    sel.onchange = function () {
+      if (slotNum === 1) c.plagiarizedSkill = sel.value;
+      else c.plagiarizedSkill2 = sel.value;
+      if (typeof syncPlagiarismSkillMeta === "function") syncPlagiarismSkillMeta(c);
+      if (typeof saveAll === "function") saveAll();
+      if (typeof addLog === "function" && sel.value && pool[sel.value]) {
+        const tag = slotNum === 1 ? "【抄襲】" : "【雙抄】";
+        addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "📋 成功記憶了" + tag + "【" + pool[sel.value].name.replace(/^抄襲：/, "") + " Lv." + pLv + "】！", "log-sys");
+      }
+      box.dataset.sig = "";
+      renderPlagiarismSelector();
+    };
+    return sel;
+  }
+
+  if (pLv > 0) {
+    selWrap.appendChild(buildSlotSelect(1, curPick1, curPick2));
+    if (hasPreserve) {
+      selWrap.appendChild(buildSlotSelect(2, curPick2, curPick1));
+    }
+  }
+
+  if (repLv > 0) {
+    const repPool = window.REPRODUCE_POOL || {};
+    const repSel = document.createElement("select");
+    repSel.style.cssText = "flex:1;min-width:0;background:#0f172a;color:#f472b6;border:1px solid #ec4899;border-radius:4px;padding:4px 6px;font-size:11px;font-weight:bold;cursor:pointer;text-overflow:ellipsis;";
+    Object.keys(repPool).forEach(function (k) {
+      const opt = document.createElement("option");
+      opt.value = k;
+      const typeTxt = repPool[k].type === "magic" ? "魔法" : (repPool[k].type === "heal" ? "治癒" : "物理");
+      const cleanRepName = (repPool[k].name || "").replace(/^繁殖：/, "");
+      opt.textContent = k ? ("[繁殖] " + cleanRepName + " (Lv." + repLv + " / " + typeTxt + ")") : ("[繁殖] " + cleanRepName);
+      if (k === curRep) opt.selected = true;
+      repSel.appendChild(opt);
+    });
+
+    repSel.onchange = function () {
+      c.reproducedSkill = repSel.value;
+      if (typeof syncPlagiarismSkillMeta === "function") syncPlagiarismSkillMeta(c);
+      if (typeof saveAll === "function") saveAll();
+      if (typeof addLog === "function" && repSel.value && repPool[repSel.value]) {
+        addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🧬 成功透過《繁殖》記憶了三轉技能【" + repPool[repSel.value].name + " Lv." + repLv + "】！", "log-sys");
+      }
+      box.dataset.sig = "";
+      renderPlagiarismSelector();
+    };
+    selWrap.appendChild(repSel);
+  }
+
+  box.appendChild(selWrap);
+}
+
+setInterval(renderPlagiarismSelector, 400);

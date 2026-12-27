@@ -1,0 +1,2245 @@
+/**
+ * 3_world_db.js - 全等級地圖庫、神裝/過渡裝/卡片屬性註冊、掉落率判定與掉寶圖鑑彈窗
+ */
+(function () {
+  'use strict';
+
+  // ==================== 一、全等級地圖與魔物庫 ====================
+  
+const fullMaps = {
+   
+      prt_fild08: { name: "普隆德拉南門 (Lv.1~10)", mobs: [
+      { name: "波利", size: "中", hp: 55, atk: 6, exp: 16, jexp: 12, zeny: 15, drop: "傑勒比結晶", card: "波利卡片", eq: ["蘋果頭飾"] },
+      { name: "小波利", size: "小", hp: 40, atk: 4, exp: 12, jexp: 9, zeny: 12, drop: "傑勒比結晶", card: "小波利卡片", eq: [] },
+      { name: "小雞", size: "小", hp: 60, atk: 7, exp: 18, jexp: 14, zeny: 18, drop: "鳥嘴", card: "小雞卡片", eq: [] },
+      { name: "瘋兔", size: "小", hp: 65, atk: 8, exp: 20, jexp: 15, zeny: 20, drop: "三葉幸運草", card: "瘋兔卡片", eq: ["棉襯衫"] },
+      { name: "綠棉蟲", size: "小", hp: 78, atk: 10, exp: 24, jexp: 18, zeny: 22, drop: "綠葉", card: "綠棉蟲卡片", eq: ["短劍", "木盾"] },
+      { name: "蟲蛹", size: "小", hp: 85, atk: 6, exp: 25, jexp: 19, zeny: 24, drop: "蟲蛹殼", card: "蟲蛹卡片", eq: [] },
+      { name: "土波利", size: "中", hp: 95, atk: 11, exp: 31, jexp: 24, zeny: 29, drop: "傑勒比結晶", card: "土波利卡片", eq: ["蘋果頭飾"] },
+      { name: "首領波利", size: "中", hp: 280, atk: 18, exp: 95, jexp: 72, zeny: 85, drop: "蘋果", card: "波利卡片", eq: ["蘋果頭飾"] },
+      { name: "狂暴波利", size: "中", hp: 260, atk: 20, exp: 90, jexp: 68, zeny: 80, drop: "空瓶", card: "波利卡片", eq: ["短劍"] },
+      { name: "幻影波利", size: "中", hp: 250, atk: 17, exp: 88, jexp: 66, zeny: 78, drop: "傑勒比結晶", card: "波利卡片", eq: ["披肩"] },
+      { name: "疾風波利", size: "中", hp: 240, atk: 19, exp: 86, jexp: 64, zeny: 76, drop: "綠葉", card: "波利卡片", eq: ["長靴"] },
+      { name: "堅固瘋兔", size: "小", hp: 320, atk: 22, exp: 115, jexp: 88, zeny: 100, drop: "四葉幸運草", card: "瘋兔卡片", eq: ["棉襯衫", "髮夾"] }
+      ] },
+
+      prt_fild07: { name: "普隆德拉西門 (Lv.5~18)", mobs: [
+      { name: "蝗蟲", size: "中", hp: 135, atk: 15, exp: 42, jexp: 31, zeny: 36, drop: "蝗蟲後腿", card: "蝗蟲卡片", eq: ["短劍"] },
+      { name: "小野豬", size: "小", hp: 120, atk: 14, exp: 38, jexp: 28, zeny: 32, drop: "野豬毛", card: "小野豬卡片", eq: ["棉襯衫"] },
+      { name: "小雞", size: "小", hp: 85, atk: 11, exp: 28, jexp: 21, zeny: 25, drop: "鳥嘴", card: "小雞卡片", eq: [] },
+      { name: "魔菇", size: "小", hp: 115, atk: 13, exp: 36, jexp: 28, zeny: 32, drop: "魔菇芽孢", card: "魔菇卡片", eq: ["無邊帽"] },
+      { name: "大嘴鳥", size: "大", hp: 165, atk: 18, exp: 56, jexp: 42, zeny: 48, drop: "鳥嘴", card: "大嘴鳥卡片", eq: ["長靴"] },
+      { name: "野豬", size: "中", hp: 185, atk: 20, exp: 64, jexp: 48, zeny: 55, drop: "野豬毛", card: "野豬卡片", eq: ["披肩"] },
+      { name: "搖滾蝗蟲", size: "小", hp: 245, atk: 25, exp: 88, jexp: 66, zeny: 75, drop: "蝗蟲後腿", card: "搖滾蝗蟲卡片", eq: ["長柄短劍"] },
+      { name: "幻影蝗蟲", size: "中", hp: 480, atk: 32, exp: 165, jexp: 125, zeny: 140, drop: "蝗蟲後腿", card: "蝗蟲卡片", eq: ["長柄短劍"] },
+      { name: "龐德(聲波)", size: "中", hp: 1650, atk: 68, exp: 620, jexp: 460, zeny: 480, drop: "歌唱之草", card: "蝗蟲卡片", eq: ["魯特琴"] }
+      ] },
+
+      prt_fild06: { name: "普隆德拉東門 (Lv.5~16)", mobs: [
+      { name: "綠棉蟲", size: "小", hp: 85, atk: 10, exp: 26, jexp: 20, zeny: 25, drop: "黏稠液體", card: "綠棉蟲卡片", eq: ["木盾"] },
+      { name: "波利", size: "中", hp: 55, atk: 6, exp: 16, jexp: 12, zeny: 15, drop: "傑勒比結晶", card: "波利卡片", eq: ["蘋果頭飾"] },
+      { name: "瘋兔", size: "小", hp: 65, atk: 8, exp: 20, jexp: 15, zeny: 20, drop: "三葉幸運草", card: "瘋兔卡片", eq: ["棉襯衫"] },
+      { name: "土波利", size: "中", hp: 95, atk: 11, exp: 31, jexp: 24, zeny: 29, drop: "傑勒比結晶", card: "土波利卡片", eq: [] },
+      { name: "蒼蠅", size: "小", hp: 110, atk: 15, exp: 38, jexp: 28, zeny: 35, drop: "蒼蠅翅膀", card: "蒼蠅卡片", eq: [] },
+      { name: "蜂兵", size: "小", hp: 135, atk: 18, exp: 46, jexp: 35, zeny: 42, drop: "蜂蜜", card: "蜂兵卡片", eq: ["髮夾"] },
+      { name: "羅達蛙", size: "中", hp: 145, atk: 16, exp: 50, jexp: 38, zeny: 45, drop: "青蛙蛋", card: "羅達蛙卡片", eq: ["圓盾"] },
+      { name: "克瑞米", size: "小", hp: 165, atk: 19, exp: 58, jexp: 44, zeny: 50, drop: "蝴蝶翅膀", card: "克瑞米卡片", eq: [] },
+      { name: "堅固綠棉蟲", size: "小", hp: 340, atk: 24, exp: 120, jexp: 90, zeny: 105, drop: "三葉幸運草", card: "綠棉蟲卡片", eq: ["長柄短劍", "木盾"] }
+      ] },
+
+      prt_fild01: { name: "普隆德拉北門 (Lv.10~22)", mobs: [
+      { name: "瘋兔", size: "小", hp: 65, atk: 8, exp: 20, jexp: 15, zeny: 20, drop: "三葉幸運草", card: "瘋兔卡片", eq: ["棉襯衫"] },
+      { name: "波利", size: "中", hp: 55, atk: 6, exp: 16, jexp: 12, zeny: 15, drop: "傑勒比結晶", card: "波利卡片", eq: ["蘋果頭飾"] },
+      { name: "綠棉蟲", size: "小", hp: 85, atk: 10, exp: 26, jexp: 20, zeny: 25, drop: "綠葉", card: "綠棉蟲卡片", eq: ["木盾"] },
+      { name: "狼", size: "中", hp: 180, atk: 22, exp: 65, jexp: 48, zeny: 55, drop: "狼皮", card: "狼卡片", eq: ["長靴"] },
+      { name: "克瑞米", size: "小", hp: 195, atk: 21, exp: 70, jexp: 52, zeny: 60, drop: "蝴蝶翅膀", card: "克瑞米卡片", eq: [] },
+      { name: "彩蝶精靈", size: "小", hp: 215, atk: 23, exp: 76, jexp: 58, zeny: 66, drop: "蝴蝶翅膀", card: "彩蝶精靈卡片", eq: ["披肩"] },
+      { name: "波波利", size: "中", hp: 240, atk: 25, exp: 85, jexp: 65, zeny: 75, drop: "綠草", card: "波波利卡片", eq: ["蘋果頭飾"] },
+      { name: "獵蠅", size: "小", hp: 260, atk: 28, exp: 95, jexp: 72, zeny: 80, drop: "鋼鐵", card: "獵蠅卡片", eq: ["長柄短劍"] },
+      { name: "首領瘋兔", size: "小", hp: 310, atk: 22, exp: 112, jexp: 85, zeny: 98, drop: "四葉幸運草", card: "瘋兔卡片", eq: ["棉襯衫", "髮夾"] }
+      ] },
+
+      pay_fild01: { name: "斐揚森林南邊 (Lv.10~25)", mobs: [
+      { name: "波波利", size: "中", hp: 165, atk: 18, exp: 58, jexp: 44, zeny: 50, drop: "綠草", card: "波波利卡片", eq: ["蘋果頭飾"] },
+      { name: "綠棉蟲", size: "小", hp: 145, atk: 16, exp: 50, jexp: 38, zeny: 44, drop: "黏稠液體", card: "綠棉蟲卡片", eq: ["木盾"] },
+      { name: "青蛇", size: "小", hp: 175, atk: 19, exp: 62, jexp: 46, zeny: 52, drop: "蛇鱗", card: "青蛇卡片", eq: ["短劍"] },
+      { name: "樹精", size: "中", hp: 190, atk: 20, exp: 68, jexp: 52, zeny: 58, drop: "木塊", card: "樹精卡片", eq: ["長杖"] },
+      { name: "森靈", size: "中", hp: 205, atk: 21, exp: 72, jexp: 55, zeny: 62, drop: "植物梗", card: "森靈卡片", eq: ["絲質外袍"] },
+      { name: "溜溜猴", size: "中", hp: 220, atk: 23, exp: 78, jexp: 60, zeny: 66, drop: "香蕉", card: "溜溜猴卡片", eq: [] },
+      { name: "毒魔菇", size: "小", hp: 235, atk: 24, exp: 84, jexp: 64, zeny: 72, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: ["防禦戒指"] },
+      { name: "艾吉歐蜈蚣", size: "中", hp: 250, atk: 26, exp: 90, jexp: 68, zeny: 76, drop: "毒牙", card: "艾吉歐蜈蚣卡片", eq: [] },
+      { name: "長老樹精", size: "大", hp: 310, atk: 31, exp: 115, jexp: 88, zeny: 95, drop: "木塊", card: "長老樹精卡片", eq: ["無邊帽"] },
+      { name: "幻影樹精", size: "中", hp: 580, atk: 42, exp: 215, jexp: 162, zeny: 175, drop: "木塊", card: "樹精卡片", eq: ["長杖", "無邊帽"] }
+      ] },
+
+      moc_fild07: { name: "夢羅克沙漠 (Lv.15~32)", mobs: [
+      { name: "小雞", size: "小", hp: 210, atk: 22, exp: 75, jexp: 56, zeny: 64, drop: "鳥嘴", card: "小雞卡片", eq: [] },
+      { name: "土波利", size: "中", hp: 225, atk: 24, exp: 80, jexp: 60, zeny: 68, drop: "傑勒比結晶", card: "土波利卡片", eq: ["蘋果頭飾"] },
+      { name: "沙漠幼狼", size: "小", hp: 240, atk: 25, exp: 86, jexp: 65, zeny: 72, drop: "動物外皮", card: "沙漠幼狼卡片", eq: [] },
+      { name: "禿鷹", size: "中", hp: 340, atk: 33, exp: 120, jexp: 90, zeny: 100, drop: "鳥嘴", card: "禿鷹卡片", eq: ["短弓"] },
+      { name: "摩卡", size: "中", hp: 360, atk: 34, exp: 128, jexp: 96, zeny: 108, drop: "仙人掌刺", card: "摩卡卡片", eq: ["鎖子甲"] },
+      { name: "黑蟻", size: "小", hp: 380, atk: 36, exp: 135, jexp: 102, zeny: 115, drop: "鋁原石", card: "黑蟻卡片", eq: ["髮夾"] },
+      { name: "沙漠之狼", size: "中", hp: 420, atk: 38, exp: 150, jexp: 115, zeny: 125, drop: "狼皮", card: "沙漠之狼卡片", eq: ["短劍", "戰士長靴"] },
+      { name: "兵蟻", size: "小", hp: 440, atk: 40, exp: 158, jexp: 118, zeny: 130, drop: "神之金屬原石", card: "兵蟻卡片", eq: ["彎刀"] },
+      { name: "狂暴摩卡", size: "中", hp: 920, atk: 58, exp: 340, jexp: 255, zeny: 280, drop: "仙人掌刺", card: "摩卡卡片", eq: ["鎖子甲"] },
+      { name: "蟻后(MVP)", size: "大", hp: 3800, atk: 125, exp: 1550, jexp: 1180, zeny: 1300, drop: "神之金屬", card: "蟻后卡片", eq: ["天使羽翼耳飾", "太陽神頭盔"] }
+      ] },
+
+      prt_sewb1: { name: "普隆德拉地下水道 1F (Lv.10~18)", mobs: [
+      { name: "盜蟲卵", size: "小", hp: 110, atk: 8, exp: 38, jexp: 30, zeny: 35, drop: "傑勒比結晶", card: "盜蟲卵卡片", eq: [] },
+      { name: "盜蟲", size: "小", hp: 130, atk: 16, exp: 45, jexp: 35, zeny: 40, drop: "蟲皮", card: "盜蟲卡片", eq: ["長柄短劍"] },
+      { name: "白鼠", size: "小", hp: 150, atk: 19, exp: 52, jexp: 40, zeny: 45, drop: "老鼠尾巴", card: "白鼠卡片", eq: ["披肩"] },
+      { name: "綠蝙蝠", size: "小", hp: 165, atk: 20, exp: 58, jexp: 44, zeny: 50, drop: "蝙蝠牙", card: "綠蝙蝠卡片", eq: [] },
+      { name: "浮勒盜蟲", size: "小", hp: 180, atk: 22, exp: 64, jexp: 48, zeny: 55, drop: "蝦鉗", card: "浮勒盜蟲卡片", eq: ["短弓"] },
+      { name: "毒魔菇", size: "小", hp: 195, atk: 23, exp: 68, jexp: 52, zeny: 58, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: [] },
+      { name: "黑蘑菇", size: "小", hp: 175, atk: 21, exp: 61, jexp: 46, zeny: 52, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
+      { name: "首領白鼠", size: "小", hp: 460, atk: 35, exp: 165, jexp: 124, zeny: 135, drop: "老鼠尾巴", card: "白鼠卡片", eq: ["披肩", "髮夾"] }
+      ] },
+
+       prt_sewb2: { name: "普隆德拉地下水道 2F (Lv.15~25)", mobs: [
+      { name: "盜蟲卵", size: "小", hp: 150, atk: 12, exp: 52, jexp: 40, zeny: 45, drop: "傑勒比結晶", card: "盜蟲卵卡片", eq: [] },
+      { name: "盜蟲", size: "小", hp: 175, atk: 19, exp: 62, jexp: 46, zeny: 52, drop: "蟲皮", card: "盜蟲卡片", eq: ["長柄短劍"] },
+      { name: "白鼠", size: "小", hp: 200, atk: 23, exp: 72, jexp: 54, zeny: 62, drop: "老鼠尾巴", card: "白鼠卡片", eq: ["披肩"] },
+      { name: "紅蝙蝠", size: "小", hp: 210, atk: 24, exp: 75, jexp: 55, zeny: 65, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: ["髮夾"] },
+      { name: "毒魔菇", size: "小", hp: 230, atk: 26, exp: 82, jexp: 60, zeny: 70, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: ["防禦戒指"] },
+      { name: "浮勒盜蟲", size: "小", hp: 245, atk: 27, exp: 88, jexp: 66, zeny: 74, drop: "蝦鉗", card: "浮勒盜蟲卡片", eq: ["短弓"] },
+      { name: "母盜蟲", size: "小", hp: 260, atk: 29, exp: 94, jexp: 70, zeny: 80, drop: "蟲皮", card: "母盜蟲卡片", eq: ["圓盾"] },
+      { name: "吸血蝙蝠", size: "小", hp: 285, atk: 31, exp: 102, jexp: 76, zeny: 88, drop: "蝙蝠牙", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "狂暴母盜蟲", size: "小", hp: 640, atk: 46, exp: 235, jexp: 176, zeny: 185, drop: "蟲皮", card: "母盜蟲卡片", eq: ["圓盾", "髮夾"] }
+      ] },
+
+      prt_sewb3: { name: "普隆德拉地下水道 3F (Lv.22~32)", mobs: [
+      { name: "紅蝙蝠", size: "小", hp: 330, atk: 32, exp: 118, jexp: 88, zeny: 96, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: [] },
+      { name: "黑蘑菇", size: "小", hp: 350, atk: 33, exp: 125, jexp: 94, zeny: 102, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
+      { name: "母盜蟲", size: "小", hp: 365, atk: 35, exp: 130, jexp: 98, zeny: 106, drop: "蟲皮", card: "母盜蟲卡片", eq: ["圓盾"] },
+      { name: "邪骸海盜", size: "中", hp: 380, atk: 36, exp: 135, jexp: 100, zeny: 110, drop: "海盜頭巾", card: "邪骸海盜卡片", eq: ["海盜頭巾", "彎刀"] },
+      { name: "大盜蟲", size: "小", hp: 420, atk: 40, exp: 150, jexp: 115, zeny: 125, drop: "鋁原石", card: "大盜蟲卡片", eq: ["圓盾"] },
+      { name: "邪骸戰士", size: "中", hp: 450, atk: 42, exp: 162, jexp: 122, zeny: 132, drop: "死人遺骨", card: "邪骸戰士卡片", eq: ["彎刀"] },
+      { name: "公盜蟲", size: "小", hp: 480, atk: 44, exp: 172, jexp: 130, zeny: 140, drop: "神之金屬原石", card: "公盜蟲卡片", eq: [] },
+      { name: "首領大盜蟲", size: "小", hp: 1050, atk: 65, exp: 390, jexp: 292, zeny: 305, drop: "鋁原石", card: "大盜蟲卡片", eq: ["圓盾", "彎刀"] }
+      ] },
+
+      prt_sewb4: { name: "普隆德拉地下水道 4F (Lv.30~45)", mobs: [
+      { name: "黑蘑菇", size: "小", hp: 520, atk: 44, exp: 182, jexp: 136, zeny: 148, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
+      { name: "邪骸海盜", size: "中", hp: 580, atk: 48, exp: 200, jexp: 150, zeny: 165, drop: "死人遺骨", card: "邪骸海盜卡片", eq: ["海盜頭巾"] },
+      { name: "公盜蟲", size: "小", hp: 620, atk: 50, exp: 215, jexp: 162, zeny: 175, drop: "鋁原石", card: "公盜蟲卡片", eq: [] },
+      { name: "大盜蟲", size: "小", hp: 650, atk: 52, exp: 228, jexp: 170, zeny: 182, drop: "鋁原石", card: "大盜蟲卡片", eq: ["圓盾"] },
+      { name: "捲甲蟲", size: "小", hp: 680, atk: 55, exp: 240, jexp: 180, zeny: 190, drop: "神之金屬原石", card: "捲甲蟲卡片", eq: ["鎖子甲"] },
+      { name: "首領公盜蟲", size: "小", hp: 1450, atk: 82, exp: 540, jexp: 405, zeny: 410, drop: "神之金屬原石", card: "公盜蟲卡片", eq: ["鎖子甲"] },
+      { name: "幽靈波利", size: "中", hp: 1800, atk: 95, exp: 680, jexp: 510, zeny: 520, drop: "神之金屬", card: "幽靈波利卡片", eq: ["天使羽翼耳飾"] },
+      { name: "黃金蟲(MVP)", size: "大", hp: 4500, atk: 140, exp: 1800, jexp: 1400, zeny: 1500, drop: "神之金屬", card: "黃金蟲卡片", eq: ["薔薇鋼盾", "太陽神頭盔"] }
+      ] },
+
+      iz_dun00: { name: "依斯魯得海底洞穴 1F (Lv.15~25)", mobs: [
+      { name: "浮勒盜蟲", size: "小", hp: 280, atk: 24, exp: 88, jexp: 66, zeny: 75, drop: "蝦鉗", card: "浮勒盜蟲卡片", eq: ["短弓"] },
+      { name: "水母", size: "小", hp: 295, atk: 25, exp: 92, jexp: 69, zeny: 78, drop: "觸角", card: "水母卡片", eq: [] },
+      { name: "庫克雷", size: "小", hp: 310, atk: 26, exp: 96, jexp: 72, zeny: 80, drop: "蝸牛殼", card: "庫克雷卡片", eq: [] },
+      { name: "海星", size: "小", hp: 325, atk: 27, exp: 100, jexp: 75, zeny: 84, drop: "星星的角", card: "海星卡片", eq: [] },
+      { name: "海葵", size: "小", hp: 340, atk: 28, exp: 105, jexp: 78, zeny: 88, drop: "海葵觸手", card: "海葵卡片", eq: [] },
+      { name: "螃蟹", size: "小", hp: 360, atk: 30, exp: 112, jexp: 84, zeny: 94, drop: "螃蟹外殼", card: "螃蟹卡片", eq: ["鐵盾"] },
+      { name: "貝殼魔靈", size: "小", hp: 375, atk: 31, exp: 118, jexp: 88, zeny: 98, drop: "貝殼", card: "貝殼魔靈卡片", eq: ["圓盾"] },
+      { name: "首領海葵", size: "小", hp: 820, atk: 52, exp: 295, jexp: 220, zeny: 235, drop: "海葵觸手", card: "海葵卡片", eq: ["圓盾"] }
+      ] },
+
+      iz_dun01: { name: "依斯魯得海底洞穴 2F (Lv.25~35)", mobs: [
+      { name: "水母", size: "小", hp: 450, atk: 36, exp: 150, jexp: 112, zeny: 122, drop: "觸角", card: "水母卡片", eq: [] },
+      { name: "庫克雷", size: "小", hp: 460, atk: 37, exp: 154, jexp: 115, zeny: 126, drop: "蝸牛殼", card: "庫克雷卡片", eq: [] },
+      { name: "螃蟹", size: "小", hp: 480, atk: 38, exp: 160, jexp: 120, zeny: 130, drop: "螃蟹外殼", card: "螃蟹卡片", eq: ["鐵盾"] },
+      { name: "海星", size: "小", hp: 500, atk: 40, exp: 168, jexp: 125, zeny: 138, drop: "星星的角", card: "海星卡片", eq: [] },
+      { name: "海葵", size: "小", hp: 520, atk: 42, exp: 175, jexp: 130, zeny: 145, drop: "海葵觸手", card: "海葵卡片", eq: [] },
+      { name: "貝殼魔靈", size: "小", hp: 550, atk: 44, exp: 185, jexp: 138, zeny: 152, drop: "貝殼", card: "貝殼魔靈卡片", eq: ["圓盾"] },
+      { name: "烏賊", size: "小", hp: 590, atk: 46, exp: 198, jexp: 148, zeny: 162, drop: "墨汁", card: "烏賊卡片", eq: [] },
+      { name: "狂暴螃蟹", size: "小", hp: 1250, atk: 74, exp: 450, jexp: 338, zeny: 350, drop: "螃蟹外殼", card: "螃蟹卡片", eq: ["鐵盾"] }
+      ] },
+
+      iz_dun02: { name: "依斯魯得海底洞穴 3F (Lv.35~48)", mobs: [
+      { name: "螃蟹", size: "小", hp: 780, atk: 55, exp: 265, jexp: 200, zeny: 210, drop: "螃蟹外殼", card: "螃蟹卡片", eq: ["鐵盾"] },
+      { name: "海葵", size: "小", hp: 800, atk: 56, exp: 272, jexp: 205, zeny: 215, drop: "海葵觸手", card: "海葵卡片", eq: [] },
+      { name: "烏賊", size: "小", hp: 820, atk: 58, exp: 280, jexp: 210, zeny: 220, drop: "墨汁", card: "烏賊卡片", eq: [] },
+      { name: "貝殼魔靈", size: "小", hp: 860, atk: 60, exp: 295, jexp: 222, zeny: 232, drop: "貝殼", card: "貝殼魔靈卡片", eq: ["圓盾"] },
+      { name: "人魚", size: "中", hp: 920, atk: 64, exp: 315, jexp: 240, zeny: 250, drop: "人魚之心", card: "人魚卡片", eq: ["絲質外袍"] },
+      { name: "大嘴烏賊", size: "大", hp: 980, atk: 68, exp: 340, jexp: 255, zeny: 268, drop: "鋁原石", card: "大嘴烏賊卡片", eq: ["三叉戟"] },
+      { name: "劍魚", size: "小", hp: 1050, atk: 72, exp: 365, jexp: 275, zeny: 285, drop: "神之金屬原石", card: "劍魚卡片", eq: [] },
+      { name: "首領人魚", size: "中", hp: 2100, atk: 108, exp: 760, jexp: 570, zeny: 560, drop: "人魚之心", card: "人魚卡片", eq: ["絲質外袍", "三叉戟"] }
+      ] },
+
+      iz_dun03: { name: "依斯魯得海底洞穴 4F (Lv.48~62)", mobs: [
+      { name: "人魚", size: "中", hp: 1380, atk: 84, exp: 480, jexp: 360, zeny: 370, drop: "人魚之心", card: "人魚卡片", eq: ["絲質外袍"] },
+      { name: "大嘴烏賊", size: "大", hp: 1420, atk: 86, exp: 495, jexp: 372, zeny: 380, drop: "鋁原石", card: "大嘴烏賊卡片", eq: ["三叉戟"] },
+      { name: "劍魚", size: "小", hp: 1450, atk: 88, exp: 510, jexp: 380, zeny: 390, drop: "鋁", card: "劍魚卡片", eq: [] },
+      { name: "水靈龜", size: "大", hp: 1540, atk: 91, exp: 535, jexp: 400, zeny: 410, drop: "神之金屬原石", card: "水靈龜卡片", eq: [] },
+      { name: "馬克", size: "中", hp: 1600, atk: 94, exp: 560, jexp: 420, zeny: 430, drop: "鰓", card: "馬克卡片", eq: ["聖職之衣"] },
+      { name: "異變魚", size: "大", hp: 1680, atk: 98, exp: 585, jexp: 440, zeny: 445, drop: "鋁", card: "異變魚卡片", eq: ["三叉戟"] },
+      { name: "人魚士兵", size: "中", hp: 1750, atk: 102, exp: 615, jexp: 460, zeny: 468, drop: "神之金屬", card: "人魚士兵卡片", eq: ["長角之矛"] },
+      { name: "狂暴劍魚", size: "小", hp: 3100, atk: 148, exp: 1120, jexp: 840, zeny: 780, drop: "鋁", card: "劍魚卡片", eq: ["三叉戟"] }
+      ] },
+
+      iz_dun04: { name: "依斯魯得海底洞穴 5F (Lv.62~78)", mobs: [
+      { name: "劍魚", size: "小", hp: 2150, atk: 118, exp: 750, jexp: 565, zeny: 540, drop: "鋁", card: "劍魚卡片", eq: [] },
+      { name: "馬克", size: "中", hp: 2220, atk: 120, exp: 780, jexp: 585, zeny: 560, drop: "鋁", card: "馬克卡片", eq: [] },
+      { name: "異變魚", size: "大", hp: 2300, atk: 125, exp: 810, jexp: 610, zeny: 580, drop: "神之金屬", card: "異變魚卡片", eq: [] },
+      { name: "水靈龜", size: "大", hp: 2380, atk: 128, exp: 835, jexp: 625, zeny: 598, drop: "神之金屬", card: "水靈龜卡片", eq: [] },
+      { name: "人魚士兵", size: "中", hp: 2450, atk: 130, exp: 860, jexp: 645, zeny: 615, drop: "鋁", card: "人魚士兵卡片", eq: ["長角之矛"] },
+      { name: "海神", size: "大", hp: 2600, atk: 135, exp: 920, jexp: 690, zeny: 650, drop: "神之金屬", card: "海神卡片", eq: ["三叉戟", "長角之矛"] },
+      { name: "深海狂暴人魚士兵", size: "中", hp: 4600, atk: 195, exp: 1680, jexp: 1260, zeny: 1120, drop: "神之金屬", card: "人魚士兵卡片", eq: ["長角之矛", "薔薇鋼盾"] },
+      { name: "海盜之王(MVP)", size: "大", hp: 13500, atk: 295, exp: 5400, jexp: 4050, zeny: 3800, drop: "神之金屬", card: "海盜之王卡片", eq: ["薔薇鋼盾", "海盜頭巾", "破甲短錐"] }
+      ] },
+
+      pay_dun00: { name: "斐揚洞穴 1F (Lv.15~28)", mobs: [
+      { name: "綠蝙蝠", size: "小", hp: 310, atk: 24, exp: 88, jexp: 66, zeny: 58, drop: "蝙蝠牙", card: "綠蝙蝠卡片", eq: [] },
+      { name: "波波利", size: "中", hp: 330, atk: 26, exp: 92, jexp: 68, zeny: 64, drop: "綠草", card: "波波利卡片", eq: ["蘋果頭飾"] },
+      { name: "黑蘑菇", size: "小", hp: 320, atk: 25, exp: 90, jexp: 67, zeny: 60, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
+      { name: "殭屍", size: "中", hp: 350, atk: 25, exp: 95, jexp: 70, zeny: 60, drop: "腐爛繃帶", card: "殭屍卡片", eq: ["無邊帽"] },
+      { name: "腐屍", size: "中", hp: 380, atk: 28, exp: 108, jexp: 80, zeny: 72, drop: "腐爛繃帶", card: "腐屍卡片", eq: [] },
+      { name: "吸血蝙蝠", size: "小", hp: 395, atk: 30, exp: 112, jexp: 84, zeny: 76, drop: "蝙蝠牙", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "邪骸戰士", size: "中", hp: 420, atk: 32, exp: 120, jexp: 90, zeny: 85, drop: "死人遺骨", card: "邪骸戰士卡片", eq: ["彎刀"] },
+      { name: "首領殭屍", size: "中", hp: 920, atk: 55, exp: 340, jexp: 255, zeny: 230, drop: "腐爛繃帶", card: "殭屍卡片", eq: ["無邊帽", "彎刀"] }
+      ] },
+
+      pay_dun01: { name: "斐揚洞穴 2F (Lv.28~40)", mobs: [
+      { name: "紅蝙蝠", size: "小", hp: 540, atk: 40, exp: 172, jexp: 130, zeny: 135, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: [] },
+      { name: "毒魔菇", size: "小", hp: 560, atk: 41, exp: 178, jexp: 134, zeny: 140, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: ["防禦戒指"] },
+      { name: "轉轉蛋", size: "小", hp: 580, atk: 42, exp: 185, jexp: 140, zeny: 145, drop: "蛋殼", card: "轉轉蛋卡片", eq: [] },
+      { name: "邪骸士兵", size: "中", hp: 620, atk: 46, exp: 198, jexp: 150, zeny: 152, drop: "死人遺骨", card: "邪骸士兵卡片", eq: ["彎刀"] },
+      { name: "邪骸弓箭手", size: "中", hp: 650, atk: 48, exp: 210, jexp: 160, zeny: 160, drop: "死人遺骨", card: "邪骸弓箭手卡片", eq: ["十字弓"] },
+      { name: "土人", size: "中", hp: 680, atk: 50, exp: 220, jexp: 166, zeny: 168, drop: "鋁原石", card: "土人卡片", eq: [] },
+      { name: "大腳熊", size: "大", hp: 710, atk: 52, exp: 230, jexp: 175, zeny: 175, drop: "熊掌", card: "大腳熊卡片", eq: ["戰士長靴"] },
+      { name: "狂暴邪骸弓箭手", size: "中", hp: 1580, atk: 84, exp: 580, jexp: 435, zeny: 420, drop: "死人遺骨", card: "邪骸弓箭手卡片", eq: ["十字弓", "獵人之弓"] }
+      ] },
+
+      pay_dun02: { name: "斐揚洞穴 3F (Lv.40~52)", mobs: [
+      { name: "邪骸弓箭手", size: "中", hp: 880, atk: 62, exp: 300, jexp: 228, zeny: 235, drop: "死人遺骨", card: "邪骸弓箭手卡片", eq: ["十字弓"] },
+      { name: "鬼火", size: "小", hp: 920, atk: 64, exp: 315, jexp: 240, zeny: 245, drop: "火焰之心", card: "鬼火卡片", eq: [] },
+      { name: "土人", size: "中", hp: 950, atk: 66, exp: 328, jexp: 250, zeny: 252, drop: "鋁", card: "土人卡片", eq: [] },
+      { name: "妖道", size: "中", hp: 980, atk: 68, exp: 340, jexp: 260, zeny: 260, drop: "道符", card: "妖道卡片", eq: ["長杖"] },
+      { name: "木乃伊", size: "中", hp: 1050, atk: 71, exp: 365, jexp: 275, zeny: 280, drop: "腐爛繃帶", card: "木乃伊卡片", eq: ["聖職之衣"] },
+      { name: "殭屍龍", size: "大", hp: 1150, atk: 75, exp: 400, jexp: 300, zeny: 300, drop: "神之金屬", card: "殭屍龍卡片", eq: ["雙手巨劍"] },
+      { name: "狂暴妖道", size: "中", hp: 2300, atk: 115, exp: 840, jexp: 630, zeny: 590, drop: "道符", card: "妖道卡片", eq: ["長杖", "巫杖魂咬"] }
+      ] },
+
+      pay_dun03: { name: "斐揚洞穴 4F (Lv.52~68)", mobs: [
+      { name: "妖道", size: "中", hp: 1480, atk: 88, exp: 515, jexp: 390, zeny: 380, drop: "道符", card: "妖道卡片", eq: [] },
+      { name: "土人", size: "中", hp: 1580, atk: 92, exp: 550, jexp: 415, zeny: 405, drop: "神之金屬原石", card: "土人卡片", eq: [] },
+      { name: "鬼女", size: "中", hp: 1650, atk: 95, exp: 580, jexp: 440, zeny: 420, drop: "長髮", card: "鬼女卡片", eq: ["絲質外袍"] },
+      { name: "黑狐", size: "中", hp: 1720, atk: 98, exp: 600, jexp: 452, zeny: 435, drop: "黑狐尾巴", card: "黑狐卡片", eq: ["變形長靴"] },
+      { name: "畢帝特飛龍", size: "大", hp: 1780, atk: 102, exp: 625, jexp: 470, zeny: 450, drop: "鋁", card: "畢帝特飛龍卡片", eq: ["長角之矛"] },
+      { name: "殭屍龍", size: "大", hp: 1850, atk: 106, exp: 650, jexp: 490, zeny: 465, drop: "神之金屬", card: "殭屍龍卡片", eq: ["紅蓮劍"] },
+      { name: "九尾狐", size: "大", hp: 1900, atk: 110, exp: 680, jexp: 510, zeny: 480, drop: "狐狸尾巴", card: "九尾狐卡片", eq: ["代批之斗篷"] },
+      { name: "狂暴九尾狐", size: "大", hp: 3800, atk: 168, exp: 1420, jexp: 1065, zeny: 950, drop: "狐狸尾巴", card: "九尾狐卡片", eq: ["代批之斗篷", "天使羽翼耳飾"] }
+      ] },
+
+      pay_dun04: { name: "斐揚洞穴 5F (Lv.65~80)", mobs: [
+      { name: "鬼火", size: "小", hp: 2100, atk: 115, exp: 730, jexp: 550, zeny: 530, drop: "火焰之心", card: "鬼火卡片", eq: [] },
+      { name: "鬼女", size: "中", hp: 2250, atk: 122, exp: 785, jexp: 590, zeny: 565, drop: "長髮", card: "鬼女卡片", eq: [] },
+      { name: "九尾狐", size: "大", hp: 2400, atk: 128, exp: 840, jexp: 630, zeny: 600, drop: "狐狸尾巴", card: "九尾狐卡片", eq: ["代批之斗篷"] },
+      { name: "古鐘魔", size: "大", hp: 2800, atk: 145, exp: 980, jexp: 740, zeny: 680, drop: "鋁", card: "古鐘魔卡片", eq: ["賢者日記"] },
+      { name: "虎蜥人", size: "大", hp: 2950, atk: 150, exp: 1040, jexp: 780, zeny: 715, drop: "神之金屬", card: "虎蜥人卡片", eq: ["獵人之弓"] },
+      { name: "小巴風特", size: "大", hp: 3100, atk: 158, exp: 1100, jexp: 825, zeny: 750, drop: "神之金屬", card: "巴風特.Jr卡片", eq: ["血淚拳刃"] },
+      { name: "狂暴鬼女", size: "中", hp: 4800, atk: 205, exp: 1750, jexp: 1310, zeny: 1150, drop: "長髮", card: "鬼女卡片", eq: ["絲質外袍", "元素魔杖"] },
+      { name: "月夜貓(MVP)", size: "大", hp: 12000, atk: 280, exp: 4800, jexp: 3600, zeny: 3500, drop: "神之金屬", card: "月夜貓卡片", eq: ["天使羽翼耳飾", "幸運草咬花", "變形長靴"] }
+      ] },
+
+      gef_fild10: { name: "獸人村落 (Lv.32~48)", mobs: [
+      { name: "獸人嬰兒", size: "小", hp: 650, atk: 46, exp: 220, jexp: 165, zeny: 175, drop: "奶瓶", card: "獸人嬰兒卡片", eq: [] },
+      { name: "獸人戰士", size: "中", hp: 780, atk: 54, exp: 265, jexp: 200, zeny: 210, drop: "獸人戰士之證", card: "獸人戰士卡片", eq: ["雙手斧"] },
+      { name: "獸人女戰士", size: "中", hp: 820, atk: 57, exp: 280, jexp: 212, zeny: 220, drop: "獸人戰士之證", card: "獸人女戰士卡片", eq: ["鎖子甲"] },
+      { name: "獸人弓箭手", size: "中", hp: 920, atk: 63, exp: 315, jexp: 238, zeny: 245, drop: "鋁原石", card: "獸人弓箭手卡片", eq: ["十字弓"] },
+      { name: "獸人戰士長", size: "大", hp: 1250, atk: 80, exp: 435, jexp: 330, zeny: 335, drop: "神之金屬原石", card: "獸人戰士長卡片", eq: ["毀滅之斧"] },
+      { name: "狂暴獸人戰士長", size: "大", hp: 2450, atk: 125, exp: 890, jexp: 668, zeny: 625, drop: "神之金屬原石", card: "獸人戰士長卡片", eq: ["毀滅之斧", "緋紅戰斧"] },
+      { name: "獸人英雄(MVP)", size: "大", hp: 9500, atk: 240, exp: 3800, jexp: 2850, zeny: 2800, drop: "神之金屬", card: "獸人英雄卡片", eq: ["太陽神頭盔", "狂暴颶風斧"] }
+      ] },
+
+      orcsdun01: { name: "獸人地下洞穴 1F (Lv.38~52)", mobs: [
+      { name: "紅蝙蝠", size: "小", hp: 850, atk: 58, exp: 292, jexp: 220, zeny: 228, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: [] },
+      { name: "獸人腐屍", size: "中", hp: 950, atk: 65, exp: 328, jexp: 248, zeny: 255, drop: "腐爛繃帶", card: "獸人腐屍卡片", eq: ["聖職之衣"] },
+      { name: "吸魂怪", size: "小", hp: 1020, atk: 68, exp: 352, jexp: 265, zeny: 272, drop: "鋁原石", card: "吸魂怪卡片", eq: [] },
+      { name: "邪骸獸人", size: "中", hp: 1080, atk: 72, exp: 375, jexp: 282, zeny: 288, drop: "死人遺骨", card: "邪骸獸人卡片", eq: ["彎刀"] },
+      { name: "獸人弓箭手", size: "中", hp: 1150, atk: 76, exp: 400, jexp: 300, zeny: 308, drop: "鋁原石", card: "獸人弓箭手卡片", eq: ["獵人之弓"] },
+      { name: "獸人戰士長", size: "大", hp: 1450, atk: 88, exp: 510, jexp: 385, zeny: 390, drop: "神之金屬", card: "獸人戰士長卡片", eq: ["緋紅戰斧"] },
+      { name: "狂暴獸人腐屍", size: "中", hp: 2200, atk: 114, exp: 810, jexp: 608, zeny: 580, drop: "腐爛繃帶", card: "獸人腐屍卡片", eq: ["聖職之衣", "紅蓮劍"] }
+      ] },
+
+      orcsdun02: { name: "獸人地下洞穴 2F (Lv.48~64)", mobs: [
+      { name: "獸人腐屍", size: "中", hp: 1280, atk: 80, exp: 448, jexp: 338, zeny: 345, drop: "鋁", card: "獸人腐屍卡片", eq: [] },
+      { name: "吸魂怪", size: "小", hp: 1330, atk: 82, exp: 465, jexp: 350, zeny: 358, drop: "鋁", card: "吸魂怪卡片", eq: [] },
+      { name: "邪骸獸人", size: "中", hp: 1380, atk: 85, exp: 485, jexp: 365, zeny: 372, drop: "死人遺骨", card: "邪骸獸人卡片", eq: ["紅蓮劍"] },
+      { name: "獸人弓箭手", size: "中", hp: 1450, atk: 88, exp: 510, jexp: 385, zeny: 390, drop: "鋁", card: "獸人弓箭手卡片", eq: ["獵人之弓"] },
+      { name: "土人", size: "中", hp: 1520, atk: 91, exp: 535, jexp: 402, zeny: 408, drop: "神之金屬原石", card: "土人卡片", eq: [] },
+      { name: "獸人戰士長", size: "大", hp: 1750, atk: 102, exp: 615, jexp: 462, zeny: 468, drop: "神之金屬", card: "獸人戰士長卡片", eq: ["毀滅之斧"] },
+      { name: "狂暴邪骸獸人", size: "中", hp: 3100, atk: 148, exp: 1120, jexp: 840, zeny: 780, drop: "死人遺骨", card: "邪骸獸人卡片", eq: ["紅蓮劍", "紫電雙手劍"] },
+      { name: "獸人酋長(MVP)", size: "大", hp: 12800, atk: 285, exp: 5100, jexp: 3850, zeny: 3600, drop: "神之金屬", card: "獸人酋長卡片", eq: ["巴基力鎧甲", "狂暴颶風斧"] }
+      ] },
+
+      mjo_dun01: { name: "妙勒尼廢棄礦場 1F (Lv.32~45)", mobs: [
+      { name: "紅蝙蝠", size: "小", hp: 610, atk: 45, exp: 205, jexp: 155, zeny: 170, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: [] },
+      { name: "三葉蟲", size: "小", hp: 650, atk: 48, exp: 220, jexp: 165, zeny: 180, drop: "鋁原石", card: "三葉蟲卡片", eq: [] },
+      { name: "黑蟻", size: "小", hp: 670, atk: 49, exp: 230, jexp: 172, zeny: 185, drop: "鋁原石", card: "黑蟻卡片", eq: [] },
+      { name: "魔鍋蛋", size: "小", hp: 690, atk: 50, exp: 238, jexp: 178, zeny: 192, drop: "煤炭", card: "魔鍋蛋卡片", eq: ["大馬士革短劍"] },
+      { name: "馬丁", size: "小", hp: 720, atk: 52, exp: 250, jexp: 190, zeny: 200, drop: "安全帽", card: "馬丁卡片", eq: ["安全帽", "雙手斧"] },
+      { name: "噬人花", size: "中", hp: 760, atk: 55, exp: 265, jexp: 200, zeny: 212, drop: "食人花根", card: "噬人花卡片", eq: ["長杖"] },
+      { name: "首領馬丁", size: "小", hp: 1650, atk: 88, exp: 610, jexp: 458, zeny: 440, drop: "安全帽", card: "馬丁卡片", eq: ["安全帽", "雙手斧"] }
+      ] },
+
+      mjo_dun02: { name: "妙勒尼廢棄礦場 2F (Lv.42~55)", mobs: [
+      { name: "馬丁", size: "小", hp: 980, atk: 66, exp: 340, jexp: 255, zeny: 265, drop: "安全帽", card: "馬丁卡片", eq: ["安全帽"] },
+      { name: "黑蟻", size: "小", hp: 1020, atk: 68, exp: 352, jexp: 265, zeny: 272, drop: "鋁原石", card: "黑蟻卡片", eq: [] },
+      { name: "基爾瑟", size: "小", hp: 1050, atk: 70, exp: 365, jexp: 275, zeny: 280, drop: "神之金屬原石", card: "基爾瑟卡片", eq: ["緋紅戰斧"] },
+      { name: "噬人花", size: "中", hp: 1080, atk: 72, exp: 375, jexp: 282, zeny: 288, drop: "神之金屬原石", card: "噬人花卡片", eq: [] },
+      { name: "兵蟻", size: "小", hp: 1120, atk: 74, exp: 388, jexp: 292, zeny: 295, drop: "鋁原石", card: "兵蟻卡片", eq: ["雙手斧"] },
+      { name: "礦工魔", size: "大", hp: 1180, atk: 76, exp: 410, jexp: 310, zeny: 310, drop: "煤炭", card: "礦工魔卡片", eq: ["戰士長靴"] },
+      { name: "狂暴礦工魔", size: "大", hp: 2550, atk: 128, exp: 920, jexp: 690, zeny: 645, drop: "煤炭", card: "礦工魔卡片", eq: ["戰士長靴", "緋紅戰斧"] }
+      ] },
+
+      mjo_dun03: { name: "妙勒尼廢棄礦場 3F (Lv.50~65)", mobs: [
+      { name: "兵蟻", size: "小", hp: 1320, atk: 80, exp: 460, jexp: 345, zeny: 350, drop: "神之金屬原石", card: "兵蟻卡片", eq: [] },
+      { name: "基爾瑟", size: "小", hp: 1380, atk: 83, exp: 480, jexp: 360, zeny: 370, drop: "鋁", card: "基爾瑟卡片", eq: [] },
+      { name: "礦工魔", size: "大", hp: 1420, atk: 85, exp: 495, jexp: 372, zeny: 380, drop: "煤炭", card: "礦工魔卡片", eq: ["戰士長靴"] },
+      { name: "霧林女妖", size: "中", hp: 1480, atk: 88, exp: 515, jexp: 390, zeny: 395, drop: "神之金屬", card: "霧林女妖卡片", eq: ["元素魔杖"] },
+      { name: "邪骸礦工", size: "中", hp: 1550, atk: 92, exp: 540, jexp: 410, zeny: 410, drop: "神之金屬", card: "邪骸礦工卡片", eq: ["緋紅戰斧", "戰士長靴"] },
+      { name: "邪骸工人", size: "中", hp: 1650, atk: 96, exp: 575, jexp: 432, zeny: 430, drop: "鋁", card: "邪骸礦工卡片", eq: ["毀滅之斧"] },
+      { name: "狂暴邪骸礦工", size: "中", hp: 3400, atk: 155, exp: 1240, jexp: 930, zeny: 850, drop: "神之金屬", card: "邪骸礦工卡片", eq: ["緋紅戰斧", "毀滅之斧"] }
+      ] },
+
+      moc_pryd01: { name: "夢羅克金字塔 1F (Lv.35~48)", mobs: [
+      { name: "白鼠", size: "小", hp: 780, atk: 55, exp: 265, jexp: 200, zeny: 210, drop: "老鼠尾巴", card: "白鼠卡片", eq: [] },
+      { name: "吸血蝙蝠", size: "小", hp: 810, atk: 57, exp: 278, jexp: 208, zeny: 218, drop: "蝙蝠牙", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "黑蛇", size: "小", hp: 850, atk: 60, exp: 295, jexp: 220, zeny: 230, drop: "蛇鱗", card: "黑蛇卡片", eq: ["拳刃"] },
+      { name: "邪骸士兵", size: "中", hp: 910, atk: 63, exp: 312, jexp: 235, zeny: 245, drop: "死人遺骨", card: "邪骸士兵卡片", eq: ["彎刀"] },
+      { name: "木乃伊", size: "中", hp: 960, atk: 66, exp: 330, jexp: 250, zeny: 260, drop: "腐爛繃帶", card: "木乃伊卡片", eq: ["聖職之衣"] },
+      { name: "邪骸弓箭手", size: "中", hp: 980, atk: 68, exp: 340, jexp: 255, zeny: 265, drop: "鋁原石", card: "邪骸弓箭手卡片", eq: ["十字弓"] },
+      { name: "狂暴黑蛇", size: "小", hp: 1950, atk: 102, exp: 710, jexp: 532, zeny: 510, drop: "蛇鱗", card: "黑蛇卡片", eq: ["拳刃", "血淚拳刃"] }
+      ] },
+
+      moc_pryd02: { name: "夢羅克金字塔 2F (Lv.45~58)", mobs: [
+      { name: "黑蛇", size: "小", hp: 1150, atk: 74, exp: 400, jexp: 300, zeny: 308, drop: "蛇鱗", card: "黑蛇卡片", eq: ["拳刃"] },
+      { name: "木乃伊", size: "中", hp: 1180, atk: 76, exp: 410, jexp: 310, zeny: 315, drop: "腐爛繃帶", card: "木乃伊卡片", eq: ["聖職之衣"] },
+      { name: "邪骸士兵", size: "中", hp: 1250, atk: 80, exp: 435, jexp: 330, zeny: 335, drop: "死人遺骨", card: "邪骸士兵卡片", eq: ["紅蓮劍"] },
+      { name: "邪骸弓箭手", size: "中", hp: 1320, atk: 83, exp: 458, jexp: 345, zeny: 352, drop: "鋁", card: "邪骸弓箭手卡片", eq: ["獵人之弓"] },
+      { name: "蛇女伊絲", size: "中", hp: 1380, atk: 86, exp: 480, jexp: 360, zeny: 370, drop: "蛇鱗", card: "蛇女伊絲卡片", eq: ["女王的鞭子"] },
+      { name: "白幽靈", size: "中", hp: 1420, atk: 88, exp: 495, jexp: 372, zeny: 380, drop: "神之金屬原石", card: "白幽靈卡片", eq: ["斗篷"] },
+      { name: "狂暴蛇女伊絲", size: "中", hp: 2850, atk: 138, exp: 1050, jexp: 788, zeny: 730, drop: "蛇鱗", card: "蛇女伊絲卡片", eq: ["女王的鞭子", "薔薇軟鞭"] }
+      ] },
+
+      moc_pryd03: { name: "夢羅克金字塔 3F (Lv.55~68)", mobs: [
+      { name: "邪骸士兵", size: "中", hp: 1620, atk: 95, exp: 565, jexp: 425, zeny: 415, drop: "死人遺骨", card: "邪骸士兵卡片", eq: [] },
+      { name: "蛇女伊絲", size: "中", hp: 1680, atk: 98, exp: 585, jexp: 440, zeny: 430, drop: "蛇鱗", card: "蛇女伊絲卡片", eq: ["女王的鞭子"] },
+      { name: "白幽靈", size: "中", hp: 1720, atk: 100, exp: 600, jexp: 450, zeny: 438, drop: "鋁", card: "白幽靈卡片", eq: ["代批之斗篷"] },
+      { name: "犬妖弓箭手", size: "中", hp: 1750, atk: 102, exp: 610, jexp: 460, zeny: 445, drop: "鋁", card: "犬妖弓箭手卡片", eq: ["精靈弓"] },
+      { name: "狂暴木乃伊", size: "大", hp: 1850, atk: 108, exp: 650, jexp: 490, zeny: 470, drop: "神之金屬", card: "狂暴木乃伊卡片", eq: ["魔王的外袍"] },
+      { name: "米洛斯", size: "大", hp: 1920, atk: 112, exp: 675, jexp: 505, zeny: 485, drop: "神之金屬", card: "米洛斯卡片", eq: ["毀滅之斧"] },
+      { name: "首領狂暴木乃伊", size: "大", hp: 3900, atk: 172, exp: 1450, jexp: 1088, zeny: 980, drop: "神之金屬", card: "狂暴木乃伊卡片", eq: ["魔王的外袍"] }
+      ] },
+
+      moc_pryd04: { name: "夢羅克金字塔 4F (Lv.68~82)", mobs: [
+      { name: "蛇女伊絲", size: "中", hp: 2450, atk: 130, exp: 860, jexp: 645, zeny: 615, drop: "蛇鱗", card: "蛇女伊絲卡片", eq: ["薔薇軟鞭"] },
+      { name: "犬妖弓箭手", size: "中", hp: 2550, atk: 134, exp: 895, jexp: 670, zeny: 635, drop: "鋁", card: "犬妖弓箭手卡片", eq: ["精靈弓"] },
+      { name: "狂暴木乃伊", size: "大", hp: 2650, atk: 138, exp: 930, jexp: 695, zeny: 655, drop: "鋁", card: "狂暴木乃伊卡片", eq: ["魔王的外袍"] },
+      { name: "闇神官", size: "中", hp: 2950, atk: 152, exp: 1040, jexp: 780, zeny: 715, drop: "神之金屬", card: "闇神官卡片", eq: ["元素魔杖"] },
+      { name: "阿努比斯", size: "大", hp: 3200, atk: 165, exp: 1150, jexp: 860, zeny: 780, drop: "神之金屬", card: "阿努比斯卡片", eq: ["大主教聖杖"] },
+      { name: "狂暴阿努比斯", size: "大", hp: 6200, atk: 245, exp: 2300, jexp: 1725, zeny: 1480, drop: "神之金屬", card: "阿努比斯卡片", eq: ["大主教聖杖", "魔王的外袍"] },
+      { name: "俄塞里斯(MVP)", size: "大", hp: 15000, atk: 320, exp: 6000, jexp: 4500, zeny: 4200, drop: "神之金屬", card: "俄塞里斯卡片", eq: ["長角之矛", "忍者卷軸", "魔王的戒指"] }
+      ] },
+
+      moc_prydb1: { name: "夢羅克金字塔 B1 (Lv.48~60)", mobs: [
+      { name: "黑蛇", size: "小", hp: 1280, atk: 80, exp: 445, jexp: 335, zeny: 340, drop: "蛇鱗", card: "黑蛇卡片", eq: ["拳刃"] },
+      { name: "邪骸弓箭手", size: "中", hp: 1320, atk: 84, exp: 460, jexp: 345, zeny: 350, drop: "死人遺骨", card: "邪骸弓箭手卡片", eq: ["獵人之弓"] },
+      { name: "木乃伊", size: "中", hp: 1400, atk: 86, exp: 488, jexp: 366, zeny: 372, drop: "腐爛繃帶", card: "木乃伊卡片", eq: ["聖職之衣"] },
+      { name: "邪骸士兵", size: "中", hp: 1480, atk: 90, exp: 515, jexp: 388, zeny: 392, drop: "死人遺骨", card: "邪骸士兵卡片", eq: ["紅蓮劍"] },
+      { name: "邪骸礦工", size: "中", hp: 1550, atk: 93, exp: 540, jexp: 405, zeny: 410, drop: "鋁", card: "邪骸礦工卡片", eq: ["緋紅戰斧"] },
+      { name: "米洛斯", size: "大", hp: 1680, atk: 98, exp: 590, jexp: 445, zeny: 435, drop: "神之金屬原石", card: "米洛斯卡片", eq: ["毀滅之斧"] },
+      { name: "首領米洛斯", size: "大", hp: 3600, atk: 162, exp: 1320, jexp: 990, zeny: 890, drop: "神之金屬", card: "米洛斯卡片", eq: ["毀滅之斧", "虎爪拳套"] }
+      ] },
+
+      moc_prydb2: { name: "夢羅克金字塔 B2 (Lv.60~75)", mobs: [
+      { name: "邪骸弓箭手", size: "中", hp: 2050, atk: 114, exp: 715, jexp: 538, zeny: 518, drop: "鋁", card: "邪骸弓箭手卡片", eq: ["精靈弓"] },
+      { name: "米洛斯", size: "大", hp: 2150, atk: 118, exp: 750, jexp: 565, zeny: 540, drop: "神之金屬", card: "米洛斯卡片", eq: ["毀滅之斧"] },
+      { name: "狂暴木乃伊", size: "大", hp: 2300, atk: 124, exp: 805, jexp: 605, zeny: 575, drop: "鋁", card: "狂暴木乃伊卡片", eq: ["魔王的外袍"] },
+      { name: "狂暴米洛斯", size: "大", hp: 2450, atk: 130, exp: 860, jexp: 645, zeny: 610, drop: "神之金屬", card: "狂暴米洛斯卡片", eq: ["虎爪拳套", "毀滅之斧"] },
+      { name: "闇神官", size: "中", hp: 2700, atk: 140, exp: 950, jexp: 710, zeny: 670, drop: "鋁", card: "闇神官卡片", eq: ["元素魔杖"] },
+      { name: "首領狂暴米洛斯", size: "大", hp: 5100, atk: 215, exp: 1850, jexp: 1388, zeny: 1220, drop: "神之金屬", card: "狂暴米洛斯卡片", eq: ["虎爪拳套"] },
+      { name: "阿蒙拉(MVP)", size: "大", hp: 16500, atk: 340, exp: 6600, jexp: 4950, zeny: 4600, drop: "神之金屬", card: "阿蒙拉卡片", eq: ["毀滅之杖", "天使羽翼耳飾", "專家戒指"] }
+      ] },
+
+      in_sphinx1: { name: "斯芬克斯地下 1F (Lv.45~58)", mobs: [
+      { name: "吸血蝙蝠", size: "小", hp: 1100, atk: 72, exp: 382, jexp: 288, zeny: 298, drop: "蝙蝠牙", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "海豹寶寶", size: "小", hp: 1150, atk: 74, exp: 400, jexp: 300, zeny: 310, drop: "海豹皮", card: "海豹寶寶卡片", eq: ["斗篷"] },
+      { name: "黑蛇", size: "小", hp: 1180, atk: 76, exp: 410, jexp: 310, zeny: 315, drop: "蛇鱗", card: "黑蛇卡片", eq: ["拳刃"] },
+      { name: "傑洛米", size: "中", hp: 1220, atk: 78, exp: 425, jexp: 320, zeny: 325, drop: "木乃伊繃帶", card: "傑洛米卡片", eq: ["大馬士革短劍"] },
+      { name: "邪骸戰士", size: "中", hp: 1260, atk: 80, exp: 440, jexp: 330, zeny: 338, drop: "死人遺骨", card: "邪骸戰士卡片", eq: ["彎刀"] },
+      { name: "木乃伊", size: "中", hp: 1320, atk: 83, exp: 460, jexp: 345, zeny: 350, drop: "腐爛繃帶", card: "木乃伊卡片", eq: ["聖職之衣"] },
+      { name: "首領傑洛米", size: "中", hp: 2650, atk: 130, exp: 960, jexp: 720, zeny: 680, drop: "木乃伊繃帶", card: "傑洛米卡片", eq: ["大馬士革短劍"] }
+      ] },
+
+      in_sphinx2: { name: "斯芬克斯地下 2F (Lv.55~68)", mobs: [
+      { name: "傑洛米", size: "中", hp: 1580, atk: 92, exp: 550, jexp: 415, zeny: 405, drop: "鋁原石", card: "傑洛米卡片", eq: ["大馬士革短劍"] },
+      { name: "木乃伊", size: "中", hp: 1620, atk: 94, exp: 565, jexp: 425, zeny: 415, drop: "腐爛繃帶", card: "木乃伊卡片", eq: [] },
+      { name: "吸血蝙蝠", size: "小", hp: 1650, atk: 96, exp: 575, jexp: 430, zeny: 425, drop: "鋁", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "邪骸士兵", size: "中", hp: 1680, atk: 98, exp: 585, jexp: 440, zeny: 430, drop: "死人遺骨", card: "邪骸士兵卡片", eq: [] },
+      { name: "黑狐", size: "中", hp: 1720, atk: 100, exp: 600, jexp: 450, zeny: 438, drop: "黑狐尾巴", card: "黑狐卡片", eq: ["變形長靴"] },
+      { name: "馬爾杜克", size: "大", hp: 1800, atk: 105, exp: 630, jexp: 470, zeny: 460, drop: "燃燒心臟", card: "馬爾杜克卡片", eq: ["巫杖魂咬"] },
+      { name: "狂暴黑狐", size: "中", hp: 3650, atk: 162, exp: 1350, jexp: 1012, zeny: 910, drop: "黑狐尾巴", card: "黑狐卡片", eq: ["變形長靴"] }
+      ] },
+      
+      in_sphinx3: { name: "斯芬克斯地下 3F (Lv.65~78)", mobs: [
+      { name: "黑狐", size: "中", hp: 2150, atk: 118, exp: 750, jexp: 565, zeny: 540, drop: "黑狐尾巴", card: "黑狐卡片", eq: ["變形長靴"] },
+      { name: "馬爾杜克", size: "大", hp: 2250, atk: 122, exp: 785, jexp: 590, zeny: 565, drop: "鋁", card: "馬爾杜克卡片", eq: ["元素魔杖"] },
+      { name: "蛇女伊絲", size: "中", hp: 2300, atk: 124, exp: 805, jexp: 605, zeny: 575, drop: "蛇鱗", card: "蛇女伊絲卡片", eq: ["女王的鞭子"] },
+      { name: "米洛斯", size: "大", hp: 2350, atk: 126, exp: 820, jexp: 615, zeny: 590, drop: "神之金屬", card: "米洛斯卡片", eq: ["毀滅之斧"] },
+      { name: "狂暴木乃伊", size: "大", hp: 2450, atk: 130, exp: 860, jexp: 645, zeny: 615, drop: "鋁", card: "狂暴木乃伊卡片", eq: [] },
+      { name: "帕莎納", size: "中", hp: 2550, atk: 134, exp: 890, jexp: 670, zeny: 635, drop: "燃燒心臟", card: "帕莎納卡片", eq: ["魔王的外袍"] },
+      { name: "狂暴馬爾杜克", size: "大", hp: 4850, atk: 208, exp: 1780, jexp: 1335, zeny: 1180, drop: "燃燒心臟", card: "馬爾杜克卡片", eq: ["元素魔杖", "巫杖魂咬"] }
+      ] },
+
+      in_sphinx4: { name: "斯芬克斯地下 4F (Lv.72~85)", mobs: [
+      { name: "黑狐", size: "中", hp: 2500, atk: 132, exp: 875, jexp: 655, zeny: 620, drop: "黑狐尾巴", card: "黑狐卡片", eq: ["變形長靴"] },
+      { name: "馬爾杜克", size: "大", hp: 2600, atk: 136, exp: 910, jexp: 685, zeny: 640, drop: "鋁", card: "馬爾杜克卡片", eq: [] },
+      { name: "米洛斯", size: "大", hp: 2700, atk: 142, exp: 950, jexp: 710, zeny: 660, drop: "神之金屬", card: "米洛斯卡片", eq: ["毀滅之斧"] },
+      { name: "帕莎納", size: "中", hp: 2850, atk: 148, exp: 1000, jexp: 750, zeny: 690, drop: "燃燒心臟", card: "帕莎納卡片", eq: [] },
+      { name: "帕莎納精英", size: "中", hp: 3100, atk: 160, exp: 1100, jexp: 825, zeny: 750, drop: "鋁", card: "帕莎納卡片", eq: ["魔王的外袍"] },
+      { name: "阿努比斯", size: "大", hp: 3300, atk: 168, exp: 1180, jexp: 885, zeny: 800, drop: "神之金屬", card: "阿努比斯卡片", eq: ["大主教聖杖"] },
+      { name: "狂暴帕莎納", size: "中", hp: 5800, atk: 238, exp: 2150, jexp: 1612, zeny: 1380, drop: "燃燒心臟", card: "帕莎納卡片", eq: ["魔王的外袍"] }
+      ] },
+
+      in_sphinx5: { name: "斯芬克斯地下 5F (Lv.80~95)", mobs: [
+      { name: "馬爾杜克", size: "大", hp: 3250, atk: 162, exp: 1140, jexp: 855, zeny: 775, drop: "鋁", card: "馬爾杜克卡片", eq: [] },
+      { name: "狂暴米洛斯", size: "大", hp: 3400, atk: 168, exp: 1200, jexp: 900, zeny: 810, drop: "神之金屬", card: "狂暴米洛斯卡片", eq: ["虎爪拳套"] },
+      { name: "帕莎納精英", size: "中", hp: 3550, atk: 174, exp: 1250, jexp: 940, zeny: 845, drop: "鋁", card: "帕莎納卡片", eq: ["魔王的外袍"] },
+      { name: "阿努比斯", size: "大", hp: 3750, atk: 182, exp: 1330, jexp: 995, zeny: 890, drop: "神之金屬", card: "阿努比斯卡片", eq: [] },
+      { name: "阿努比斯首領", size: "大", hp: 4100, atk: 195, exp: 1450, jexp: 1080, zeny: 950, drop: "神之金屬", card: "阿努比斯卡片", eq: ["大主教聖杖", "巴基力鎧甲"] },
+      { name: "狂暴黑狐", size: "中", hp: 3900, atk: 188, exp: 1390, jexp: 1040, zeny: 920, drop: "黑狐尾巴", card: "黑狐卡片", eq: ["變形長靴"] },
+      { name: "法老王(MVP)", size: "大", hp: 22000, atk: 410, exp: 8800, jexp: 6600, zeny: 6000, drop: "神之金屬", card: "法老王卡片", eq: ["大巫師之杖", "太陽神頭盔", "魔王的戒指"] }
+      ] },
+
+      xmas_dun01: { name: "薑餅城玩具工廠 1F (Lv.42~55)", mobs: [
+      { name: "薑餅人", size: "小", hp: 1080, atk: 72, exp: 375, jexp: 280, zeny: 290, drop: "拐杖糖", card: "薑餅人卡片", eq: ["聖誕帽"] },
+      { name: "禮物箱", size: "小", hp: 1120, atk: 74, exp: 388, jexp: 292, zeny: 300, drop: "禮物盒", card: "禮物箱卡片", eq: ["髮夾"] },
+      { name: "冰波利", size: "小", hp: 1150, atk: 75, exp: 398, jexp: 298, zeny: 305, drop: "冰塊", card: "冰波利卡片", eq: [] },
+      { name: "玩具士兵", size: "中", hp: 1180, atk: 76, exp: 410, jexp: 310, zeny: 315, drop: "零件", card: "玩具士兵卡片", eq: ["十字弓"] },
+      { name: "波利之王", size: "小", hp: 1240, atk: 79, exp: 430, jexp: 325, zeny: 330, drop: "鋁原石", card: "波利之王卡片", eq: ["蘋果頭飾"] },
+      { name: "雪熊", size: "大", hp: 1300, atk: 82, exp: 450, jexp: 340, zeny: 345, drop: "熊掌", card: "雪熊卡片", eq: ["戰士長靴"] },
+      { name: "安東尼", size: "小", hp: 1450, atk: 85, exp: 520, jexp: 390, zeny: 400, drop: "禮物盒", card: "安東尼卡片", eq: ["聖誕帽"] }
+      ] },
+
+      xmas_dun02: { name: "薑餅城玩具工廠 2F (Lv.52~66)", mobs: [
+      { name: "冰波利", size: "小", hp: 1480, atk: 88, exp: 515, jexp: 388, zeny: 380, drop: "鋁", card: "冰波利卡片", eq: [] },
+      { name: "玩具士兵", size: "中", hp: 1520, atk: 90, exp: 530, jexp: 398, zeny: 390, drop: "鋁", card: "玩具士兵卡片", eq: ["獵人之弓"] },
+      { name: "雪熊", size: "大", hp: 1580, atk: 92, exp: 550, jexp: 415, zeny: 405, drop: "神之金屬原石", card: "雪熊卡片", eq: [] },
+      { name: "甜餅人", size: "小", hp: 1620, atk: 95, exp: 565, jexp: 425, zeny: 415, drop: "拐杖糖", card: "甜餅人卡片", eq: ["聖誕帽"] },
+      { name: "邪惡禮盒", size: "小", hp: 1680, atk: 98, exp: 585, jexp: 440, zeny: 430, drop: "禮物盒", card: "邪惡禮盒卡片", eq: ["專家戒指"] },
+      { name: "狂暴玩具士兵", size: "中", hp: 3200, atk: 152, exp: 1180, jexp: 885, zeny: 810, drop: "零件", card: "玩具士兵卡片", eq: ["獵人之弓"] },
+      { name: "卡崙(MVP)", size: "大", hp: 14000, atk: 300, exp: 5600, jexp: 4200, zeny: 3900, drop: "神之金屬", card: "卡崙卡片", eq: ["薔薇鋼盾", "惡魔小翅膀", "大駒短劍"] }
+      ] },
+
+      gef_dun00: { name: "吉芬地下 1F (Lv.32~45)", mobs: [
+      { name: "蒼蠅", size: "小", hp: 620, atk: 45, exp: 215, jexp: 160, zeny: 172, drop: "鋼鐵", card: "蒼蠅卡片", eq: [] },
+      { name: "紅蝙蝠", size: "小", hp: 640, atk: 46, exp: 222, jexp: 166, zeny: 178, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: [] },
+      { name: "黑蘑菇", size: "小", hp: 660, atk: 48, exp: 230, jexp: 172, zeny: 185, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
+      { name: "波波利", size: "中", hp: 680, atk: 49, exp: 238, jexp: 178, zeny: 190, drop: "綠草", card: "波波利卡片", eq: [] },
+      { name: "毒魔菇", size: "小", hp: 700, atk: 50, exp: 245, jexp: 185, zeny: 195, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: ["防禦戒指"] },
+      { name: "白幽靈", size: "中", hp: 780, atk: 55, exp: 270, jexp: 205, zeny: 215, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] },
+      { name: "首領白幽靈", size: "中", hp: 1750, atk: 92, exp: 650, jexp: 488, zeny: 465, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] }
+      ] },
+
+      gef_dun01: { name: "吉芬地下 2F (Lv.48~62)", mobs: [
+      { name: "邪骸戰士", size: "中", hp: 1400, atk: 84, exp: 488, jexp: 366, zeny: 362, drop: "死人遺骨", card: "邪骸戰士卡片", eq: ["彎刀"] },
+      { name: "黑蛇", size: "小", hp: 1420, atk: 85, exp: 495, jexp: 372, zeny: 368, drop: "蛇鱗", card: "黑蛇卡片", eq: ["拳刃"] },
+      { name: "白幽靈", size: "中", hp: 1450, atk: 86, exp: 505, jexp: 380, zeny: 375, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] },
+      { name: "吸血蝙蝠", size: "小", hp: 1500, atk: 89, exp: 522, jexp: 392, zeny: 388, drop: "鋁", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "夢魘", size: "大", hp: 1580, atk: 93, exp: 550, jexp: 415, zeny: 405, drop: "馬蹄", card: "夢魘卡片", eq: ["大馬士革短劍"] },
+      { name: "傀儡娃娃", size: "中", hp: 1680, atk: 98, exp: 585, jexp: 440, zeny: 430, drop: "金髮", card: "傀儡娃娃卡片", eq: ["巫杖魂咬"] },
+      { name: "狂暴傀儡娃娃", size: "中", hp: 3450, atk: 158, exp: 1280, jexp: 960, zeny: 870, drop: "金髮", card: "傀儡娃娃卡片", eq: ["巫杖魂咬"] }
+      ] },
+
+      gef_dun02: { name: "吉芬地下 3F (Lv.65~80)", mobs: [
+      { name: "夢魘", size: "大", hp: 2350, atk: 126, exp: 820, jexp: 615, zeny: 590, drop: "馬蹄", card: "夢魘卡片", eq: ["大馬士革短劍"] },
+      { name: "傀儡娃娃", size: "中", hp: 2450, atk: 130, exp: 860, jexp: 645, zeny: 615, drop: "金髮", card: "傀儡娃娃卡片", eq: ["元素魔杖"] },
+      { name: "闇神官", size: "中", hp: 2650, atk: 138, exp: 930, jexp: 695, zeny: 655, drop: "神之金屬", card: "闇神官卡片", eq: ["大主教聖杖"] },
+      { name: "邪骸浪人", size: "中", hp: 2750, atk: 144, exp: 965, jexp: 725, zeny: 675, drop: "鋁", card: "邪骸浪人卡片", eq: ["刺殺拳刃"] },
+      { name: "死靈", size: "中", hp: 2950, atk: 152, exp: 1040, jexp: 780, zeny: 715, drop: "神之金屬", card: "死靈卡片", eq: ["紅蓮劍", "紫電雙手劍"] },
+      { name: "狂暴夢魘", size: "大", hp: 4800, atk: 205, exp: 1750, jexp: 1310, zeny: 1150, drop: "馬蹄", card: "夢魘卡片", eq: ["大馬士革短劍", "紅蓮劍"] },
+      { name: "德古拉男爵(MVP)", size: "大", hp: 18000, atk: 360, exp: 7200, jexp: 5400, zeny: 5000, drop: "神之金屬", card: "德古拉男爵卡片", eq: ["破甲短錐", "魔王的外袍", "魔王的戒指"] }
+      ] },
+
+      c_tower1: { name: "艾爾帕蘭鐘塔 地上 1F (Lv.55~68)", mobs: [
+      { name: "綠棉蟲", size: "小", hp: 1580, atk: 92, exp: 550, jexp: 415, zeny: 405, drop: "鋁", card: "綠棉蟲卡片", eq: [] },
+      { name: "白幽靈", size: "中", hp: 1650, atk: 96, exp: 575, jexp: 430, zeny: 425, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] },
+      { name: "飛行魔書", size: "中", hp: 1750, atk: 102, exp: 610, jexp: 455, zeny: 445, drop: "舊書頁", card: "飛行魔書卡片", eq: ["賢者日記"] },
+      { name: "龐德", size: "中", hp: 1820, atk: 106, exp: 635, jexp: 475, zeny: 465, drop: "鐘塔鑰匙", card: "龐德卡片", eq: ["大馬士革短劍"] },
+      { name: "鐘怪", size: "大", hp: 1920, atk: 110, exp: 670, jexp: 500, zeny: 488, drop: "時鐘指針", card: "鐘怪卡片", eq: ["薔薇鋼盾"] },
+      { name: "古鐘魔", size: "大", hp: 1980, atk: 114, exp: 695, jexp: 520, zeny: 505, drop: "鋁", card: "古鐘魔卡片", eq: [] },
+      { name: "首領龐德", size: "中", hp: 3750, atk: 168, exp: 1380, jexp: 1035, zeny: 920, drop: "鐘塔鑰匙", card: "龐德卡片", eq: ["大馬士革短劍"] }
+      ] },
+
+      c_tower2: { name: "艾爾帕蘭鐘塔 地上 2F (Lv.62~75)", mobs: [
+      { name: "飛行魔書", size: "中", hp: 2180, atk: 118, exp: 760, jexp: 570, zeny: 548, drop: "舊書頁", card: "飛行魔書卡片", eq: ["賢者日記"] },
+      { name: "龐德", size: "中", hp: 2250, atk: 122, exp: 785, jexp: 590, zeny: 565, drop: "鐘塔鑰匙", card: "龐德卡片", eq: [] },
+      { name: "鐘怪", size: "大", hp: 2400, atk: 128, exp: 840, jexp: 630, zeny: 600, drop: "時鐘指針", card: "鐘怪卡片", eq: ["薔薇鋼盾"] },
+      { name: "米洛斯", size: "大", hp: 2480, atk: 131, exp: 865, jexp: 648, zeny: 618, drop: "神之金屬", card: "米洛斯卡片", eq: ["毀滅之斧"] },
+      { name: "古鐘魔", size: "大", hp: 2550, atk: 134, exp: 890, jexp: 665, zeny: 635, drop: "鋁", card: "古鐘魔卡片", eq: ["元素魔杖"] },
+      { name: "鐘塔守護者", size: "大", hp: 2650, atk: 138, exp: 930, jexp: 695, zeny: 655, drop: "神之金屬", card: "鐘塔守護者卡片", eq: ["大主教聖杖"] },
+      { name: "狂暴鐘怪", size: "大", hp: 4650, atk: 198, exp: 1700, jexp: 1275, zeny: 1120, drop: "時鐘指針", card: "鐘怪卡片", eq: ["薔薇鋼盾"] }
+      ] },
+
+      c_tower3: { name: "艾爾帕蘭鐘塔 地上 3F (Lv.68~82)", mobs: [
+      { name: "飛行魔書", size: "中", hp: 2680, atk: 140, exp: 940, jexp: 705, zeny: 658, drop: "舊書頁", card: "飛行魔書卡片", eq: ["賢者日記"] },
+      { name: "鐘怪", size: "大", hp: 2750, atk: 144, exp: 965, jexp: 725, zeny: 675, drop: "時鐘指針", card: "鐘怪卡片", eq: [] },
+      { name: "古鐘魔", size: "大", hp: 2850, atk: 148, exp: 1000, jexp: 750, zeny: 690, drop: "鋁", card: "古鐘魔卡片", eq: [] },
+      { name: "古鐘魔精英", size: "大", hp: 2950, atk: 152, exp: 1040, jexp: 780, zeny: 715, drop: "鋁", card: "古鐘魔卡片", eq: ["元素魔杖"] },
+      { name: "鐘塔守護者", size: "大", hp: 3150, atk: 162, exp: 1120, jexp: 840, zeny: 760, drop: "神之金屬", card: "鐘塔守護者卡片", eq: ["大主教聖杖"] },
+      { name: "鴞裊男爵", size: "大", hp: 3300, atk: 168, exp: 1180, jexp: 885, zeny: 800, drop: "神之金屬", card: "鴞裊男爵卡片", eq: ["魔王的外袍"] },
+      { name: "狂暴鐘塔守護者", size: "大", hp: 5900, atk: 240, exp: 2200, jexp: 1650, zeny: 1420, drop: "神之金屬", card: "鐘塔守護者卡片", eq: ["大主教聖杖"] }
+      ] },
+
+      c_tower4: { name: "艾爾帕蘭鐘塔 地上 4F (Lv.75~88)", mobs: [
+      { name: "古鐘魔精英", size: "大", hp: 3300, atk: 166, exp: 1165, jexp: 875, zeny: 790, drop: "鋁", card: "古鐘魔卡片", eq: [] },
+      { name: "鐘塔守護者", size: "大", hp: 3400, atk: 170, exp: 1200, jexp: 900, zeny: 815, drop: "鋁", card: "鐘塔守護者卡片", eq: ["大主教聖杖"] },
+      { name: "鴞裊男爵", size: "大", hp: 3500, atk: 175, exp: 1240, jexp: 930, zeny: 840, drop: "神之金屬", card: "鴞裊男爵卡片", eq: ["魔王的外袍"] },
+      { name: "愛麗絲女僕", size: "中", hp: 3650, atk: 180, exp: 1295, jexp: 970, zeny: 870, drop: "女僕圍裙", card: "愛麗絲女僕卡片", eq: ["白銀神盾", "天使羽翼耳飾"] },
+      { name: "鴞裊首領", size: "大", hp: 3800, atk: 185, exp: 1350, jexp: 1010, zeny: 900, drop: "神之金屬", card: "鴞裊首領卡片", eq: ["毀滅之杖", "專家戒指"] },
+      { name: "裘卡", size: "中", hp: 3900, atk: 190, exp: 1390, jexp: 1040, zeny: 925, drop: "神之金屬", card: "裘卡卡片", eq: ["魯特琴"] },
+      { name: "狂暴鴞裊首領", size: "大", hp: 7200, atk: 275, exp: 2750, jexp: 2060, zeny: 1750, drop: "神之金屬", card: "鴞裊首領卡片", eq: ["毀滅之杖", "專家戒指"] }
+      ] },
+
+      alde_dun01: { name: "艾爾帕蘭鐘塔 地下 1F (Lv.58~70)", mobs: [
+      { name: "黑蘑菇", size: "小", hp: 1750, atk: 102, exp: 610, jexp: 455, zeny: 445, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
+      { name: "吸血蝙蝠", size: "小", hp: 1820, atk: 106, exp: 635, jexp: 475, zeny: 465, drop: "鋁", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "單眼蟲", size: "小", hp: 1950, atk: 112, exp: 680, jexp: 510, zeny: 495, drop: "鋁", card: "單眼蟲卡片", eq: ["巫杖魂咬"] },
+      { name: "邪骸礦工", size: "中", hp: 2020, atk: 115, exp: 705, jexp: 528, zeny: 512, drop: "神之金屬", card: "邪骸礦工卡片", eq: ["緋紅戰斧"] },
+      { name: "巫婆", size: "中", hp: 2100, atk: 118, exp: 735, jexp: 550, zeny: 530, drop: "魔女之星沙", card: "巫婆卡片", eq: ["絲質外袍"] },
+      { name: "虎蜥人", size: "大", hp: 2200, atk: 122, exp: 770, jexp: 575, zeny: 555, drop: "神之金屬", card: "虎蜥人卡片", eq: ["獵人之弓"] },
+      { name: "狂暴巫婆", size: "中", hp: 4300, atk: 188, exp: 1580, jexp: 1185, zeny: 1050, drop: "魔女之星沙", card: "巫婆卡片", eq: ["絲質外袍", "巫杖魂咬"] }
+      ] },
+
+      alde_dun02: { name: "艾爾帕蘭鐘塔 地下 2F (Lv.65~78)", mobs: [
+      { name: "單眼蟲", size: "小", hp: 2250, atk: 122, exp: 785, jexp: 590, zeny: 565, drop: "鋁", card: "單眼蟲卡片", eq: ["巫杖魂咬"] },
+      { name: "巫婆", size: "中", hp: 2350, atk: 126, exp: 820, jexp: 615, zeny: 590, drop: "魔女之星沙", card: "巫婆卡片", eq: [] },
+      { name: "獸人弓箭手", size: "中", hp: 2500, atk: 132, exp: 875, jexp: 655, zeny: 625, drop: "鋁", card: "獸人弓箭手卡片", eq: ["精靈弓"] },
+      { name: "虎蜥人", size: "大", hp: 2750, atk: 142, exp: 960, jexp: 720, zeny: 680, drop: "神之金屬", card: "虎蜥人卡片", eq: ["獵人之弓"] },
+      { name: "獸人戰士長", size: "大", hp: 2880, atk: 148, exp: 1010, jexp: 755, zeny: 710, drop: "神之金屬", card: "獸人戰士長卡片", eq: ["毀滅之斧"] },
+      { name: "畢帝特地龍", size: "大", hp: 2950, atk: 152, exp: 1040, jexp: 780, zeny: 725, drop: "神之金屬", card: "畢帝特地龍卡片", eq: ["長角之矛"] },
+      { name: "狂暴虎蜥人", size: "大", hp: 5400, atk: 225, exp: 2020, jexp: 1515, zeny: 1310, drop: "神之金屬", card: "虎蜥人卡片", eq: ["精靈弓"] }
+      ] },
+
+      alde_dun03: { name: "艾爾帕蘭鐘塔 地下 3F (Lv.72~85)", mobs: [
+      { name: "虎蜥人", size: "大", hp: 2950, atk: 152, exp: 1040, jexp: 780, zeny: 715, drop: "鋁", card: "虎蜥人卡片", eq: ["精靈弓"] },
+      { name: "異變蜈蚣", size: "中", hp: 3100, atk: 160, exp: 1100, jexp: 825, zeny: 750, drop: "鋁", card: "艾吉歐蜈蚣卡片", eq: ["破甲短錐"] },
+      { name: "石像怪", size: "大", hp: 3180, atk: 163, exp: 1125, jexp: 842, zeny: 768, drop: "神之金屬", card: "石像怪卡片", eq: ["精靈弓"] },
+      { name: "畢帝特地龍", size: "大", hp: 3250, atk: 166, exp: 1150, jexp: 860, zeny: 785, drop: "神之金屬", card: "畢帝特地龍卡片", eq: ["長角之矛"] },
+      { name: "史汀", size: "大", hp: 3400, atk: 172, exp: 1200, jexp: 900, zeny: 815, drop: "泥塊", card: "史汀卡片", eq: ["巴基力鎧甲"] },
+      { name: "巴風特.Jr", size: "大", hp: 3500, atk: 176, exp: 1240, jexp: 930, zeny: 840, drop: "神之金屬", card: "巴風特.Jr卡片", eq: ["血淚拳刃"] },
+      { name: "狂暴史汀", size: "大", hp: 6400, atk: 255, exp: 2420, jexp: 1815, zeny: 1550, drop: "泥塊", card: "史汀卡片", eq: ["巴基力鎧甲"] }
+      ] },
+
+      alde_dun04: { name: "艾爾帕蘭鐘塔 地下 4F (Lv.78~92)", mobs: [
+      { name: "巫婆", size: "中", hp: 3550, atk: 175, exp: 1255, jexp: 940, zeny: 845, drop: "魔女之星沙", card: "巫婆卡片", eq: [] },
+      { name: "史汀", size: "大", hp: 3700, atk: 180, exp: 1310, jexp: 980, zeny: 880, drop: "鋁", card: "史汀卡片", eq: ["巴基力鎧甲"] },
+      { name: "暗黑祭司", size: "中", hp: 3800, atk: 185, exp: 1350, jexp: 1010, zeny: 900, drop: "神之金屬", card: "黑暗祭司卡片", eq: ["大主教聖杖"] },
+      { name: "巴風特.Jr", size: "大", hp: 3950, atk: 190, exp: 1400, jexp: 1050, zeny: 930, drop: "神之金屬", card: "巴風特.Jr卡片", eq: ["血淚拳刃", "刺殺拳刃"] },
+      { name: "裘卡", size: "中", hp: 4200, atk: 200, exp: 1490, jexp: 1115, zeny: 985, drop: "鋁", card: "裘卡卡片", eq: ["魯特琴", "電子吉他"] },
+      { name: "狂暴巴風特.Jr", size: "大", hp: 7800, atk: 295, exp: 2980, jexp: 2235, zeny: 1880, drop: "神之金屬", card: "巴風特.Jr卡片", eq: ["刺殺拳刃"] },
+      { name: "巴風特(MVP)", size: "大", hp: 24000, atk: 450, exp: 9600, jexp: 7200, zeny: 6500, drop: "神之金屬", card: "巴風特卡片", eq: ["狂擊之劍", "惡魔小翅膀", "巴基力斗篷"] }
+      ] },
+
+      gl_church: { name: "克雷斯特漢姆古城 修道院 (Lv.75~88)", mobs: [
+      { name: "腐屍", size: "中", hp: 3000, atk: 155, exp: 1060, jexp: 795, zeny: 725, drop: "鋁", card: "腐屍卡片", eq: [] },
+      { name: "惡靈", size: "中", hp: 3150, atk: 162, exp: 1120, jexp: 840, zeny: 760, drop: "透明之布", card: "惡靈卡片", eq: [] },
+      { name: "闇神官", size: "中", hp: 3300, atk: 168, exp: 1180, jexp: 885, zeny: 800, drop: "神之金屬", card: "闇神官卡片", eq: ["大主教聖杖"] },
+      { name: "邪骸浪人", size: "中", hp: 3600, atk: 180, exp: 1300, jexp: 980, zeny: 880, drop: "死人遺骨", card: "邪骸浪人卡片", eq: ["刺殺拳刃"] },
+      { name: "黑暗祭司", size: "中", hp: 3750, atk: 186, exp: 1340, jexp: 1005, zeny: 895, drop: "神之金屬", card: "黑暗祭司卡片", eq: ["大主教聖杖"] },
+      { name: "狂暴黑暗祭司", size: "中", hp: 6900, atk: 268, exp: 2620, jexp: 1965, zeny: 1680, drop: "神之金屬", card: "黑暗祭司卡片", eq: ["大主教聖杖", "魔王的外袍"] }
+      ] },
+
+      gl_prison: { name: "克雷斯特漢姆古城 監獄 1F (Lv.80~92)", mobs: [
+      { name: "腐屍戰俘", size: "中", hp: 4100, atk: 195, exp: 1460, jexp: 1100, zeny: 960, drop: "鋁", card: "腐屍卡片", eq: [] },
+      { name: "蒼蠅王", size: "小", hp: 4200, atk: 200, exp: 1490, jexp: 1115, zeny: 985, drop: "神之金屬", card: "獵蠅卡片", eq: [] },
+      { name: "邪骸戰俘", size: "中", hp: 4300, atk: 205, exp: 1550, jexp: 1160, zeny: 1020, drop: "手銬", card: "邪骸戰俘卡片", eq: [] },
+      { name: "狂暴殭屍", size: "中", hp: 4450, atk: 212, exp: 1600, jexp: 1200, zeny: 1050, drop: "腐爛繃帶", card: "狂暴殭屍卡片", eq: ["魔王的外袍"] },
+      { name: "瑞比歐", size: "中", hp: 4650, atk: 220, exp: 1680, jexp: 1260, zeny: 1100, drop: "神之金屬", card: "瑞比歐卡片", eq: ["連擊拳套"] },
+      { name: "首領瑞比歐", size: "中", hp: 8800, atk: 325, exp: 3400, jexp: 2550, zeny: 2100, drop: "神之金屬", card: "瑞比歐卡片", eq: ["連擊拳套"] }
+      ] },
+
+      gl_prison1: { name: "克雷斯特漢姆古城 監獄 2F (Lv.85~98)", mobs: [
+      { name: "腐屍戰俘", size: "中", hp: 4700, atk: 216, exp: 1720, jexp: 1290, zeny: 1120, drop: "鋁", card: "腐屍卡片", eq: [] },
+      { name: "邪骸戰俘", size: "中", hp: 4850, atk: 222, exp: 1780, jexp: 1335, zeny: 1160, drop: "手銬", card: "邪骸戰俘卡片", eq: [] },
+      { name: "瑞比歐", size: "中", hp: 5200, atk: 235, exp: 1920, jexp: 1440, zeny: 1250, drop: "神之金屬", card: "瑞比歐卡片", eq: ["連擊拳套"] },
+      { name: "阿修羅狂戰士", size: "中", hp: 5500, atk: 250, exp: 2050, jexp: 1540, zeny: 1320, drop: "神之金屬", card: "狂暴殭屍卡片", eq: ["狂擊之劍"] },
+      { name: "狂暴阿修羅狂戰士", size: "中", hp: 10200, atk: 365, exp: 4050, jexp: 3035, zeny: 2450, drop: "神之金屬", card: "瑞比歐卡片", eq: ["連擊拳套", "狂擊之劍"] },
+      { name: "黑暗之王(MVP)", size: "大", hp: 26000, atk: 490, exp: 10600, jexp: 7950, zeny: 7000, drop: "神之金屬", card: "黑暗之王卡片", eq: ["大巫師之杖", "魔王的外袍"] }
+      ] },
+
+      gl_knt01: { name: "克雷斯特漢姆古城 騎士團 1F (Lv.88~102)", mobs: [
+      { name: "愛麗絲女僕", size: "中", hp: 5400, atk: 240, exp: 2020, jexp: 1515, zeny: 1300, drop: "女僕圍裙", card: "愛麗絲女僕卡片", eq: ["白銀神盾"] },
+      { name: "邪骸浪人", size: "中", hp: 5600, atk: 248, exp: 2100, jexp: 1575, zeny: 1350, drop: "鋁", card: "邪骸浪人卡片", eq: ["刺殺拳刃"] },
+      { name: "幽靈弓箭手", size: "中", hp: 5900, atk: 260, exp: 2220, jexp: 1665, zeny: 1420, drop: "神之金屬", card: "幽靈弓箭手卡片", eq: ["精靈弓"] },
+      { name: "幽靈劍士", size: "中", hp: 6200, atk: 275, exp: 2350, jexp: 1760, zeny: 1500, drop: "神之金屬", card: "幽靈劍士卡片", eq: ["紅蓮劍"] },
+      { name: "深淵騎士", size: "大", hp: 6800, atk: 295, exp: 2600, jexp: 1950, zeny: 1650, drop: "神之金屬", card: "深淵騎士卡片", eq: ["剛尼爾長矛", "巴基力鎧甲"] },
+      { name: "首領幽靈劍士", size: "中", hp: 11800, atk: 395, exp: 4700, jexp: 3525, zeny: 2800, drop: "神之金屬", card: "幽靈劍士卡片", eq: ["紅蓮劍", "紫電雙手劍"] }
+      ] },
+
+      gl_knt02: { name: "克雷斯特漢姆古城 騎士團 2F (Lv.92~108)", mobs: [
+      { name: "幽靈弓箭手", size: "中", hp: 6800, atk: 292, exp: 2620, jexp: 1965, zeny: 1670, drop: "鋁", card: "幽靈弓箭手卡片", eq: ["精靈弓"] },
+      { name: "幽靈劍士", size: "中", hp: 7100, atk: 305, exp: 2750, jexp: 2060, zeny: 1750, drop: "神之金屬", card: "幽靈劍士卡片", eq: ["紅蓮劍"] },
+      { name: "卡利斯格", size: "大", hp: 7450, atk: 318, exp: 2920, jexp: 2190, zeny: 1850, drop: "神之金屬", card: "卡利斯格卡片", eq: ["白銀神盾"] },
+      { name: "深淵騎士", size: "大", hp: 7800, atk: 330, exp: 3100, jexp: 2320, zeny: 1950, drop: "神之金屬", card: "深淵騎士卡片", eq: ["剛尼爾長矛", "巴基力鎧甲"] },
+      { name: "狂暴深淵騎士", size: "大", hp: 14500, atk: 445, exp: 5900, jexp: 4425, zeny: 3450, drop: "神之金屬", card: "深淵騎士卡片", eq: ["剛尼爾長矛", "巴基力鎧甲"] },
+      { name: "血腥騎士(MVP)", size: "大", hp: 28000, atk: 520, exp: 11500, jexp: 8600, zeny: 7500, drop: "神之金屬", card: "血腥騎士卡片", eq: ["狂擊之劍", "太陽神頭盔"] }
+      ] },
+
+      gl_chyard: { name: "克雷斯特漢姆古城 地下公墓 (Lv.85~99)", mobs: [
+      { name: "腐屍", size: "中", hp: 4800, atk: 218, exp: 1760, jexp: 1320, zeny: 1140, drop: "鋁", card: "腐屍卡片", eq: [] },
+      { name: "惡靈", size: "中", hp: 4950, atk: 225, exp: 1820, jexp: 1365, zeny: 1180, drop: "透明之布", card: "惡靈卡片", eq: [] },
+      { name: "闇神官", size: "中", hp: 5100, atk: 232, exp: 1880, jexp: 1410, zeny: 1220, drop: "神之金屬", card: "闇神官卡片", eq: ["元素魔杖"] },
+      { name: "黑暗祭司", size: "中", hp: 5400, atk: 245, exp: 2000, jexp: 1500, zeny: 1300, drop: "神之金屬", card: "黑暗祭司卡片", eq: ["大主教聖杖"] },
+      { name: "狂暴惡靈", size: "中", hp: 9600, atk: 348, exp: 3750, jexp: 2810, zeny: 2280, drop: "神之金屬", card: "惡靈卡片", eq: ["毀滅之杖"] },
+      { name: "迷幻之王(MVP)", size: "大", hp: 25000, atk: 480, exp: 10200, jexp: 7650, zeny: 6800, drop: "神之金屬", card: "迷幻之王卡片", eq: ["毀滅之杖", "代批之斗篷"] }
+      ] },
+
+      mag_dun01: { name: "諾可羅德 熔岩洞穴 1F (Lv.95~110)", mobs: [
+      { name: "七彩大嘴鳥", size: "大", hp: 8000, atk: 340, exp: 3250, jexp: 2435, zeny: 2050, drop: "鋁", card: "大嘴鳥卡片", eq: [] },
+      { name: "卡浩", size: "中", hp: 8200, atk: 348, exp: 3350, jexp: 2510, zeny: 2120, drop: "神之金屬", card: "卡浩卡片", eq: [] },
+      { name: "爆鑽傘蜥", size: "中", hp: 8500, atk: 360, exp: 3500, jexp: 2620, zeny: 2200, drop: "神之金屬", card: "卡浩卡片", eq: ["緋紅戰斧"] },
+      { name: "熔岩巨石怪", size: "大", hp: 8800, atk: 370, exp: 3650, jexp: 2735, zeny: 2300, drop: "神之金屬", card: "熔岩巨石怪卡片", eq: ["白銀神盾"] },
+      { name: "烈焰魔", size: "大", hp: 9200, atk: 385, exp: 3850, jexp: 2880, zeny: 2400, drop: "神之金屬", card: "烈焰魔卡片", eq: ["電子吉他"] },
+      { name: "首領烈焰魔", size: "大", hp: 16800, atk: 510, exp: 7100, jexp: 5325, zeny: 4150, drop: "神之金屬", card: "烈焰魔卡片", eq: ["電子吉他", "魔王戰甲"] }
+      ] },
+
+      mag_dun02: { name: "諾可羅德 熔岩洞穴 2F (Lv.102~118)", mobs: [
+      { name: "烈焰魔", size: "大", hp: 10500, atk: 410, exp: 4400, jexp: 3300, zeny: 2750, drop: "神之金屬", card: "烈焰魔卡片", eq: ["電子吉他"] },
+      { name: "七彩飛龍", size: "大", hp: 10800, atk: 418, exp: 4550, jexp: 3410, zeny: 2840, drop: "神之金屬", card: "七彩地龍卡片", eq: ["剛尼爾長矛"] },
+      { name: "七彩地龍", size: "大", hp: 11000, atk: 425, exp: 4650, jexp: 3485, zeny: 2900, drop: "神之金屬", card: "七彩地龍卡片", eq: ["巴基力鎧甲"] },
+      { name: "夢魘狂暴者", size: "大", hp: 11500, atk: 440, exp: 4900, jexp: 3670, zeny: 3050, drop: "鋁", card: "夢魘卡片", eq: ["薔薇軟鞭"] },
+      { name: "狂暴七彩地龍", size: "大", hp: 20500, atk: 580, exp: 8900, jexp: 6675, zeny: 5100, drop: "神之金屬", card: "七彩地龍卡片", eq: ["剛尼爾長矛", "巴基力鎧甲"] },
+      { name: "迪塔勒泰晤勒(MVP)", size: "大", hp: 42000, atk: 680, exp: 18000, jexp: 13500, zeny: 11000, drop: "神之金屬", card: "迪塔勒泰晤勒卡片", eq: ["大巫師之杖", "變形長靴"] }
+      ] },
+
+      thor_v01: { name: "托爾火山洞穴 1F (Lv.105~120)", mobs: [
+      { name: "熔岩巨石怪", size: "大", hp: 12000, atk: 455, exp: 5150, jexp: 3860, zeny: 3200, drop: "鋁", card: "熔岩巨石怪卡片", eq: [] },
+      { name: "卡浩", size: "中", hp: 12500, atk: 470, exp: 5400, jexp: 4050, zeny: 3350, drop: "神之金屬", card: "卡浩卡片", eq: [] },
+      { name: "火焰龜", size: "大", hp: 13200, atk: 490, exp: 5750, jexp: 4310, zeny: 3550, drop: "神之金屬", card: "火焰龜卡片", eq: ["白銀神盾"] },
+      { name: "小精靈", size: "小", hp: 13800, atk: 505, exp: 6050, jexp: 4535, zeny: 3720, drop: "神之金屬", card: "小精靈卡片", eq: ["大巫師之杖"] },
+      { name: "弓箭手監護人", size: "大", hp: 14500, atk: 520, exp: 6400, jexp: 4800, zeny: 3920, drop: "神之金屬", card: "弓箭手監護人卡片", eq: ["熾天使之弓"] },
+      { name: "首領火焰龜", size: "大", hp: 25500, atk: 660, exp: 11400, jexp: 8550, zeny: 6400, drop: "神之金屬", card: "火焰龜卡片", eq: ["白銀神盾", "魔王戰甲"] }
+      ] },
+
+      thor_v02: { name: "托爾火山洞穴 2F (Lv.112~128)", mobs: [
+      { name: "卡浩", size: "中", hp: 14800, atk: 525, exp: 6500, jexp: 4875, zeny: 3980, drop: "神之金屬", card: "卡浩卡片", eq: [] },
+      { name: "小精靈", size: "小", hp: 15000, atk: 530, exp: 6600, jexp: 4950, zeny: 4050, drop: "鋁", card: "小精靈卡片", eq: [] },
+      { name: "火焰龜", size: "大", hp: 15600, atk: 545, exp: 6880, jexp: 5160, zeny: 4200, drop: "神之金屬", card: "火焰龜卡片", eq: ["白銀神盾"] },
+      { name: "狂暴小惡魔", size: "小", hp: 16200, atk: 562, exp: 7150, jexp: 5360, zeny: 4350, drop: "神之金屬", card: "小精靈卡片", eq: ["赤焰小惡魔戒指"] },
+      { name: "火蜥蜴", size: "大", hp: 16800, atk: 580, exp: 7400, jexp: 5550, zeny: 4500, drop: "神之金屬", card: "火蜥蜴卡片", eq: ["狂暴颶風斧"] },
+      { name: "狂暴火蜥蜴", size: "大", hp: 31000, atk: 740, exp: 14200, jexp: 10650, zeny: 7800, drop: "神之金屬", card: "火蜥蜴卡片", eq: ["狂暴颶風斧"] }
+      ] },
+
+      thor_v03: { name: "托爾火山洞穴 3F (Lv.118~135)", mobs: [
+      { name: "火蜥蜴", size: "大", hp: 18500, atk: 605, exp: 8250, jexp: 6185, zeny: 4920, drop: "神之金屬", card: "火蜥蜴卡片", eq: ["狂暴颶風斧"] },
+      { name: "狂暴小惡魔", size: "小", hp: 19200, atk: 620, exp: 8600, jexp: 6450, zeny: 5120, drop: "神之金屬", card: "小精靈卡片", eq: ["赤焰小惡魔戒指"] },
+      { name: "弓箭手監護人", size: "大", hp: 19800, atk: 635, exp: 8900, jexp: 6675, zeny: 5280, drop: "神之金屬", card: "弓箭手監護人卡片", eq: ["熾天使之弓"] },
+      { name: "劍士監護人", size: "大", hp: 21000, atk: 660, exp: 9500, jexp: 7120, zeny: 5600, drop: "神之金屬", card: "劍士監護人卡片", eq: ["紫電雙手劍"] },
+      { name: "狂暴劍士監護人", size: "大", hp: 38500, atk: 820, exp: 17800, jexp: 13350, zeny: 9600, drop: "神之金屬", card: "劍士監護人卡片", eq: ["紫電雙手劍", "魔王戰甲"] },
+      { name: "伊夫利特(MVP)", size: "大", hp: 65000, atk: 920, exp: 28000, jexp: 21000, zeny: 16500, drop: "神之金屬", card: "伊夫利特卡片", eq: ["熾天使之弓", "熾天使花冠", "魔王的戒指"] }
+      ] },
+
+      lhz_dun01: { name: "生體試驗研究所 1F (Lv.110~125)", mobs: [
+      { name: "闇●魔法師 凱特莉娜(幼)", size: "中", hp: 14800, atk: 520, exp: 6450, jexp: 4835, zeny: 3940, drop: "鋁", card: "凱特莉娜卡片", eq: [] },
+      { name: "闇●服事 瑪嘉雷特(幼)", size: "中", hp: 15000, atk: 525, exp: 6550, jexp: 4910, zeny: 4000, drop: "神之金屬", card: "瑪嘉雷特卡片", eq: [] },
+      { name: "闇●商人 哈沃得(幼)", size: "中", hp: 15200, atk: 532, exp: 6650, jexp: 4985, zeny: 4060, drop: "鋁", card: "哈沃得卡片", eq: [] },
+      { name: "闇●盜賊 艾勒梅斯(幼)", size: "中", hp: 15300, atk: 536, exp: 6720, jexp: 5040, zeny: 4100, drop: "鋁", card: "艾勒梅斯卡片", eq: [] },
+      { name: "闇●弓箭手 迪文(幼)", size: "中", hp: 15400, atk: 538, exp: 6760, jexp: 5070, zeny: 4120, drop: "神之金屬", card: "迪文卡片", eq: [] },
+      { name: "闇●劍士 賽依連(幼)", size: "中", hp: 15500, atk: 540, exp: 6800, jexp: 5100, zeny: 4150, drop: "神之金屬", card: "深淵騎士卡片", eq: ["紅蓮劍"] }
+      ] },
+
+      lhz_dun02: { name: "生體試驗研究所 2F (Lv.120~135)", mobs: [
+      { name: "闇●劍士 賽依連(幼)", size: "中", hp: 21000, atk: 660, exp: 9400, jexp: 7050, zeny: 5620, drop: "神之金屬", card: "深淵騎士卡片", eq: ["紅蓮劍"] },
+      { name: "闇●魔法師 凱特莉娜(幼)", size: "中", hp: 21500, atk: 670, exp: 9650, jexp: 7235, zeny: 5760, drop: "鋁", card: "凱特莉娜卡片", eq: ["元素魔杖"] },
+      { name: "闇●盜賊 艾勒梅斯(幼)", size: "中", hp: 22000, atk: 680, exp: 9900, jexp: 7420, zeny: 5900, drop: "神之金屬", card: "艾勒梅斯卡片", eq: ["刺殺拳刃"] },
+      { name: "闇●服事 瑪嘉雷特(幼)", size: "中", hp: 22500, atk: 690, exp: 10150, jexp: 7610, zeny: 6040, drop: "鋁", card: "瑪嘉雷特卡片", eq: ["大主教聖杖"] },
+      { name: "闇●商人 哈沃得(幼)", size: "中", hp: 23000, atk: 700, exp: 10380, jexp: 7785, zeny: 6180, drop: "神之金屬", card: "哈沃得卡片", eq: ["毀滅之斧"] },
+      { name: "闇●弓箭手 迪文(幼)", size: "中", hp: 23500, atk: 710, exp: 10600, jexp: 7950, zeny: 6300, drop: "鋁", card: "迪文卡片", eq: ["精靈弓"] },
+      { name: "雙子星-S58(MVP)", size: "大", hp: 58000, atk: 880, exp: 25000, jexp: 18750, zeny: 14800, drop: "神之金屬", card: "雙子星-S58卡片", eq: ["電子吉他", "專家戒指"] }
+      ] },
+
+      lhz_dun03: { name: "生體試驗研究所 3F (Lv.130~145)", mobs: [
+      { name: "闇●十字刺客 艾勒梅斯", size: "中", hp: 32000, atk: 880, exp: 15000, jexp: 11250, zeny: 8800, drop: "神之金屬", card: "艾勒梅斯卡片", eq: ["恰克蘭拳刃", "暴徒領巾"] },
+      { name: "闇●超魔導師 凱特莉娜", size: "中", hp: 32500, atk: 888, exp: 15250, jexp: 11435, zeny: 8950, drop: "鋁", card: "凱特莉娜卡片", eq: ["盧恩頭冠"] },
+      { name: "闇●神官 瑪嘉雷特", size: "中", hp: 33000, atk: 895, exp: 15500, jexp: 11625, zeny: 9100, drop: "神之金屬", card: "瑪嘉雷特卡片", eq: ["大主教聖杖"] },
+      { name: "闇●神射手 迪文", size: "中", hp: 34000, atk: 910, exp: 16000, jexp: 12000, zeny: 9400, drop: "鋁", card: "迪文卡片", eq: ["時光靈巧靴"] },
+      { name: "闇●神工匠 哈沃得", size: "中", hp: 35000, atk: 930, exp: 16500, jexp: 12375, zeny: 9700, drop: "神之金屬", card: "哈沃得卡片", eq: ["狂暴颶風斧"] },
+      { name: "闇●騎士領主 賽依連", size: "中", hp: 36500, atk: 955, exp: 17200, jexp: 12900, zeny: 10100, drop: "神之金屬", card: "深淵騎士卡片", eq: ["紫電雙手劍", "魔王戰甲"] }
+      ] },
+
+      lhz_dun04: { name: "生體試驗研究所 4F (Lv.138~150)", mobs: [
+      { name: "闇●咒術士 凱特莉娜", size: "中", hp: 45000, atk: 1080, exp: 21500, jexp: 16120, zeny: 12500, drop: "神之金屬", card: "凱特莉娜卡片", eq: ["盧恩頭冠", "專家戒指"] },
+      { name: "闇●遊俠 迪文", size: "中", hp: 46500, atk: 1100, exp: 22200, jexp: 16650, zeny: 12900, drop: "鋁", card: "迪文卡片", eq: ["時光靈巧靴"] },
+      { name: "闇●大主教 瑪嘉雷特", size: "中", hp: 47000, atk: 1110, exp: 22600, jexp: 16950, zeny: 13150, drop: "神之金屬", card: "瑪嘉雷特卡片", eq: ["大主教聖杖", "白銀神盾"] },
+      { name: "闇●十字斬首者 艾勒梅斯", size: "中", hp: 48000, atk: 1120, exp: 23000, jexp: 17250, zeny: 13400, drop: "神之金屬", card: "艾勒梅斯卡片", eq: ["恰克蘭拳刃", "暴徒領巾"] },
+      { name: "闇●機械工匠 哈沃得", size: "中", hp: 49500, atk: 1140, exp: 23800, jexp: 17850, zeny: 13800, drop: "神之金屬", card: "哈沃得卡片", eq: ["狂暴颶風斧", "巴基力斗篷"] },
+      { name: "闇●盧恩騎士 賽依連(MVP)", size: "大", hp: 95000, atk: 1250, exp: 42000, jexp: 31500, zeny: 24000, drop: "神之金屬", card: "賽依連MVP卡片", eq: ["魔王戰甲", "白銀神盾", "巴基力斗篷", "時光幸運靴", "赤焰小惡魔戒指"] }
+      ] },
+
+      odin_tem03: { name: "奧丁神殿 3F (Lv.140~158)", mobs: [
+      { name: "惡魔之眼", size: "中", hp: 52000, atk: 1180, exp: 25500, jexp: 19120, zeny: 14500, drop: "鋁", card: "惡魔之眼卡片", eq: [] },
+      { name: "監視者", size: "大", hp: 55000, atk: 1230, exp: 27000, jexp: 20250, zeny: 15200, drop: "神之金屬", card: "監視者卡片", eq: ["白銀神盾"] },
+      { name: "慰勞者", size: "中", hp: 56500, atk: 1260, exp: 27800, jexp: 20850, zeny: 15600, drop: "神之金屬", card: "慰勞者卡片", eq: ["熾天使花冠"] },
+      { name: "執行者", size: "大", hp: 58500, atk: 1300, exp: 28800, jexp: 21600, zeny: 16200, drop: "神之金屬", card: "執行者卡片", eq: ["紫電雙手劍"] },
+      { name: "天怒天使", size: "大", hp: 61000, atk: 1350, exp: 30200, jexp: 22650, zeny: 16900, drop: "神之金屬", card: "天怒天使卡片", eq: ["魔王戰甲"] },
+      { name: "蘭特克力斯(MVP)", size: "大", hp: 135000, atk: 1650, exp: 62000, jexp: 46500, zeny: 34000, drop: "神之金屬", card: "蘭特克力斯卡片", eq: ["魔王戰甲", "巴基力斗篷", "赤焰小惡魔戒指"] }
+      ] },
+
+      tha_t12: { name: "達納托斯之塔頂層 (Lv.148~165)", mobs: [
+      { name: "悲哀的阿爾基奧佩", size: "中", hp: 64000, atk: 1380, exp: 32000, jexp: 24000, zeny: 17800, drop: "鋁", card: "悲哀的阿爾基奧佩卡片", eq: ["大主教聖杖"] },
+      { name: "絕望的阿爾基奧佩", size: "中", hp: 66000, atk: 1410, exp: 33200, jexp: 24900, zeny: 18400, drop: "神之金屬", card: "絕望的阿爾基奧佩卡片", eq: ["恰克蘭拳刃"] },
+      { name: "苦惱的阿爾基奧佩", size: "中", hp: 68000, atk: 1440, exp: 34500, jexp: 25870, zeny: 19000, drop: "鋁", card: "苦惱的阿爾基奧佩卡片", eq: ["盧恩頭冠"] },
+      { name: "憎恨的阿爾基奧佩", size: "大", hp: 70500, atk: 1480, exp: 35800, jexp: 26850, zeny: 19700, drop: "神之金屬", card: "憎恨的阿爾基奧佩卡片", eq: ["紫電雙手劍"] },
+      { name: "首領憎恨天使", size: "大", hp: 92000, atk: 1680, exp: 48000, jexp: 36000, zeny: 26000, drop: "神之金屬", card: "憎恨的阿爾基奧佩卡片", eq: ["魔王戰甲"] },
+      { name: "魔劍士 達納托斯的記憶(MVP)", size: "大", hp: 165000, atk: 1880, exp: 78000, jexp: 58500, zeny: 42000, drop: "神之金屬", card: "達納托斯的記憶卡片", eq: ["紫電雙手劍", "盧恩頭冠", "赤焰小惡魔戒指"] }
+      ] },
+
+      abbey02: { name: "無名島修道院 2F (Lv.152~170)", mobs: [
+      { name: "殭屍屠夫", size: "中", hp: 74000, atk: 1520, exp: 38000, jexp: 28500, zeny: 20800, drop: "神之金屬", card: "殭屍屠夫卡片", eq: ["狂暴颶風斧"] },
+      { name: "狂暴邪骸浪人", size: "中", hp: 76500, atk: 1560, exp: 39500, jexp: 29620, zeny: 21500, drop: "神之金屬", card: "邪骸浪人卡片", eq: ["恰克蘭拳刃"] },
+      { name: "女妖", size: "中", hp: 78000, atk: 1590, exp: 40500, jexp: 30370, zeny: 22000, drop: "鋁", card: "女妖卡片", eq: ["電子吉他"] },
+      { name: "死靈法師", size: "中", hp: 81000, atk: 1640, exp: 42200, jexp: 31650, zeny: 22900, drop: "神之金屬", card: "死靈法師卡片", eq: ["大巫師之杖"] },
+      { name: "狂暴死靈法師", size: "中", hp: 108000, atk: 1850, exp: 58000, jexp: 43500, zeny: 31000, drop: "神之金屬", card: "死靈法師卡片", eq: ["大巫師之杖", "暴徒領巾"] },
+      { name: "墮落大神官 悉潘(MVP)", size: "中", hp: 195000, atk: 2100, exp: 92000, jexp: 69000, zeny: 49000, drop: "神之金屬", card: "墮落大神官卡片", eq: ["大主教聖杖", "熾天使花冠", "時光靈巧靴"] }
+      ] },
+
+      moc_fild22: { name: "夢羅克次元裂縫 (Lv.160~178)", mobs: [
+      { name: "次元的物質型", size: "大", hp: 88000, atk: 1720, exp: 46500, jexp: 34870, zeny: 25000, drop: "神之金屬", card: "次元的物質型卡片", eq: ["白銀神盾"] },
+      { name: "次元的精神型", size: "中", hp: 91000, atk: 1760, exp: 48200, jexp: 36150, zeny: 25900, drop: "鋁", card: "次元的精神型卡片", eq: ["大巫師之杖"] },
+      { name: "次元的人間型", size: "中", hp: 94000, atk: 1810, exp: 50000, jexp: 37500, zeny: 26800, drop: "神之金屬", card: "次元的人間型卡片", eq: ["暴徒領巾"] },
+      { name: "次元的天使型", size: "大", hp: 98000, atk: 1860, exp: 52500, jexp: 39370, zeny: 28000, drop: "神之金屬", card: "次元的天使型卡片", eq: ["熾天使之弓"] },
+      { name: "狂暴次元的天使型", size: "大", hp: 128000, atk: 2120, exp: 70000, jexp: 52500, zeny: 37000, drop: "神之金屬", card: "次元的天使型卡片", eq: ["魔王戰甲"] },
+      { name: "傷痕累累的夢羅克(MVP)", size: "大", hp: 235000, atk: 2380, exp: 112000, jexp: 84000, zeny: 59000, drop: "神之金屬", card: "魔王夢羅克卡片", eq: ["魔王戰甲", "時光幸運靴", "赤焰小惡魔戒指"] }
+      ] },
+
+      tur_d04_i: { name: "幻影龜島 秘穴 (Lv.168~185)", mobs: [
+      { name: "幻影岩石龜", size: "大", hp: 108000, atk: 1960, exp: 58000, jexp: 43500, zeny: 30800, drop: "神之金屬", card: "幻影岩石龜卡片", eq: ["白銀神盾"] },
+      { name: "幻影風靈龜", size: "大", hp: 112000, atk: 2010, exp: 60500, jexp: 45370, zeny: 32000, drop: "鋁", card: "幻影風靈龜卡片", eq: ["時光幸運靴"] },
+      { name: "幻影水靈龜", size: "大", hp: 115000, atk: 2050, exp: 62500, jexp: 46870, zeny: 33000, drop: "鋁", card: "幻影水靈龜卡片", eq: ["時光靈巧靴"] },
+      { name: "幻影火焰龜", size: "大", hp: 119000, atk: 2100, exp: 65000, jexp: 48750, zeny: 34200, drop: "神之金屬", card: "幻影火焰龜卡片", eq: ["魔王戰甲"] },
+      { name: "首領幻影火焰龜", size: "大", hp: 155000, atk: 2380, exp: 86000, jexp: 64500, zeny: 45000, drop: "神之金屬", card: "幻影火焰龜卡片", eq: ["魔王戰甲", "巴基力斗篷"] },
+      { name: "幻影烏龜將軍(MVP)", size: "大", hp: 280000, atk: 2680, exp: 135000, jexp: 101250, zeny: 71000, drop: "神之金屬", card: "幻影烏龜將軍卡片", eq: ["紫電雙手劍", "狂暴颶風斧", "赤焰小惡魔戒指"] }
+      ] },
+
+      prt_mz03_i: { name: "幻影迷宮 試煉場 (Lv.180~198)", mobs: [
+      { name: "幻影獵蠅", size: "小", hp: 132000, atk: 2250, exp: 74000, jexp: 55500, zeny: 38500, drop: "鋁", card: "幻影獵蠅卡片", eq: ["巴基力斗篷"] },
+      { name: "幻影螳螂", size: "中", hp: 138000, atk: 2320, exp: 77500, jexp: 58120, zeny: 40200, drop: "神之金屬", card: "幻影螳螂卡片", eq: ["恰克蘭拳刃"] },
+      { name: "幻影狂暴野豬", size: "大", hp: 145000, atk: 2400, exp: 81500, jexp: 61120, zeny: 42000, drop: "神之金屬", card: "幻影狂暴野豬卡片", eq: ["魔王戰甲"] },
+      { name: "幻影小巴風特", size: "大", hp: 152000, atk: 2480, exp: 85500, jexp: 64120, zeny: 44000, drop: "神之金屬", card: "幻影小巴風特卡片", eq: ["暴徒領巾"] },
+      { name: "首領幻影小巴風特", size: "大", hp: 198000, atk: 2780, exp: 112000, jexp: 84000, zeny: 57000, drop: "神之金屬", card: "幻影小巴風特卡片", eq: ["暴徒領巾", "時光幸運靴"] },
+      { name: "混沌巴風特(MVP)", size: "大", hp: 350000, atk: 3100, exp: 168000, jexp: 126000, zeny: 86000, drop: "神之金屬", card: "混沌巴風特卡片", eq: ["紫電雙手劍", "魔王戰甲", "赤焰小惡魔戒指"] }
+      ] },
+
+      lhz_dun_n: { name: "生體研究所 戰死者之墓 (Lv.195~215)", mobs: [
+      { name: "戰死者的闇●神官", size: "中", hp: 175000, atk: 2680, exp: 98000, jexp: 73500, zeny: 50000, drop: "神之金屬", card: "戰死者神官卡片", eq: ["大主教聖杖", "熾天使花冠"] },
+      { name: "戰死者的闇●超魔導師", size: "中", hp: 180000, atk: 2740, exp: 101000, jexp: 75750, zeny: 51500, drop: "鋁", card: "戰死者超魔導卡片", eq: ["大巫師之杖", "盧恩頭冠"] },
+      { name: "戰死者的闇●神射手", size: "中", hp: 185000, atk: 2800, exp: 104000, jexp: 78000, zeny: 53000, drop: "鋁", card: "戰死者神射手卡片", eq: ["熾天使之弓", "時光靈巧靴"] },
+      { name: "戰死者的闇●十字刺客", size: "中", hp: 192000, atk: 2880, exp: 108000, jexp: 81000, zeny: 55000, drop: "神之金屬", card: "戰死者十字刺客卡片", eq: ["恰克蘭拳刃", "暴徒領巾"] },
+      { name: "戰死者的闇●騎士領主", size: "中", hp: 200000, atk: 2960, exp: 112500, jexp: 84370, zeny: 57200, drop: "神之金屬", card: "戰死者騎士領主卡片", eq: ["紫電雙手劍", "魔王戰甲"] },
+      { name: "無名劍士 賽依連(MVP)", size: "大", hp: 440000, atk: 3550, exp: 215000, jexp: 161250, zeny: 108000, drop: "神之金屬", card: "無名劍士賽依連卡片", eq: ["紫電雙手劍", "白銀神盾", "時光幸運靴"] }
+      ] },
+
+      odin_past: { name: "古代奧丁神殿 (Lv.210~228)", mobs: [
+      { name: "古代監視者", size: "大", hp: 225000, atk: 3180, exp: 128000, jexp: 96000, zeny: 65000, drop: "神之金屬", card: "古代監視者卡片", eq: ["白銀神盾"] },
+      { name: "古代慰勞者", size: "中", hp: 232000, atk: 3250, exp: 132000, jexp: 99000, zeny: 67000, drop: "鋁", card: "古代慰勞者卡片", eq: ["熾天使花冠"] },
+      { name: "古代執行者", size: "大", hp: 240000, atk: 3340, exp: 137000, jexp: 102750, zeny: 69500, drop: "神之金屬", card: "古代執行者卡片", eq: ["紫電雙手劍"] },
+      { name: "古代天怒天使", size: "大", hp: 250000, atk: 3420, exp: 143000, jexp: 107250, zeny: 72500, drop: "神之金屬", card: "古代天怒天使卡片", eq: ["魔王戰甲"] },
+      { name: "狂暴古代天怒天使", size: "大", hp: 320000, atk: 3820, exp: 185000, jexp: 138750, zeny: 92000, drop: "神之金屬", card: "古代天怒天使卡片", eq: ["魔王戰甲", "巴基力斗篷"] },
+      { name: "墮落天使 蘭特克力斯(MVP)", size: "大", hp: 550000, atk: 4150, exp: 270000, jexp: 202500, zeny: 135000, drop: "神之金屬", card: "墮落蘭特克力斯卡片", eq: ["熾天使花冠", "魔王戰甲", "赤焰小惡魔戒指"] }
+      ] },
+
+      gl_cas01_: { name: "深淵古城 騎士團 (Lv.225~240)", mobs: [
+      { name: "汚染的幽靈弓箭手", size: "中", hp: 275000, atk: 3650, exp: 158000, jexp: 118500, zeny: 79500, drop: "鋁", card: "汚染幽靈弓箭手卡片", eq: ["熾天使之弓"] },
+      { name: "深淵幽靈劍士", size: "中", hp: 285000, atk: 3750, exp: 164000, jexp: 123000, zeny: 82500, drop: "神之金屬", card: "深淵幽靈劍士卡片", eq: ["紫電雙手劍"] },
+      { name: "深淵卡利斯格", size: "大", hp: 295000, atk: 3850, exp: 170000, jexp: 127500, zeny: 85500, drop: "神之金屬", card: "深淵卡利斯格卡片", eq: ["白銀神盾"] },
+      { name: "汚染的深淵騎士", size: "大", hp: 310000, atk: 3980, exp: 179000, jexp: 134250, zeny: 89800, drop: "神之金屬", card: "汚染深淵騎士卡片", eq: ["剛尼爾長矛", "魔王戰甲"] },
+      { name: "首領汚染深淵騎士", size: "大", hp: 395000, atk: 4400, exp: 230000, jexp: 172500, zeny: 115000, drop: "神之金屬", card: "汚染深淵騎士卡片", eq: ["魔王戰甲", "時光幸運靴"] },
+      { name: "汚染的黑暗之王(MVP)", size: "大", hp: 680000, atk: 4800, exp: 335000, jexp: 251250, zeny: 168000, drop: "神之金屬", card: "汚染黑暗之王卡片", eq: ["大巫師之杖", "魔王戰甲", "赤焰小惡魔戒指"] }
+      ] },
+
+      nif_dun02: { name: "尼芙菲姆 亡者宴會廳 (Lv.238~250)", mobs: [
+      { name: "亡靈演奏家", size: "中", hp: 335000, atk: 4220, exp: 195000, jexp: 146250, zeny: 98000, drop: "鋁", card: "亡靈演奏家卡片", eq: ["電子吉他"] },
+      { name: "慘叫的妖精", size: "小", hp: 345000, atk: 4320, exp: 202000, jexp: 151500, zeny: 101500, drop: "鋁", card: "慘叫的妖精卡片", eq: ["薔薇軟鞭"] },
+      { name: "血腥暗殺者", size: "中", hp: 360000, atk: 4450, exp: 212000, jexp: 159000, zeny: 106000, drop: "神之金屬", card: "血腥暗殺者卡片", eq: ["恰克蘭拳刃", "暴徒領巾"] },
+      { name: "死神之影", size: "大", hp: 380000, atk: 4620, exp: 225000, jexp: 168750, zeny: 112500, drop: "神之金屬", card: "死神之影卡片", eq: ["魔王戰甲", "巴基力斗篷"] },
+      { name: "狂暴死神之影", size: "大", hp: 485000, atk: 5100, exp: 288000, jexp: 216000, zeny: 144000, drop: "神之金屬", card: "死神之影卡片", eq: ["魔王戰甲", "赤焰小惡魔戒指"] },
+      { name: "亡者之主 迪斯(MVP)", size: "大", hp: 880000, atk: 5600, exp: 440000, jexp: 330000, zeny: 220000, drop: "神之金屬", card: "亡者之主迪斯卡片", eq: ["紫電雙手劍", "大巫師之杖", "盧恩頭冠", "赤焰小惡魔戒指"] }
+      ] },
+
+      beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
+      { name: "水母", size: "小", hp: 1120, atk: 74, exp: 390, jexp: 292, zeny: 300, drop: "觸角", card: "水母卡片", eq: [] },
+      { name: "梅納海葵", size: "中", hp: 1280, atk: 82, exp: 448, jexp: 336, zeny: 345, drop: "海葵觸手", card: "梅納海葵卡片", eq: ["三叉戟"] },
+      { name: "三頭龍", size: "大", hp: 1480, atk: 90, exp: 520, jexp: 390, zeny: 395, drop: "鋁", card: "三頭龍卡片", eq: ["薔薇鋼盾"] },
+      { name: "狂暴三頭龍", size: "大", hp: 3100, atk: 148, exp: 1120, jexp: 840, zeny: 780, drop: "神之金屬", card: "三頭龍卡片", eq: ["薔薇鋼盾", "三叉戟"] },
+      { name: "海神(Mini)", size: "大", hp: 4200, atk: 185, exp: 1550, jexp: 1160, zeny: 1050, drop: "神之金屬", card: "海神卡片", eq: ["長角之矛"] }
+      ] },
+
+      beach_dun2: { name: "克魔島 北邊洞穴 (Lv.58~75)", mobs: [
+      { name: "豹貓", size: "小", hp: 1850, atk: 106, exp: 650, jexp: 488, zeny: 470, drop: "豹紋外皮", card: "豹貓卡片", eq: ["變形長靴"] },
+      { name: "巡禮者", size: "中", hp: 2050, atk: 115, exp: 720, jexp: 540, zeny: 515, drop: "鋁", card: "巡禮者卡片", eq: ["精靈弓"] },
+      { name: "邪骸浪人", size: "中", hp: 2250, atk: 122, exp: 790, jexp: 592, zeny: 565, drop: "死人遺骨", card: "邪骸浪人卡片", eq: ["刺殺拳刃"] },
+      { name: "鐘乳石巨石怪", size: "大", hp: 2480, atk: 132, exp: 875, jexp: 655, zeny: 620, drop: "神之金屬", card: "鐘乳石巨石怪卡片", eq: ["白銀神盾"] },
+      { name: "狂暴鐘乳石巨石怪", size: "大", hp: 4850, atk: 208, exp: 1780, jexp: 1335, zeny: 1180, drop: "神之金屬", card: "鐘乳石巨石怪卡片", eq: ["白銀神盾", "巴基力鎧甲"] }
+      ] },
+
+      gon_dun01: { name: "崑崙 仙境秘穴 (Lv.65~85)", mobs: [
+      { name: "香煙鬼", size: "中", hp: 2450, atk: 130, exp: 860, jexp: 645, zeny: 615, drop: "鋁", card: "鬼火卡片", eq: [] },
+      { name: "妖仙女", size: "中", hp: 2700, atk: 140, exp: 950, jexp: 712, zeny: 670, drop: "長髮", card: "妖仙女卡片", eq: ["大巫師之杖"] },
+      { name: "拉鍊熊", size: "大", hp: 2950, atk: 152, exp: 1040, jexp: 780, zeny: 725, drop: "熊掌", card: "拉鍊熊卡片", eq: ["狂暴颶風斧"] },
+      { name: "舞獅", size: "大", hp: 3250, atk: 164, exp: 1150, jexp: 862, zeny: 790, drop: "神之金屬", card: "舞獅卡片", eq: ["魔王的外袍"] },
+      { name: "狂暴拉鍊熊", size: "大", hp: 5800, atk: 238, exp: 2150, jexp: 1612, zeny: 1380, drop: "神之金屬", card: "拉鍊熊卡片", eq: ["狂暴颶風斧"] },
+      { name: "黑蛇王(MVP)", size: "大", hp: 19500, atk: 380, exp: 7800, jexp: 5850, zeny: 5400, drop: "神之金屬", card: "黑蛇王卡片", eq: ["大駒短劍", "魔王的外袍", "魔王的戒指"] }
+      ] },
+
+      ama_dun01: { name: "天津町 榻榻米迷宮 (Lv.72~90)", mobs: [
+      { name: "紙妖", size: "中", hp: 3100, atk: 158, exp: 1100, jexp: 825, zeny: 750, drop: "舊書頁", card: "飛行魔書卡片", eq: ["賢者日記"] },
+      { name: "忍蜥", size: "中", hp: 3350, atk: 168, exp: 1190, jexp: 892, zeny: 810, drop: "忍者服碎片", card: "忍蜥卡片", eq: ["刺殺拳刃"] },
+      { name: "邪骸浪人", size: "中", hp: 3550, atk: 176, exp: 1260, jexp: 945, zeny: 855, drop: "鋁", card: "邪骸浪人卡片", eq: ["紅蓮劍"] },
+      { name: "武士火槍兵", size: "中", hp: 3850, atk: 188, exp: 1380, jexp: 1035, zeny: 925, drop: "神之金屬", card: "武士火槍兵卡片", eq: ["紫電雙手劍"] },
+      { name: "首領武士火槍兵", size: "中", hp: 7400, atk: 280, exp: 2800, jexp: 2100, zeny: 1780, drop: "神之金屬", card: "武士火槍兵卡片", eq: ["紫電雙手劍"] },
+      { name: "怨靈武士(MVP)", size: "大", hp: 23500, atk: 440, exp: 9400, jexp: 7050, zeny: 6400, drop: "神之金屬", card: "怨靈武士卡片", eq: ["紫電雙手劍", "盧恩頭冠", "魔王的戒指"] }
+      ] },
+
+      nif_fild01: { name: "尼芙菲姆 死靈原野 (Lv.88~108)", mobs: [
+      { name: "小惡魔", size: "小", hp: 5200, atk: 235, exp: 1920, jexp: 1440, zeny: 1250, drop: "小惡魔角", card: "小惡魔卡片", eq: ["赤焰小惡魔戒指"] },
+      { name: "狂暴邪骸士兵", size: "中", hp: 5600, atk: 248, exp: 2080, jexp: 1560, zeny: 1340, drop: "死人遺骨", card: "狂暴邪骸士兵卡片", eq: ["紅蓮劍"] },
+      { name: "小丑", size: "中", hp: 5950, atk: 262, exp: 2220, jexp: 1665, zeny: 1420, drop: "撲克牌", card: "小丑卡片", eq: ["電子吉他"] },
+      { name: "假面鬼", size: "中", hp: 6300, atk: 278, exp: 2380, jexp: 1785, zeny: 1510, drop: "鋁", card: "假面鬼卡片", eq: ["暴徒領巾"] },
+      { name: "無頭騎士", size: "大", hp: 6850, atk: 298, exp: 2620, jexp: 1965, zeny: 1660, drop: "神之金屬", card: "無頭騎士卡片", eq: ["狂擊之劍", "巴基力鎧甲"] },
+      { name: "死靈騎士(MVP)", size: "大", hp: 29500, atk: 540, exp: 12200, jexp: 9150, zeny: 7900, drop: "神之金屬", card: "死靈騎士卡片", eq: ["狂擊之劍", "巴基力鎧甲", "巴基力斗篷"] }
+      ] },
+
+      lou_dun01: { name: "龍之城 王陵秘穴 (Lv.68~86)", mobs: [
+      { name: "吸血蝙蝠", size: "小", hp: 2550, atk: 134, exp: 895, jexp: 670, zeny: 635, drop: "蝙蝠牙", card: "吸血蝙蝠卡片", eq: [] },
+      { name: "土精", size: "中", hp: 2800, atk: 145, exp: 985, jexp: 738, zeny: 690, drop: "泥塊", card: "土精卡片", eq: ["賢者日記"] },
+      { name: "舞獅", size: "大", hp: 3100, atk: 158, exp: 1100, jexp: 825, zeny: 755, drop: "鋁", card: "舞獅卡片", eq: ["魔王的外袍"] },
+      { name: "虎人", size: "大", hp: 3450, atk: 172, exp: 1230, jexp: 922, zeny: 830, drop: "神之金屬", card: "虎人卡片", eq: ["連擊拳套"] },
+      { name: "狂暴虎人", size: "大", hp: 6600, atk: 258, exp: 2480, jexp: 1860, zeny: 1580, drop: "神之金屬", card: "虎人卡片", eq: ["連擊拳套", "魔王的外袍"] },
+      { name: "白素貞(MVP)", size: "大", hp: 21000, atk: 400, exp: 8400, jexp: 6300, zeny: 5800, drop: "神之金屬", card: "白素貞卡片", eq: ["大主教聖杖", "天使羽翼耳飾", "魔王的外袍"] }
+      ] },
+
+      yuno_fild03: { name: "朱諾 艾爾梅斯高原 (Lv.76~94)", mobs: [
+      { name: "狂暴大腳熊", size: "大", hp: 3650, atk: 180, exp: 1310, jexp: 982, zeny: 880, drop: "熊掌", card: "大腳熊卡片", eq: ["變形長靴"] },
+      { name: "邪惡向日葵", size: "中", hp: 3900, atk: 190, exp: 1400, jexp: 1050, zeny: 935, drop: "植物梗", card: "邪惡向日葵卡片", eq: ["元素魔杖"] },
+      { name: "羊羹", size: "中", hp: 4150, atk: 200, exp: 1490, jexp: 1118, zeny: 990, drop: "鋁", card: "羊羹卡片", eq: ["精靈弓"] },
+      { name: "鳥人哈比", size: "中", hp: 4450, atk: 212, exp: 1610, jexp: 1208, zeny: 1060, drop: "神之金屬", card: "鳥人哈比卡片", eq: ["熾天使之弓"] },
+      { name: "狂暴鳥人哈比", size: "中", hp: 8400, atk: 310, exp: 3200, jexp: 2400, zeny: 1980, drop: "神之金屬", card: "鳥人哈比卡片", eq: ["熾天使之弓", "巴基力斗篷"] },
+      { name: "獅鷲獸(Mini)", size: "大", hp: 14500, atk: 360, exp: 5800, jexp: 4350, zeny: 3750, drop: "神之金屬", card: "獅鷲獸卡片", eq: ["巴基力斗篷", "太陽神頭盔"] }
+      ] },
+
+      ein_dun02: { name: "艾音布羅克 礦山洞穴 2F (Lv.92~112)", mobs: [
+      { name: "廢氣魔", size: "中", hp: 7200, atk: 310, exp: 2820, jexp: 2115, zeny: 1790, drop: "煤炭", card: "廢氣魔卡片", eq: [] },
+      { name: "黃諾博斯", size: "中", hp: 7600, atk: 325, exp: 2980, jexp: 2235, zeny: 1880, drop: "鋁", card: "諾博斯卡片", eq: ["緋紅戰斧"] },
+      { name: "紅諾博斯", size: "中", hp: 8000, atk: 340, exp: 3150, jexp: 2360, zeny: 1980, drop: "神之金屬", card: "諾博斯卡片", eq: ["狂暴颶風斧"] },
+      { name: "溫古力安特", size: "大", hp: 8600, atk: 362, exp: 3420, jexp: 2565, zeny: 2140, drop: "神之金屬", card: "溫古力安特卡片", eq: ["白銀神盾"] },
+      { name: "狂暴溫古力安特", size: "大", hp: 16200, atk: 495, exp: 6800, jexp: 5100, zeny: 3980, drop: "神之金屬", card: "溫古力安特卡片", eq: ["白銀神盾", "時光幸運靴"] },
+      { name: "RSX-0806(MVP)", size: "大", hp: 38000, atk: 640, exp: 16200, jexp: 12150, zeny: 9800, drop: "神之金屬", card: "RSX-0806卡片", eq: ["狂暴颶風斧", "白銀神盾", "時光幸運靴"] }
+      ] },
+
+      jupe_core: { name: "優配擂斯 廢墟中心部 (Lv.115~138)", mobs: [
+      { name: "迪靡克(地)", size: "中", hp: 16500, atk: 560, exp: 7300, jexp: 5475, zeny: 4450, drop: "鋁", card: "迪靡克卡片", eq: ["白銀神盾"] },
+      { name: "迪靡克(水)", size: "中", hp: 17000, atk: 575, exp: 7550, jexp: 5660, zeny: 4600, drop: "鋁", card: "迪靡克卡片", eq: ["時光靈巧靴"] },
+      { name: "迪靡克(風)", size: "中", hp: 17500, atk: 590, exp: 7800, jexp: 5850, zeny: 4750, drop: "神之金屬", card: "迪靡克卡片", eq: ["盧恩頭冠"] },
+      { name: "迪靡克(火)", size: "中", hp: 18200, atk: 610, exp: 8150, jexp: 6110, zeny: 4950, drop: "神之金屬", card: "迪靡克卡片", eq: ["熾天使花冠"] },
+      { name: "狂暴迪靡克", size: "中", hp: 33000, atk: 770, exp: 15200, jexp: 11400, zeny: 8600, drop: "神之金屬", card: "迪靡克卡片", eq: ["盧恩頭冠", "專家戒指"] },
+      { name: "貝思波(MVP)", size: "大", hp: 72000, atk: 1020, exp: 32000, jexp: 24000, zeny: 18500, drop: "神之金屬", card: "貝思波卡片", eq: ["熾天使花冠", "盧恩頭冠", "專家戒指", "赤焰小惡魔戒指"] }
+      ] },
+
+      ice_dun03: { name: "拉赫 冰洞穴 3F (Lv.75~95)", mobs: [
+      { name: "小雪獸", size: "小", hp: 3500, atk: 175, exp: 1250, jexp: 938, zeny: 845, drop: "冰塊", card: "小雪獸卡片", eq: [] },
+      { name: "雪怪", size: "大", hp: 4100, atk: 198, exp: 1480, jexp: 1110, zeny: 980, drop: "鋁", card: "雪怪卡片", eq: ["大巫師之杖"] },
+      { name: "冰泰坦", size: "大", hp: 4650, atk: 218, exp: 1680, jexp: 1260, zeny: 1100, drop: "神之金屬", card: "冰泰坦卡片", eq: ["白銀神盾"] },
+      { name: "狂暴冰泰坦", size: "大", hp: 8900, atk: 325, exp: 3450, jexp: 2588, zeny: 2120, drop: "神之金屬", card: "冰泰坦卡片", eq: ["白銀神盾", "巴基力斗篷"] },
+      { name: "冰暴騎士(MVP)", size: "大", hp: 22500, atk: 420, exp: 9000, jexp: 6750, zeny: 6100, drop: "神之金屬", card: "冰暴騎士卡片", eq: ["大巫師之杖", "巴基力斗篷", "太陽神頭盔"] }
+      ] },
+
+      ra_san05: { name: "阿盧納貝茲 神殿聖域 5F (Lv.95~118)", mobs: [
+      { name: "凡貝爾克", size: "中", hp: 8400, atk: 355, exp: 3420, jexp: 2565, zeny: 2150, drop: "鋁", card: "凡貝爾克卡片", eq: ["盧恩頭冠"] },
+      { name: "伊希拉", size: "中", hp: 8600, atk: 365, exp: 3520, jexp: 2640, zeny: 2210, drop: "鋁", card: "伊希拉卡片", eq: ["熾天使花冠"] },
+      { name: "霍德雷姆林", size: "中", hp: 9200, atk: 385, exp: 3800, jexp: 2850, zeny: 2380, drop: "神之金屬", card: "霍德雷姆林卡片", eq: ["大主教聖杖"] },
+      { name: "狂暴霍德雷姆林", size: "中", hp: 17500, atk: 525, exp: 7450, jexp: 5588, zeny: 4350, drop: "神之金屬", card: "霍德雷姆林卡片", eq: ["大主教聖杖", "白銀神盾"] },
+      { name: "齊爾-D-01(MVP)", size: "中", hp: 46000, atk: 720, exp: 19800, jexp: 14850, zeny: 11800, drop: "神之金屬", card: "齊爾-D-01卡片", eq: ["熾天使花冠", "專家戒指", "魔王戰甲"] }
+      ] },
+
+      abyss_03: { name: "毀葛 深淵湖水洞穴 3F (Lv.108~130)", mobs: [
+      { name: "綠色龍蛋", size: "小", hp: 12200, atk: 460, exp: 5250, jexp: 3938, zeny: 3250, drop: "鋁", card: "七彩地龍卡片", eq: [] },
+      { name: "黃色貝勒斯", size: "大", hp: 13500, atk: 500, exp: 5880, jexp: 4410, zeny: 3620, drop: "神之金屬", card: "貝勒斯卡片", eq: ["剛尼爾長矛"] },
+      { name: "紅色貝勒斯", size: "大", hp: 14200, atk: 520, exp: 6220, jexp: 4665, zeny: 3820, drop: "神之金屬", card: "貝勒斯卡片", eq: ["龍息長矛"] },
+      { name: "黃金貝勒斯", size: "大", hp: 15500, atk: 555, exp: 6850, jexp: 5138, zeny: 4180, drop: "神之金屬", card: "黃金貝勒斯卡片", eq: ["龍息長矛", "魔王戰甲"] },
+      { name: "首領黃金貝勒斯", size: "大", hp: 28500, atk: 710, exp: 12900, jexp: 9675, zeny: 7200, drop: "神之金屬", card: "黃金貝勒斯卡片", eq: ["龍息長矛", "天龍巨劍"] }
+      ] },
+
+      abbey03: { name: "無名島 修道院 3F 最深處 (Lv.165~188)", mobs: [
+      { name: "地獄貴賓犬", size: "中", hp: 98000, atk: 1880, exp: 52500, jexp: 39375, zeny: 28000, drop: "神之金屬", card: "地獄貴賓犬卡片", eq: ["深淵幻影短劍"] },
+      { name: "闇黑屠夫", size: "中", hp: 104000, atk: 1940, exp: 56000, jexp: 42000, zeny: 29800, drop: "神之金屬", card: "殭屍屠夫卡片", eq: ["神匠動力戰斧"] },
+      { name: "狂暴死靈法師", size: "中", hp: 112000, atk: 2020, exp: 60500, jexp: 45375, zeny: 32000, drop: "神之金屬", card: "死靈法師卡片", eq: ["星辰賢者魔杖"] },
+      { name: "別西卜(MVP)", size: "大", hp: 265000, atk: 2580, exp: 128000, jexp: 96000, zeny: 67000, drop: "神之金屬", card: "別西卜卡片", eq: ["亡者之主冥戒", "墮落天使羽翼耳飾", "深淵幻影短劍"] }
+      ] },
+
+       hero_in4: { name: "次元裂縫 魔神殿 (Lv.235~250)", mobs: [
+      { name: "再生半龍人", size: "大", hp: 325000, atk: 4150, exp: 190000, jexp: 142500, zeny: 95000, drop: "神之金屬", card: "魔神使徒卡片", eq: ["天龍巨劍"] },
+      { name: "再生阿哈特", size: "大", hp: 345000, atk: 4320, exp: 202000, jexp: 151500, zeny: 101500, drop: "神之金屬", card: "魔神使徒卡片", eq: ["深淵支配者戰甲"] },
+      { name: "再生希奈梅", size: "中", hp: 360000, atk: 4450, exp: 212000, jexp: 159000, zeny: 106000, drop: "神之金屬", card: "魔神使徒卡片", eq: ["星辰賢者魔杖"] },
+      { name: "狂暴魔神使徒", size: "大", hp: 465000, atk: 4980, exp: 275000, jexp: 206250, zeny: 138000, drop: "神之金屬", card: "魔神使徒卡片", eq: ["深淵支配者戰甲", "混沌巴風特角冠"] },
+      { name: "絕望之神 夢羅克(MVP)", size: "大", hp: 960000, atk: 5950, exp: 485000, jexp: 363750, zeny: 245000, drop: "神之金屬", card: "絕望之神夢羅克卡片", eq: ["天龍巨劍", "星辰賢者魔杖", "混沌巴風特角冠", "亡者之主冥戒"] }
+      ] },
+
+      mosk_dun03: { name: "莫斯科比亞 幽暗森林深處 (Lv.82~102)", mobs: [
+      { name: "妖君", size: "中", hp: 4550, atk: 215, exp: 1650, jexp: 1238, zeny: 1080, drop: "道符", card: "妖道卡片", eq: ["元素魔杖"] },
+      { name: "芭芭雅卡", size: "中", hp: 4900, atk: 228, exp: 1790, jexp: 1342, zeny: 1165, drop: "鋁", card: "芭芭雅卡卡片", eq: ["大巫師之杖"] },
+      { name: "烏賊魔", size: "大", hp: 5350, atk: 245, exp: 1980, jexp: 1485, zeny: 1280, drop: "神之金屬", card: "烏賊魔卡片", eq: ["巴基力鎧甲"] },
+      { name: "狂暴烏賊魔", size: "大", hp: 10200, atk: 365, exp: 3980, jexp: 2985, zeny: 2420, drop: "神之金屬", card: "烏賊魔卡片", eq: ["巴基力鎧甲", "魔王的戒指"] },
+      { name: "波伊塔塔(MVP)", size: "大", hp: 27500, atk: 510, exp: 11200, jexp: 8400, zeny: 7350, drop: "神之金屬", card: "波伊塔塔卡片", eq: ["大巫師之杖", "巴基力鎧甲", "魔王的戒指"] }
+      ] },
+
+      bra_dun02: { name: "巴西利亞 瀑布洞穴 2F (Lv.96~118)", mobs: [
+      { name: "食人魚", size: "小", hp: 8500, atk: 360, exp: 3480, jexp: 2610, zeny: 2180, drop: "鋁", card: "食人魚卡片", eq: [] },
+      { name: "無頭騾", size: "中", hp: 9100, atk: 382, exp: 3750, jexp: 2812, zeny: 2350, drop: "鋁", card: "無頭騾卡片", eq: ["變形長靴"] },
+      { name: "庫拉卡", size: "大", hp: 9800, atk: 405, exp: 4080, jexp: 3060, zeny: 2540, drop: "神之金屬", card: "庫拉卡卡片", eq: ["熾天使之弓"] },
+      { name: "狂暴無頭騾", size: "中", hp: 18500, atk: 545, exp: 7900, jexp: 5925, zeny: 4600, drop: "神之金屬", card: "無頭騾卡片", eq: ["變形長靴", "專家戒指"] },
+      { name: "博依塔塔(MVP)", size: "大", hp: 44000, atk: 700, exp: 18800, jexp: 14100, zeny: 11400, drop: "神之金屬", card: "博依塔塔卡片", eq: ["熾天使之弓", "變形長靴", "專家戒指"] }
+      ] },
+
+      "1@mist": { name: "霧林迷宮 幻境 (Lv.128~148)", mobs: [
+      { name: "小花園蟲", size: "小", hp: 28500, atk: 810, exp: 13200, jexp: 9900, zeny: 7800, drop: "鋁", card: "小花園蟲卡片", eq: ["暴徒領巾"] },
+      { name: "安格拉螳螂", size: "中", hp: 31000, atk: 860, exp: 14500, jexp: 10875, zeny: 8500, drop: "神之金屬", card: "安格拉螳螂卡片", eq: ["恰克蘭拳刃"] },
+      { name: "帕邁", size: "中", hp: 33500, atk: 905, exp: 15800, jexp: 11850, zeny: 9200, drop: "神之金屬", card: "安格拉螳螂卡片", eq: ["盧恩頭冠"] },
+      { name: "狂暴安格拉螳螂", size: "中", hp: 56000, atk: 1180, exp: 27500, jexp: 20625, zeny: 15200, drop: "神之金屬", card: "安格拉螳螂卡片", eq: ["恰克蘭拳刃", "暴徒領巾"] },
+      { name: "失落之龍(MVP)", size: "大", hp: 88000, atk: 1320, exp: 39500, jexp: 29625, zeny: 22500, drop: "神之金屬", card: "失落之龍卡片", eq: ["盧恩頭冠", "暴徒領巾", "魔王戰甲"] }
+      ] },
+
+      dic_dun02: { name: "艾爾迪卡斯特 斯卡勒伯蟲洞 2F (Lv.145~168)", mobs: [
+      { name: "獨角甲蟲", size: "大", hp: 58000, atk: 1290, exp: 28500, jexp: 21375, zeny: 16000, drop: "鋁", card: "獨角甲蟲卡片", eq: ["帝國聖盾"] },
+      { name: "雙角甲蟲", size: "大", hp: 62000, atk: 1350, exp: 30800, jexp: 23100, zeny: 17200, drop: "神之金屬", card: "獨角甲蟲卡片", eq: ["神匠動力戰斧"] },
+      { name: "鹿角甲蟲", size: "大", hp: 66500, atk: 1420, exp: 33500, jexp: 25125, zeny: 18600, drop: "神之金屬", card: "鹿角甲蟲卡片", eq: ["時光幸運靴"] },
+      { name: "狂暴鹿角甲蟲", size: "大", hp: 98000, atk: 1750, exp: 51500, jexp: 38625, zeny: 27800, drop: "神之金屬", card: "鹿角甲蟲卡片", eq: ["神匠動力戰斧", "帝國聖盾"] },
+      { name: "女王甲蟲 斯卡勒伯(MVP)", size: "大", hp: 178000, atk: 1980, exp: 84000, jexp: 63000, zeny: 45000, drop: "神之金屬", card: "女王甲蟲卡片", eq: ["神匠動力戰斧", "帝國聖盾", "時光幸運靴"] }
+      ] },
+
+       "1@ctower": { name: "次元裂縫 星座之塔頂層 (Lv.242~250)", mobs: [
+      { name: "星辰監視者", size: "大", hp: 365000, atk: 4520, exp: 216000, jexp: 162000, zeny: 108000, drop: "神之金屬", card: "星界魔導士卡片", eq: ["星辰賢者魔杖"] },
+      { name: "星界魔導士", size: "中", hp: 385000, atk: 4680, exp: 228000, jexp: 171000, zeny: 114000, drop: "鋁", card: "星界魔導士卡片", eq: ["元素支配者法典"] },
+      { name: "星界劍士", size: "中", hp: 405000, atk: 4850, exp: 242000, jexp: 181500, zeny: 121000, drop: "神之金屬", card: "星界劍士卡片", eq: ["天龍巨劍"] },
+      { name: "狂暴星界執行者", size: "大", hp: 520000, atk: 5450, exp: 312000, jexp: 234000, zeny: 156000, drop: "神之金屬", card: "星界劍士卡片", eq: ["深淵支配者戰甲", "戰死者榮耀頭盔"] },
+      { name: "星界之王 納格法爾(MVP)", size: "大", hp: 1100000, atk: 6500, exp: 560000, jexp: 420000, zeny: 280000, drop: "神之金屬", card: "星界之王納格法爾卡片", eq: ["天龍巨劍", "星辰賢者魔杖", "深淵支配者戰甲", "亡者之主冥戒"] }
+      ] },
+
+      ein_fild08: { name: "艾音布羅克 原野 (Lv.40~55)", mobs: [
+      { name: "金屬波利", size: "中", hp: 920, atk: 64, exp: 318, jexp: 240, zeny: 248, drop: "鐵礦石", card: "金屬波利卡片", eq: [] },
+      { name: "狸貓", size: "小", hp: 980, atk: 68, exp: 340, jexp: 255, zeny: 262, drop: "狸貓葉", card: "狸貓卡片", eq: ["斗篷"] },
+      { name: "魔羌", size: "中", hp: 1050, atk: 72, exp: 365, jexp: 275, zeny: 280, drop: "鋁原石", card: "魔羌卡片", eq: ["戰士長靴"] },
+      { name: "波利之王", size: "小", hp: 1180, atk: 78, exp: 415, jexp: 312, zeny: 318, drop: "神之金屬原石", card: "波利之王卡片", eq: ["蘋果頭飾"] }
+      ] },
+
+      lhz_fild01: { name: "里希塔樂鎮 雷根修蘆原野 (Lv.55~70)", mobs: [
+      { name: "金屬波利", size: "中", hp: 1620, atk: 95, exp: 565, jexp: 425, zeny: 415, drop: "鋁", card: "金屬波利卡片", eq: [] },
+      { name: "微風", size: "小", hp: 1750, atk: 102, exp: 610, jexp: 458, zeny: 445, drop: "風靈原石", card: "微風卡片", eq: ["精靈弓"] },
+      { name: "畢帝特地龍", size: "大", hp: 1880, atk: 108, exp: 660, jexp: 495, zeny: 478, drop: "神之金屬", card: "畢帝特地龍卡片", eq: ["長角之矛"] },
+      { name: "狂暴微風", size: "小", hp: 3500, atk: 160, exp: 1290, jexp: 968, zeny: 875, drop: "神之金屬", card: "微風卡片", eq: ["精靈弓", "代批之斗篷"] }
+      ] },
+
+      tur_dun02: { name: "烏龜島 秘穴中心 (Lv.62~78)", mobs: [
+      { name: "岩石龜", size: "大", hp: 2200, atk: 120, exp: 770, jexp: 578, zeny: 555, drop: "鋁", card: "岩石龜卡片", eq: ["白銀神盾"] },
+      { name: "風靈龜", size: "大", hp: 2300, atk: 125, exp: 810, jexp: 608, zeny: 580, drop: "鋁", card: "風靈龜卡片", eq: ["變形長靴"] },
+      { name: "水靈龜", size: "大", hp: 2380, atk: 128, exp: 835, jexp: 625, zeny: 598, drop: "神之金屬", card: "水靈龜卡片", eq: [] },
+      { name: "火焰龜", size: "大", hp: 2480, atk: 132, exp: 875, jexp: 655, zeny: 620, drop: "神之金屬", card: "火焰龜卡片", eq: ["狂擊之劍"] },
+      { name: "烏龜將軍(MVP)", size: "大", hp: 15500, atk: 330, exp: 6200, jexp: 4650, zeny: 4300, drop: "神之金屬", card: "烏龜將軍卡片", eq: ["紫電雙手劍", "狂擊之劍", "魔王的戒指"] }
+      ] },
+
+      pay_d03_i: { name: "幻影斐揚 扭曲月夜 (Lv.158~175)", mobs: [
+      { name: "憤怒的妖道", size: "中", hp: 82000, atk: 1660, exp: 43000, jexp: 32250, zeny: 23200, drop: "鋁", card: "憤怒妖道卡片", eq: ["元素支配者法典"] },
+      { name: "憤怒的鬼女", size: "中", hp: 85000, atk: 1700, exp: 44800, jexp: 33600, zeny: 24100, drop: "神之金屬", card: "憤怒鬼女卡片", eq: ["墮落天使斗篷"] },
+      { name: "憤怒的九尾狐", size: "大", hp: 89000, atk: 1750, exp: 47000, jexp: 35250, zeny: 25200, drop: "神之金屬", card: "憤怒九尾狐卡片", eq: ["幻影極限戰靴"] },
+      { name: "憤怒的月夜貓(MVP)", size: "大", hp: 220000, atk: 2280, exp: 105000, jexp: 78750, zeny: 55000, drop: "神之金屬", card: "憤怒月夜貓卡片", eq: ["墮落天使斗篷", "幻影極限戰靴", "墮落天使羽翼耳飾"] }
+      ] },
+
+      ice_d03_i: { name: "幻影冰洞 永凍深淵 (Lv.172~190)", mobs: [
+      { name: "憤怒的雪怪", size: "大", hp: 115000, atk: 2050, exp: 62500, jexp: 46875, zeny: 33000, drop: "鋁", card: "憤怒雪怪卡片", eq: ["星辰賢者魔杖"] },
+      { name: "憤怒的冰泰坦", size: "大", hp: 122000, atk: 2140, exp: 66800, jexp: 50100, zeny: 35200, drop: "神之金屬", card: "憤怒冰泰坦卡片", eq: ["幻影守護神盾"] },
+      { name: "首領憤怒冰泰坦", size: "大", hp: 162000, atk: 2450, exp: 90000, jexp: 67500, zeny: 47000, drop: "神之金屬", card: "憤怒冰泰坦卡片", eq: ["星辰賢者魔杖", "元素支配者法典"] },
+      { name: "覺醒冰暴騎士(MVP)", size: "大", hp: 310000, atk: 2880, exp: 150000, jexp: 112500, zeny: 78000, drop: "神之金屬", card: "覺醒冰暴騎士卡片", eq: ["星辰賢者魔杖", "元素支配者法典", "次元裂縫魔戒"] }
+      ] },
+
+      "1@lab": { name: "中央實驗室 毀滅邊緣 (Lv.215~235)", mobs: [
+      { name: "暴走實驗體", size: "中", hp: 245000, atk: 3380, exp: 140000, jexp: 105000, zeny: 71000, drop: "鋁", card: "戰死者超魔導卡片", eq: ["戰死者榮耀頭盔"] },
+      { name: "魔神化艾勒梅斯", size: "中", hp: 255000, atk: 3480, exp: 146000, jexp: 109500, zeny: 74000, drop: "神之金屬", card: "戰死者十字刺客卡片", eq: ["影武雙刃拳刃"] },
+      { name: "魔神化賽依連", size: "中", hp: 268000, atk: 3600, exp: 154000, jexp: 115500, zeny: 78000, drop: "神之金屬", card: "戰死者騎士領主卡片", eq: ["戰死者霸王戰靴"] },
+      { name: "毀滅之神 夢羅克幼體(MVP)", size: "大", hp: 620000, atk: 4550, exp: 305000, jexp: 228750, zeny: 152000, drop: "神之金屬", card: "毀滅夢羅克幼體卡片", eq: ["戰死者榮耀頭盔", "戰死者霸王戰靴", "深淵支配者戰甲"] }
+      ] },
+
+      yuno_fild04: { name: "朱諾 諾可羅德山麓 (Lv.48~62)", mobs: [
+      { name: "噬人花", size: "中", hp: 1320, atk: 82, exp: 460, jexp: 345, zeny: 350, drop: "食人花根", card: "噬人花卡片", eq: ["元素魔杖"] },
+      { name: "妖道", size: "中", hp: 1420, atk: 86, exp: 495, jexp: 372, zeny: 375, drop: "道符", card: "妖道卡片", eq: ["長杖"] },
+      { name: "魔羌", size: "中", hp: 1500, atk: 90, exp: 525, jexp: 394, zeny: 395, drop: "鋁原石", card: "魔羌卡片", eq: ["戰士長靴"] },
+      { name: "首領魔羌", size: "中", hp: 3150, atk: 150, exp: 1150, jexp: 862, zeny: 795, drop: "神之金屬原石", card: "魔羌卡片", eq: ["戰士長靴", "獵人之弓"] }
+      ] },
+
+      um_fild02: { name: "汶巴拉 烏坦族雨林 (Lv.52~68)", mobs: [
+      { name: "長老樹精", size: "大", hp: 1580, atk: 93, exp: 550, jexp: 412, zeny: 410, drop: "木塊", card: "長老樹精卡片", eq: ["巫杖魂咬"] },
+      { name: "伍坦彈弓手", size: "中", hp: 1680, atk: 98, exp: 588, jexp: 440, zeny: 435, drop: "鋁", card: "伍坦彈弓手卡片", eq: ["精靈弓"] },
+      { name: "伍坦戰士", size: "中", hp: 1780, atk: 104, exp: 625, jexp: 468, zeny: 460, drop: "神之金屬原石", card: "伍坦戰士卡片", eq: ["緋紅戰斧"] },
+      { name: "森林妖精", size: "小", hp: 1850, atk: 108, exp: 650, jexp: 488, zeny: 475, drop: "鋁", card: "森林妖精卡片", eq: ["變形長靴"] }
+      ] },
+
+      lhz_fild03: { name: "里希塔樂鎮 機械人原野 (Lv.85~102)", mobs: [
+      { name: "畢帝特飛龍", size: "大", hp: 4850, atk: 222, exp: 1780, jexp: 1335, zeny: 1160, drop: "鋁", card: "畢帝特飛龍卡片", eq: ["長角之矛"] },
+      { name: "維納斯機械人", size: "大", hp: 5250, atk: 240, exp: 1940, jexp: 1455, zeny: 1260, drop: "神之金屬", card: "機械人卡片", eq: ["白銀神盾"] },
+      { name: "阿修羅機械人", size: "大", hp: 5650, atk: 256, exp: 2100, jexp: 1575, zeny: 1350, drop: "神之金屬", card: "機械人卡片", eq: ["狂暴颶風斧"] },
+      { name: "狂暴阿修羅機械人", size: "大", hp: 10800, atk: 380, exp: 4250, jexp: 3188, zeny: 2580, drop: "神之金屬", card: "機械人卡片", eq: ["狂暴颶風斧", "白銀神盾"] }
+      ] },
+
+      ein_d02_i: { name: "幻影泰迪熊 艾因貝赫礦山 (Lv.162~180)", mobs: [
+      { name: "勞動型泰迪熊", size: "小", hp: 92000, atk: 1780, exp: 49000, jexp: 36750, zeny: 26200, drop: "鋁", card: "邪惡泰迪熊卡片", eq: ["幻影極限戰靴"] },
+      { name: "邪惡泰迪熊", size: "小", hp: 96000, atk: 1840, exp: 51500, jexp: 38625, zeny: 27400, drop: "神之金屬", card: "邪惡泰迪熊卡片", eq: ["戰死者榮耀頭盔"] },
+      { name: "精神崩潰泰迪熊", size: "中", hp: 102000, atk: 1920, exp: 55000, jexp: 41250, zeny: 29200, drop: "神之金屬", card: "邪惡泰迪熊卡片", eq: ["神匠動力戰斧"] },
+      { name: "閃亮泰迪熊(MVP)", size: "大", hp: 245000, atk: 2460, exp: 118000, jexp: 88500, zeny: 61500, drop: "神之金屬", card: "閃亮泰迪熊卡片", eq: ["戰死者榮耀頭盔", "幻影極限戰靴", "達納托斯記憶徽章"] }
+      ] },
+
+      gef_d01_i: { name: "幻影吸血鬼 吉芬地下 (Lv.175~195)", mobs: [
+      { name: "甜美夢魘", size: "大", hp: 120000, atk: 2120, exp: 65500, jexp: 49125, zeny: 34500, drop: "鋁", card: "甜美夢魘卡片", eq: ["星辰賢者魔杖"] },
+      { name: "狂暴傀儡娃娃", size: "中", hp: 126000, atk: 2190, exp: 69500, jexp: 52125, zeny: 36400, drop: "神之金屬", card: "甜美夢魘卡片", eq: ["亡者之主冥戒"] },
+      { name: "無頭騎士領主", size: "大", hp: 134000, atk: 2280, exp: 74500, jexp: 55875, zeny: 38800, drop: "神之金屬", card: "無頭騎士卡片", eq: ["天龍巨劍"] },
+      { name: "德古拉伯爵(MVP)", size: "大", hp: 330000, atk: 2980, exp: 160000, jexp: 120000, zeny: 82000, drop: "神之金屬", card: "德古拉伯爵卡片", eq: ["亡者之主冥戒", "星辰賢者魔杖", "深淵暗影面罩"] }
+      ] },
+
+      jor_nest: { name: "伊斯加爾特 蛇神之溫床 (Lv.245~250)", mobs: [
+      { name: "冰霜蛇妖", size: "大", hp: 390000, atk: 4750, exp: 232000, jexp: 174000, zeny: 116000, drop: "鋁", card: "深淵蛇神衛士卡片", eq: ["星辰賢者魔杖"] },
+      { name: "深淵蛇神衛士", size: "大", hp: 415000, atk: 4950, exp: 248000, jexp: 186000, zeny: 124000, drop: "神之金屬", card: "深淵蛇神衛士卡片", eq: ["天龍巨劍"] },
+      { name: "狂暴深淵蛇神衛士", size: "大", hp: 540000, atk: 5580, exp: 325000, jexp: 243750, zeny: 162000, drop: "神之金屬", card: "深淵蛇神衛士卡片", eq: ["深淵支配者戰甲", "混沌巴風特角冠"] },
+      { name: "原初之蛇 耶夢加得(MVP)", size: "大", hp: 1250000, atk: 6850, exp: 640000, jexp: 480000, zeny: 320000, drop: "神之金屬", card: "耶夢加得卡片", eq: ["天龍巨劍", "深淵支配者戰甲", "混沌巴風特角冠", "亡者之主冥戒"] }
+      ] }
+      };
+
+      try {
+      if (typeof MAPS !== "undefined") {
+      Object.assign(MAPS, fullMaps);
+      }
+      } catch (e) {}
+      const GROUPS = [
+      { label: "【普隆德拉周邊與下水道】", keys: ["prt_fild08", "prt_fild07", "prt_fild06", "prt_fild01", "prt_sewb1", "prt_sewb2", "prt_sewb3", "prt_sewb4"] },
+      { label: "【斐揚森林與斐揚洞穴 1~5F】", keys: ["pay_fild01", "pay_dun00", "pay_dun01", "pay_dun02", "pay_dun03", "pay_dun04"] },
+      { label: "【依斯魯得海底洞穴 1~5F】", keys: ["iz_dun00", "iz_dun01", "iz_dun02", "iz_dun03", "iz_dun04"] },
+      { label: "【妙勒尼礦場與吉芬地下 1~3F】", keys: ["mjo_dun01", "mjo_dun02", "mjo_dun03", "gef_dun00", "gef_dun01", "gef_dun02"] },
+      { label: "【夢羅克金字塔與斯芬克斯全層】", keys: ["moc_pryd01", "moc_pryd02", "moc_pryd03", "moc_pryd04", "moc_prydb1", "moc_prydb2", "in_sphinx1", "in_sphinx2", "in_sphinx3", "in_sphinx4", "in_sphinx5"] },
+      { label: "【薑餅城與艾爾帕蘭鐘塔地上/地下】", keys: ["xmas_dun01", "xmas_dun02", "c_tower1", "c_tower2", "c_tower3", "c_tower4", "alde_dun01", "alde_dun02", "alde_dun03", "alde_dun04"] },
+      { label: "【克雷斯特漢姆古城全區】", keys: ["gl_church", "gl_prison", "gl_prison1", "gl_knt01", "gl_knt02", "gl_chyard"] },
+      { label: "【經典副地圖：原野、雨林、烏龜島、克魔島、崑崙、天津町與異國】", keys: ["ein_fild08", "yuno_fild04", "um_fild02", "lhz_fild01", "tur_dun02", "beach_dun", "beach_dun2", "gon_dun01", "ama_dun01", "lou_dun01", "yuno_fild03", "mosk_dun03", "lhz_fild03", "bra_dun02", "nif_fild01"] },
+      { label: "【聖域、冰洞與古代遺跡：拉赫、艾音布羅克、深淵湖水與優配擂斯】", keys: ["ice_dun03", "ein_dun02", "ra_san05", "abyss_03", "jupe_core"] },
+      { label: "【諾可羅德、托爾火山與生體研究所 1~4F】", keys: ["mag_dun01", "mag_dun02", "thor_v01", "thor_v02", "thor_v03", "lhz_dun01", "lhz_dun02", "lhz_dun03", "lhz_dun04"] },
+      { label: "【四轉進階：霧林迷宮、蟲洞、奧丁、達納托斯、無名島與幻影副本】", keys: ["1@mist", "odin_tem03", "dic_dun02", "tha_t12", "abbey02", "pay_d03_i", "moc_fild22", "ein_d02_i", "abbey03", "tur_d04_i", "ice_d03_i", "gef_d01_i"] },
+      { label: "【四轉終極：幻影迷宮、戰死者、古代奧丁、中央實驗室、魔神殿與蛇神溫床】", keys: ["prt_mz03_i", "lhz_dun_n", "odin_past", "1@lab", "gl_cas01_", "nif_dun02", "hero_in4", "1@ctower", "jor_nest"] }
+      ];
+
+
+
+      function syncFullMaps() {
+      let targetMaps = fullMaps;
+      try { if (typeof MAPS !== "undefined") targetMaps = MAPS; } catch (e) {}
+      const sel = document.getElementById("c-map");
+      if (!sel) return;
+      if (sel.getAttribute("data-sorted") !== "1") {
+      let cur = sel.value;
+      try { if (typeof state !== "undefined" && state.chars) cur = state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0].map; } catch (e) {}
+      const lt = String.fromCharCode(60);
+      const gt = String.fromCharCode(62);
+      sel.innerHTML = GROUPS.map(function (g) {
+      const opts = g.keys.filter(function (k) { return targetMaps[k]; }).map(function (k) {
+      return lt + "option value=\"" + k + "\"" + gt + targetMaps[k].name + lt + "/option" + gt;
+      }).join("");
+      return lt + "optgroup label=\"" + g.label + "\"" + gt + opts + lt + "/optgroup" + gt;
+      }).join("");
+      sel.setAttribute("data-sorted", "1");
+      if (targetMaps[cur]) sel.value = cur;
+      }
+      }
+      syncFullMaps();
+      setInterval(syncFullMaps, 500);
+
+  // ==================== 二、神裝、一般過渡裝與 40+ 張卡片資料庫 ====================
+  const NEW_EQUIPS = {
+    "海盜頭巾": { type: "equip", slot: "headTop", atk: 8, def: 4, slots: 1 },
+    "安全帽": { type: "equip", slot: "headTop", def: 10, hp: 150, slots: 1 },
+    "太陽神頭盔": { type: "equip", slot: "headTop", atk: 25, matk: 25, def: 15, slots: 1 },
+    "天使羽翼耳飾": { type: "equip", slot: "headMid", atk: 12, matk: 12, flee: 10, slots: 1 },
+    "惡魔小翅膀": { type: "equip", slot: "headMid", atk: 18, crit: 5, slots: 1 },
+    "忍者卷軸": { type: "equip", slot: "headLow", matk: 15, hit: 10, slots: 0 },
+    "幸運草咬花": { type: "equip", slot: "headLow", atk: 10, crit: 8, slots: 0 },
+    "三叉戟": { type: "equip", slot: "rHand", twoHand: true, atk: 115, hit: 10, slots: 3 },
+    "狂擊之劍": { type: "equip", slot: "rHand", twoHand: true, atk: 185, crit: 10, slots: 2 },
+    "破甲短錐": { type: "equip", slot: "rHand", twoHand: false, atk: 135, crit: 15, slots: 1 },
+    "大駒短劍": { type: "equip", slot: "rHand", twoHand: false, atk: 145, matk: 60, slots: 2 },
+    "熾天使之弓": { type: "equip", slot: "rHand", twoHand: true, atk: 175, hit: 20, slots: 2 },
+    "毀滅之杖": { type: "equip", slot: "rHand", twoHand: true, atk: 60, matk: 210, slots: 2 },
+    "薔薇鋼盾": { type: "equip", slot: "lHand", def: 28, hp: 600, slots: 1 },
+    "魔王的外袍": { type: "equip", slot: "armor", def: 32, hp: 1200, matk: 25, slots: 1 },
+    "巴基力鎧甲": { type: "equip", slot: "armor", def: 38, hp: 1500, atk: 25, slots: 1 },
+    "代批之斗篷": { type: "equip", slot: "garment", def: 18, flee: 20, hp: 500, slots: 1 },
+    "變形長靴": { type: "equip", slot: "shoes", def: 16, hp: 800, flee: 10, slots: 1 },
+    "魔王的戒指": { type: "equip", slot: "acc", atk: 22, matk: 22, crit: 5, slots: 1 },
+    "專家戒指": { type: "equip", slot: "acc", atk: 18, matk: 18, hit: 15, slots: 1 },
+    "血淚拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 12, slots: 2 },
+    "刺殺拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 175, crit: 18, slots: 1 },
+    "恰克蘭拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 215, crit: 25, slots: 2 },
+    "長角之矛": { type: "equip", slot: "rHand", twoHand: false, atk: 155, hit: 15, slots: 2 },
+    "剛尼爾長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 195, hit: 30, slots: 2 },
+    "紅蓮劍": { type: "equip", slot: "rHand", twoHand: false, atk: 180, matk: 80, slots: 2 },
+    "紫電雙手劍": { type: "equip", slot: "rHand", twoHand: true, atk: 245, crit: 15, slots: 2 },
+    "巫杖魂咬": { type: "equip", slot: "rHand", twoHand: false, atk: 50, matk: 175, slots: 2 },
+    "大巫師之杖": { type: "equip", slot: "rHand", twoHand: true, atk: 70, matk: 265, slots: 1 },
+    "賢者日記": { type: "equip", slot: "rHand", twoHand: false, atk: 110, matk: 165, aspd: 0.05, slots: 2 },
+    "元素魔杖": { type: "equip", slot: "rHand", twoHand: false, atk: 65, matk: 210, slots: 2 },
+    "獵人之弓": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 10, slots: 1 },
+    "精靈弓": { type: "equip", slot: "rHand", twoHand: true, atk: 210, hit: 20, slots: 1 },
+    "魯特琴": { type: "equip", slot: "rHand", twoHand: false, atk: 135, matk: 110, slots: 2 },
+    "電子吉他": { type: "equip", slot: "rHand", twoHand: true, atk: 195, matk: 155, aspd: 0.06, slots: 1 },
+    "女王的鞭子": { type: "equip", slot: "rHand", twoHand: false, atk: 140, matk: 115, slots: 2 },
+    "薔薇軟鞭": { type: "equip", slot: "rHand", twoHand: true, atk: 200, matk: 160, crit: 12, slots: 1 },
+    "大主教聖杖": { type: "equip", slot: "rHand", twoHand: false, atk: 80, matk: 195, hp: 500, slots: 2 },
+    "虎爪拳套": { type: "equip", slot: "rHand", twoHand: false, atk: 155, crit: 10, slots: 2 },
+    "連擊拳套": { type: "equip", slot: "rHand", twoHand: false, atk: 195, hit: 15, aspd: 0.05, slots: 3 },
+    "毀滅之斧": { type: "equip", slot: "rHand", twoHand: true, atk: 220, hit: 10, slots: 2 },
+    "狂暴颶風斧": { type: "equip", slot: "rHand", twoHand: true, atk: 265, aspd: 0.08, slots: 1 },
+    "緋紅戰斧": { type: "equip", slot: "rHand", twoHand: false, atk: 190, crit: 12, slots: 2 },
+    "盧恩頭冠": { type: "equip", slot: "headTop", atk: 35, matk: 35, def: 18, hp: 800, slots: 1 },
+    "熾天使花冠": { type: "equip", slot: "headMid", atk: 40, matk: 40, hit: 15, slots: 0 },
+    "暴徒領巾": { type: "equip", slot: "headLow", atk: 30, matk: 30, crit: 12, slots: 0 },
+    "白銀神盾": { type: "equip", slot: "lHand", def: 38, hp: 1200, slots: 1 },
+    "魔王戰甲": { type: "equip", slot: "armor", def: 48, hp: 2500, atk: 40, matk: 40, slots: 1 },
+    "巴基力斗篷": { type: "equip", slot: "garment", def: 24, flee: 30, crit: 10, slots: 1 },
+    "時光幸運靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, crit: 15, atk: 25, slots: 1 },
+    "時光靈巧靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, hit: 25, matk: 25, slots: 1 },
+    "赤焰小惡魔戒指": { type: "equip", slot: "acc", atk: 38, matk: 38, crit: 10, hit: 15, slots: 1 },
+    "天龍巨劍": { type: "equip", slot: "rHand", twoHand: true, atk: 340, crit: 22, hit: 25, slots: 2 },
+    "龍息長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 330, hit: 35, hp: 2000, slots: 2 },
+    "帝國聖槍": { type: "equip", slot: "rHand", twoHand: false, atk: 295, matk: 180, def: 15, slots: 2 },
+    "帝國聖盾": { type: "equip", slot: "lHand", def: 58, hp: 3500, atk: 30, matk: 30, slots: 1 },
+    "星辰賢者魔杖": { type: "equip", slot: "rHand", twoHand: true, atk: 90, matk: 385, hit: 25, slots: 2 },
+    "元素支配者法典": { type: "equip", slot: "rHand", twoHand: false, atk: 140, matk: 340, aspd: 0.08, slots: 2 },
+    "風鷹神弓": { type: "equip", slot: "rHand", twoHand: true, atk: 335, crit: 28, hit: 35, slots: 2 },
+    "天籟豎琴": { type: "equip", slot: "rHand", twoHand: false, atk: 270, matk: 260, aspd: 0.08, slots: 2 },
+    "幻夢彩帶鞭": { type: "equip", slot: "rHand", twoHand: false, atk: 275, matk: 265, crit: 18, slots: 2 },
+    "影武雙刃拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 325, crit: 35, flee: 20, slots: 2 },
+    "深淵幻影短劍": { type: "equip", slot: "rHand", twoHand: false, atk: 285, matk: 265, crit: 20, slots: 2 },
+    "樞機聖典權杖": { type: "equip", slot: "rHand", twoHand: false, atk: 150, matk: 350, hp: 2500, slots: 2 },
+    "聖裁破魔拳套": { type: "equip", slot: "rHand", twoHand: false, atk: 310, crit: 22, aspd: 0.1, slots: 3 },
+    "神匠動力戰斧": { type: "equip", slot: "rHand", twoHand: true, atk: 360, hit: 25, def: 15, slots: 2 },
+    "生物賢者巨錘": { type: "equip", slot: "rHand", twoHand: false, atk: 295, matk: 280, hit: 20, slots: 2 },
+    "奧丁神殿王冠": { type: "equip", slot: "headTop", atk: 65, matk: 65, def: 28, hp: 2200, slots: 1 },
+    "戰死者榮耀頭盔": { type: "equip", slot: "headTop", atk: 75, matk: 75, crit: 15, def: 30, slots: 1 },
+    "墮落天使羽翼耳飾": { type: "equip", slot: "headMid", atk: 58, matk: 58, flee: 25, crit: 10, slots: 1 },
+    "深淵暗影面罩": { type: "equip", slot: "headLow", atk: 48, matk: 48, hit: 20, crit: 12, slots: 0 },
+    "幻影守護神盾": { type: "equip", slot: "lHand", def: 65, hp: 4200, matk: 25, slots: 1 },
+    "古代奧丁神鎧": { type: "equip", slot: "armor", def: 72, hp: 5000, atk: 68, matk: 68, slots: 1 },
+    "深淵支配者戰甲": { type: "equip", slot: "armor", def: 78, hp: 5800, atk: 75, matk: 75, slots: 1 },
+    "墮落天使斗篷": { type: "equip", slot: "garment", def: 38, flee: 45, crit: 18, hp: 2000, slots: 1 },
+    "尼芙菲姆幽冥披風": { type: "equip", slot: "garment", def: 42, flee: 50, atk: 45, matk: 45, slots: 1 },
+    "幻影極限戰靴": { type: "equip", slot: "shoes", def: 36, hp: 3800, atk: 55, matk: 55, aspd: 0.08, slots: 1 },
+    "戰死者霸王戰靴": { type: "equip", slot: "shoes", def: 40, hp: 4500, crit: 22, hit: 30, slots: 1 },
+    "次元裂縫魔戒": { type: "equip", slot: "acc", atk: 62, matk: 62, crit: 15, hit: 20, slots: 1 },
+    "亡者之主冥戒": { type: "equip", slot: "acc", atk: 72, matk: 72, crit: 18, hp: 2000, slots: 1 },
+    "達納托斯記憶徽章": { type: "equip", slot: "acc", atk: 68, matk: 68, aspd: 0.06, flee: 18, slots: 1 },
+    "混沌巴風特角冠": { type: "equip", slot: "headTop", atk: 85, matk: 85, crit: 20, hp: 3000, slots: 1 }
+  };
+
+
+  const NORMAL_EQUIPS = {
+    "棉襯衫": { slot: "armor", twoHand: false, def: 4, hp: 40, slots: 1 },
+    "短劍": { slot: "rHand", twoHand: false, atk: 28, slots: 3 },
+    "木盾": { slot: "lHand", twoHand: false, def: 6, hp: 30, slots: 1 },
+    "長靴": { slot: "shoes", twoHand: false, def: 5, hp: 60, slots: 1 },
+    "蘋果頭飾": { slot: "headTop", twoHand: false, def: 3, hit: 5, slots: 1 },
+    "長柄短劍": { slot: "rHand", twoHand: false, atk: 52, slots: 3 },
+    "披肩": { slot: "garment", twoHand: false, def: 4, flee: 6, slots: 1 },
+    "髮夾": { slot: "acc", twoHand: false, atk: 5, matk: 5, slots: 1 },
+    "無邊帽": { slot: "headTop", twoHand: false, def: 6, matk: 8, slots: 1 },
+    "彎刀": { slot: "rHand", twoHand: false, atk: 68, slots: 2 },
+    "短弓": { slot: "rHand", twoHand: true, atk: 48, hit: 8, slots: 2 },
+    "圓盾": { slot: "lHand", twoHand: false, def: 14, hp: 120, slots: 1 },
+    "鎖子甲": { slot: "armor", twoHand: false, def: 18, hp: 220, slots: 1 },
+    "十字弓": { slot: "rHand", twoHand: true, atk: 78, hit: 12, slots: 3 },
+    "長杖": { slot: "rHand", twoHand: false, atk: 30, matk: 75, slots: 2 },
+    "雙手巨劍": { slot: "rHand", twoHand: true, atk: 125, slots: 2 },
+    "鐵盾": { slot: "lHand", twoHand: false, def: 20, hp: 200, slots: 1 },
+    "絲質外袍": { slot: "armor", twoHand: false, def: 12, matk: 18, hp: 180, slots: 1 },
+    "雙手斧": { slot: "rHand", twoHand: true, atk: 118, slots: 2 },
+    "戰士長靴": { slot: "shoes", twoHand: false, def: 11, hp: 250, slots: 1 },
+    "防禦戒指": { slot: "acc", twoHand: false, def: 6, hp: 150, slots: 1 },
+    "斗篷": { slot: "garment", twoHand: false, def: 9, flee: 14, slots: 1 },
+    "拳刃": { slot: "rHand", twoHand: true, atk: 98, crit: 10, slots: 2 },
+    "聖職之衣": { slot: "armor", twoHand: false, def: 16, matk: 15, hp: 280, slots: 1 },
+    "聖誕帽": { slot: "headTop", twoHand: false, def: 8, crit: 6, slots: 1 },
+    "大馬士革短劍": { slot: "rHand", twoHand: false, atk: 112, crit: 5, slots: 2 }
+  };
+
+  const NEW_CARDS = {
+    "溜溜猴卡片": { type: "card", flee: 5, crit: 2 },
+    "搖滾蝗蟲卡片": { type: "card", atk: 8, hit: 3 },
+    "庫克雷卡片": { type: "card", flee: 6, aspd: 0.02 },
+    "海葵卡片": { type: "card", atk: 18 },
+    "烏賊卡片": { type: "card", hit: 10, flee: 5 },
+    "劍魚卡片": { type: "card", matk: 15, hit: 5 },
+    "馬克卡片": { type: "card", def: 8, hp: 250 },
+    "邪骸弓箭手卡片": { type: "card", atk: 16, hit: 8 },
+    "鬼女卡片": { type: "card", matk: 18, hp: 200 },
+    "沙漠之狼卡片": { type: "card", atk: 18, sizeSmall: 0.15, desc: "武器卡: ATK+18, 對小型魔物物理傷害+15%" },
+    "邪骸礦工卡片": { type: "card", atk: 22, sizeMed: 0.15, desc: "武器卡: ATK+22, 對中型魔物物理傷害+15%" },
+    "黑蛇卡片": { type: "card", atk: 12, crit: 5 },
+    "邪骸士兵卡片": { type: "card", crit: 9 },
+    "米洛斯卡片": { type: "card", atk: 24, hp: 150, sizeLarge: 0.15, desc: "武器卡: ATK+24, MaxHP+150, 對大型魔物物理傷害+15%" },
+
+    "阿努比斯卡片": { type: "card", def: 12, hp: 400 },
+    "傑洛米卡片": { type: "card", hit: 12, atk: 8 },
+    "馬爾杜克卡片": { type: "card", matk: 20 },
+    "帕莎納卡片": { type: "card", def: 10, hp: 300 },
+    "玩具士兵卡片": { type: "card", atk: 18, crit: 4 },
+    "甜餅人卡片": { type: "card", matk: 18, crit: 4 },
+    "毒魔菇卡片": { type: "card", atk: 10, flee: 5 },
+    "白幽靈卡片": { type: "card", flee: 20 },
+    "夢魘卡片": { type: "card", flee: 10, aspd: 0.03 },
+    "傀儡娃娃卡片": { type: "card", matk: 16, flee: 6 },
+    "飛行魔書卡片": { type: "card", matk: 22, crit: 3 },
+    "鐘怪卡片": { type: "card", def: 12, hp: 350 },
+    "鴞裊首領卡片": { type: "card", matk: 28, hit: 8 },
+    "單眼蟲卡片": { type: "card", hit: 15, crit: 3 },
+    "巫婆卡片": { type: "card", matk: 20, def: 6 },
+    "畢帝特地龍卡片": { type: "card", hp: 500, def: 8 },
+    "巴風特.Jr卡片": { type: "card", flee: 15, crit: 6 },
+    "裘卡卡片": { type: "card", atk: 20, matk: 20, flee: 10 },
+    "邪骸浪人卡片": { type: "card", atk: 28, flee: 12 },
+    "瑞比歐卡片": { type: "card", atk: 30, hit: 10 },
+    "幽靈劍士卡片": { type: "card", atk: 35 },
+    "幽靈弓箭手卡片": { type: "card", atk: 32, hit: 15 },
+    "深淵騎士卡片": { type: "card", atk: 55 },
+    "黑暗祭司卡片": { type: "card", matk: 38, hp: 300 },
+    "烈焰魔卡片": { type: "card", matk: 45 },
+    "卡浩卡片": { type: "card", atk: 42 },
+    "火蜥蜴卡片": { type: "card", matk: 52, atk: 30 },
+    "劍士監護人卡片": { type: "card", atk: 65, crit: 10 },
+    "艾勒梅斯卡片": { type: "card", atk: 60, crit: 18, flee: 15 },
+    "迪文卡片": { type: "card", atk: 65, hit: 25 },
+    "凱特莉娜卡片": { type: "card", matk: 75, hit: 15 },
+    "黃金蟲卡片": { type: "card", def: 30, hp: 2000, matk: 40 },
+"月夜貓卡片": { type: "card", flee: 35, aspd: 0.08, hp: 1200 },
+"俄塞里斯卡片": { type: "card", atk: 50, matk: 50, hp: 1500 },
+"法老王卡片": { type: "card", matk: 65, hp: 1800, hit: 20 },
+"卡崙卡片": { type: "card", atk: 55, def: 20, hp: 1600 },
+"德古拉男爵卡片": { type: "card", atk: 60, matk: 60, hp: 1500 },
+"血腥騎士卡片": { type: "card", atk: 85, crit: 15, hp: 2000 },
+"迷幻之王卡片": { type: "card", matk: 90, flee: 25, hp: 1800 },
+"迪塔勒泰晤勒卡片": { type: "card", matk: 110, def: 25, hp: 2500 },
+"伊夫利特卡片": { type: "card", atk: 120, crit: 20, hit: 30, hp: 3000 },
+ "賽依連MVP卡片": { type: "card", atk: 150, def: 35, hp: 4500 },
+    "小波利卡片": { type: "card", flee: 3, hp: 60 },
+    "蟲蛹卡片": { type: "card", hp: 150 },
+    "大嘴鳥卡片": { type: "card", hp: 220 },
+
+    "土波利卡片": { type: "card", flee: 4, hit: 4 },
+    "羅達蛙卡片": { type: "card", hp: 180 },
+    "克瑞米卡片": { type: "card", flee: 6 },
+    "長老樹精卡片": { type: "card", matk: 12 },
+    "白鼠卡片": { type: "card", crit: 4 },
+    "吸血蝙蝠卡片": { type: "card", atk: 10, flee: 4 },
+    "紅蝙蝠卡片": { type: "card", flee: 6 },
+    "公盜蟲卡片": { type: "card", aspd: 0.03 },
+    "邪骸海盜卡片": { type: "card", atk: 14, crit: 3 },
+    "幽靈波利卡片": { type: "card", def: 15, hp: 800, flee: 15 },
+    "腐屍卡片": { type: "card", atk: 10, hp: 120 },
+    "大腳熊卡片": { type: "card", atk: 15, def: 4 },
+    "鬼火卡片": { type: "card", matk: 14, flee: 5 },
+    "妖道卡片": { type: "card", matk: 16, crit: 3 },
+    "土人卡片": { type: "card", atk: 16, hp: 180 },
+    "九尾狐卡片": { type: "card", flee: 15, crit: 5 },
+    "水母卡片": { type: "card", matk: 10, hp: 120 },
+    "貝殼魔靈卡片": { type: "card", def: 6, hp: 180 },
+    "螃蟹卡片": { type: "card", atk: 14, def: 4 },
+    "人魚卡片": { type: "card", matk: 18, flee: 6 },
+    "海盜之王卡片": { type: "card", atk: 55, flee: 25, hp: 1400 },
+    "魔鍋蛋卡片": { type: "card", crit: 6, hit: 5 },
+    "噬人花卡片": { type: "card", atk: 16, hit: 6 },
+    "馬丁卡片": { type: "card", atk: 14, def: 5 },
+    "黑蟻卡片": { type: "card", matk: 15, hp: 150 },
+    "礦工魔卡片": { type: "card", atk: 18, def: 6 },
+    "基爾瑟卡片": { type: "card", atk: 17, hit: 6 },
+    "木乃伊卡片": { type: "card", hit: 20 },
+    "蛇女伊絲卡片": { type: "card", matk: 18, flee: 8 },
+    "狂暴木乃伊卡片": { type: "card", hit: 25, atk: 15 },
+    "阿蒙拉卡片": { type: "card", atk: 55, matk: 55, def: 20, hp: 1800 },
+    "黑狐卡片": { type: "card", flee: 12, hp: 300 },
+    "禮物箱卡片": { type: "card", crit: 6, hit: 8 },
+    "雪熊卡片": { type: "card", atk: 18, hp: 220 },
+    "邪惡禮盒卡片": { type: "card", matk: 20, crit: 5 },
+    "死靈卡片": { type: "card", atk: 25, aspd: 0.05 },
+    "龐德卡片": { type: "card", atk: 20, hit: 8 },
+    "鐘塔守護者卡片": { type: "card", def: 15, hp: 450 },
+    "古鐘魔卡片": { type: "card", matk: 24, def: 8 },
+    "愛麗絲女僕卡片": { type: "card", def: 18, hp: 500 },
+    "獸人戰士長卡片": { type: "card", atk: 26, def: 8 },
+    "虎蜥人卡片": { type: "card", atk: 25, crit: 6 },
+    "史汀卡片": { type: "card", def: 16, hp: 480 },
+    "巴風特卡片": { type: "card", atk: 80, hit: 30, crit: 12, hp: 2200 },
+    "惡靈卡片": { type: "card", matk: 26, flee: 10 },
+    "狂暴殭屍卡片": { type: "card", atk: 32, hp: 400 },
+    "邪骸戰俘卡片": { type: "card", atk: 34, crit: 8 },
+    "黑暗之王卡片": { type: "card", matk: 95, def: 22, hp: 2400 },
+    "卡利斯格卡片": { type: "card", atk: 42, def: 12 },
+    "熔岩巨石怪卡片": { type: "card", def: 24, hp: 700 },
+    "七彩地龍卡片": { type: "card", atk: 48, hp: 600 },
+    "小精靈卡片": { type: "card", matk: 55, flee: 18 },
+    "弓箭手監護人卡片": { type: "card", atk: 60, hit: 25 },
+    "火焰龜卡片": { type: "card", def: 28, hp: 850 },
+    "雙子星-S58卡片": { type: "card", atk: 90, matk: 90, aspd: 0.1, hp: 2800 },
+    "瑪嘉雷特卡片": { type: "card", matk: 70, def: 25, hp: 1200 },
+    "哈沃得卡片": { type: "card", atk: 75, hit: 25 },
+    "小野豬卡片": { type: "card", hp: 140, atk: 5 },
+    "蝗蟲卡片": { type: "card", atk: 6, hit: 3 },
+    "小雞卡片": { type: "card", crit: 4, hit: 2 },
+    "魔菇卡片": { type: "card", def: 4, hp: 120 },
+    "野豬卡片": { type: "card", atk: 10, hp: 160 },
+    "蒼蠅卡片": { type: "card", flee: 5 },
+    "蜂兵卡片": { type: "card", atk: 8, hit: 4 },
+    "狼卡片": { type: "card", atk: 12, crit: 3 },
+    "彩蝶精靈卡片": { type: "card", matk: 10, flee: 5 },
+    "獵蠅卡片": { type: "card", flee: 12, hit: 5 },
+    "樹精卡片": { type: "card", matk: 9, hp: 120 },
+    "森靈卡片": { type: "card", matk: 11, def: 3 },
+    "艾吉歐蜈蚣卡片": { type: "card", atk: 11, def: 4 },
+    "青蛇卡片": { type: "card", atk: 9, hit: 5 },
+    "摩卡卡片": { type: "card", def: 6, hp: 200 },
+    "禿鷹卡片": { type: "card", hit: 10, flee: 4 },
+    "蟻后卡片": { type: "card", matk: 45, def: 18, hp: 1200 },
+    "盜蟲卡片": { type: "card", flee: 4, aspd: 0.02 },
+    "盜蟲卵卡片": { type: "card", hp: 160 },
+    "母盜蟲卡片": { type: "card", atk: 10, flee: 5 },
+    "大盜蟲卡片": { type: "card", aspd: 0.03, flee: 6 },
+    "捲甲蟲卡片": { type: "card", def: 9, hp: 220 },
+    "海星卡片": { type: "card", hp: 180, def: 4 },
+    "大嘴烏賊卡片": { type: "card", atk: 16, hit: 8 },
+    "異變魚卡片": { type: "card", atk: 18, crit: 4 },
+    "水靈龜卡片": { type: "card", def: 10, hp: 280 },
+    "人魚士兵卡片": { type: "card", atk: 20, def: 6 },
+    "海神卡片": { type: "card", atk: 28, matk: 28, hp: 450 },
+    "殭屍卡片": { type: "card", hp: 200, def: 4 },
+    "邪骸戰士卡片": { type: "card", atk: 12, hit: 6 },
+    "轉轉蛋卡片": { type: "card", flee: 8, hp: 160 },
+    "殭屍龍卡片": { type: "card", atk: 22, hp: 320 },
+    "畢帝特飛龍卡片": { type: "card", aspd: 0.04, flee: 8 },
+    "獸人戰士卡片": { type: "card", atk: 16, def: 4 },
+    "獸人女戰士卡片": { type: "card", atk: 18, hit: 5 },
+    "獸人嬰兒卡片": { type: "card", flee: 7, hp: 160 },
+    "獸人弓箭手卡片": { type: "card", atk: 19, hit: 10 },
+    "獸人英雄卡片": { type: "card", atk: 52, hit: 20, hp: 1400 },
+    "獸人腐屍卡片": { type: "card", atk: 18, hp: 240 },
+    "邪骸獸人卡片": { type: "card", atk: 20, crit: 4 },
+    "吸魂怪卡片": { type: "card", matk: 18, hit: 6 },
+    "獸人酋長卡片": { type: "card", atk: 58, def: 18, hp: 1600 },
+    "三葉蟲卡片": { type: "card", def: 6, hp: 180 },
+    "霧林女妖卡片": { type: "card", matk: 20, flee: 7 },
+    "犬妖弓箭手卡片": { type: "card", crit: 10, atk: 18 },
+    "狂暴米洛斯卡片": { type: "card", atk: 32, hp: 350 },
+    "闇神官卡片": { type: "card", matk: 28, hp: 280 },
+    "海豹寶寶卡片": { type: "card", hit: 12, flee: 6 },
+    "波利之王卡片": { type: "card", atk: 15, matk: 15, hp: 250 },
+    "冰波利卡片": { type: "card", matk: 16, def: 5 },
+    "安東尼卡片": { type: "card", flee: 18, crit: 8 },
+    "鴞裊男爵卡片": { type: "card", matk: 26, crit: 6 },
+    "石像怪卡片": { type: "card", atk: 24, hit: 12 },
+    "惡魔之眼卡片": { type: "card", hit: 25, matk: 55 },
+    "監視者卡片": { type: "card", def: 28, hp: 1200, matk: 50 },
+    "慰勞者卡片": { type: "card", matk: 68, hp: 1000 },
+    "執行者卡片": { type: "card", atk: 75, crit: 12 },
+    "天怒天使卡片": { type: "card", atk: 80, matk: 80, hp: 1500 },
+    "蘭特克力斯卡片": { type: "card", atk: 140, matk: 140, aspd: 0.1, hp: 4500 },
+    "悲哀的阿爾基奧佩卡片": { type: "card", matk: 72, def: 20 },
+    "絕望的阿爾基奧佩卡片": { type: "card", atk: 78, flee: 20 },
+    "苦惱的阿爾基奧佩卡片": { type: "card", matk: 76, hit: 22 },
+    "憎恨的阿爾基奧佩卡片": { type: "card", atk: 85, crit: 14 },
+    "達納托斯的記憶卡片": { type: "card", atk: 165, crit: 22, hp: 5000 },
+    "殭屍屠夫卡片": { type: "card", atk: 88, hp: 1800 },
+    "女妖卡片": { type: "card", matk: 92, flee: 22 },
+    "死靈法師卡片": { type: "card", matk: 105, hit: 25 },
+    "墮落大神官卡片": { type: "card", matk: 185, hp: 5200 },
+    "次元的物質型卡片": { type: "card", def: 35, hp: 2200 },
+    "次元的精神型卡片": { type: "card", matk: 112, hit: 28 },
+    "次元的人間型卡片": { type: "card", atk: 108, crit: 18 },
+    "次元的天使型卡片": { type: "card", atk: 115, matk: 115, hp: 2000 },
+    "魔王夢羅克卡片": { type: "card", atk: 195, matk: 195, crit: 25, hp: 6000 },
+    "幻影岩石龜卡片": { type: "card", def: 40, hp: 2600 },
+    "幻影風靈龜卡片": { type: "card", flee: 35, aspd: 0.08 },
+    "幻影水靈龜卡片": { type: "card", matk: 120, def: 30 },
+    "幻影火焰龜卡片": { type: "card", atk: 125, hp: 2500 },
+    "幻影烏龜將軍卡片": { type: "card", atk: 215, crit: 25, hit: 35, hp: 6800 },
+    "幻影獵蠅卡片": { type: "card", flee: 40, hit: 30 },
+    "幻影螳螂卡片": { type: "card", atk: 135, crit: 18 },
+    "幻影狂暴野豬卡片": { type: "card", atk: 140, hp: 3000 },
+    "幻影小巴風特卡片": { type: "card", atk: 145, crit: 22, flee: 30 },
+    "混沌巴風特卡片": { type: "card", atk: 240, crit: 30, hit: 40, hp: 7500 },
+    "戰死者神官卡片": { type: "card", matk: 155, def: 38, hp: 3200 },
+    "戰死者超魔導卡片": { type: "card", matk: 168, hit: 35 },
+    "戰死者神射手卡片": { type: "card", atk: 162, crit: 26, hit: 38 },
+    "戰死者十字刺客卡片": { type: "card", atk: 168, crit: 32, flee: 35 },
+    "戰死者騎士領主卡片": { type: "card", atk: 175, hp: 3800 },
+    "無名劍士賽依連卡片": { type: "card", atk: 265, def: 48, crit: 28, hp: 8500 },
+    "古代監視者卡片": { type: "card", def: 45, hp: 3800, matk: 150 },
+    "古代慰勞者卡片": { type: "card", matk: 180, hp: 3500 },
+    "古代執行者卡片": { type: "card", atk: 188, crit: 25 },
+    "古代天怒天使卡片": { type: "card", atk: 195, matk: 195, hp: 4000 },
+    "墮落蘭特克力斯卡片": { type: "card", atk: 290, matk: 290, aspd: 0.14, hp: 9500 },
+    "汚染幽靈弓箭手卡片": { type: "card", atk: 205, hit: 45 },
+    "深淵幽靈劍士卡片": { type: "card", atk: 215, crit: 26 },
+    "深淵卡利斯格卡片": { type: "card", def: 52, hp: 4500 },
+    "汚染深淵騎士卡片": { type: "card", atk: 230, hp: 4800 },
+    "汚染黑暗之王卡片": { type: "card", matk: 320, def: 55, hp: 11000 },
+    "亡靈演奏家卡片": { type: "card", atk: 235, matk: 235, aspd: 0.12 },
+    "慘叫的妖精卡片": { type: "card", matk: 245, flee: 45 },
+    "血腥暗殺者卡片": { type: "card", atk: 255, crit: 35 },
+    "死神之影卡片": { type: "card", atk: 265, matk: 265, hp: 5500 },
+    "亡者之主迪斯卡片": { type: "card", atk: 360, matk: 360, crit: 35, hp: 14000 },
+    "梅納海葵卡片": { type: "card", atk: 18, hit: 8 },
+    "三頭龍卡片": { type: "card", def: 15, hp: 550 },
+    "豹貓卡片": { type: "card", atk: 22, crit: 8 },
+    "巡禮者卡片": { type: "card", atk: 20, hit: 14 },
+    "鐘乳石巨石怪卡片": { type: "card", def: 16, hp: 600 },
+    "妖仙女卡片": { type: "card", matk: 26, flee: 10 },
+    "拉鍊熊卡片": { type: "card", atk: 35, hp: 400 },
+    "舞獅卡片": { type: "card", atk: 28, def: 10 },
+    "黑蛇王卡片": { type: "card", matk: 75, hit: 25, hp: 2000 },
+    "忍蜥卡片": { type: "card", atk: 26, flee: 12 },
+    "武士火槍兵卡片": { type: "card", atk: 34, hit: 15 },
+    "怨靈武士卡片": { type: "card", atk: 95, crit: 20, hp: 2600 },
+    "小惡魔卡片": { type: "card", atk: 28, matk: 28, crit: 6 },
+    "狂暴邪骸士兵卡片": { type: "card", crit: 16, atk: 24 },
+    "小丑卡片": { type: "card", atk: 32, matk: 32, flee: 14 },
+    "假面鬼卡片": { type: "card", matk: 36, crit: 8 },
+    "無頭騎士卡片": { type: "card", atk: 44, def: 14 },
+    "死靈騎士卡片": { type: "card", atk: 110, def: 28, hp: 3200 },
+    "土精卡片": { type: "card", def: 14, hp: 480 },
+    "虎人卡片": { type: "card", atk: 32, crit: 10 },
+    "白素貞卡片": { type: "card", matk: 95, hp: 2800 },
+    "邪惡向日葵卡片": { type: "card", matk: 28, hit: 12 },
+    "羊羹卡片": { type: "card", def: 16, hp: 650 },
+    "鳥人哈比卡片": { type: "card", matk: 36, flee: 12 },
+    "獅鷲獸卡片": { type: "card", atk: 58, crit: 14, flee: 18 },
+    "廢氣魔卡片": { type: "card", def: 20, hp: 700 },
+    "諾博斯卡片": { type: "card", atk: 45, crit: 10 },
+    "溫古力安特卡片": { type: "card", atk: 52, def: 18 },
+    "RSX-0806卡片": { type: "card", atk: 125, def: 32, hp: 4200 },
+    "迪靡克卡片": { type: "card", atk: 68, matk: 68, hit: 20 },
+    "貝思波卡片": { type: "card", matk: 165, crit: 25, hit: 35, hp: 5500 },
+    "小雪獸卡片": { type: "card", matk: 26, hit: 10 },
+    "雪怪卡片": { type: "card", def: 18, hp: 750 },
+    "冰泰坦卡片": { type: "card", def: 22, hp: 900 },
+    "冰暴騎士卡片": { type: "card", atk: 90, matk: 90, crit: 18, hp: 3200 },
+    "凡貝爾克卡片": { type: "card", atk: 48, crit: 12 },
+    "伊希拉卡片": { type: "card", matk: 52, crit: 12 },
+    "霍德雷姆林卡片": { type: "card", atk: 45, matk: 45, def: 15 },
+    "齊爾-D-01卡片": { type: "card", atk: 135, matk: 135, aspd: 0.12, hp: 4800 },
+    "貝勒斯卡片": { type: "card", atk: 58, hp: 1400 },
+    "黃金貝勒斯卡片": { type: "card", atk: 75, crit: 15, hp: 2000 },
+    "地獄貴賓犬卡片": { type: "card", atk: 118, crit: 20 },
+    "別西卜卡片": { type: "card", matk: 225, aspd: 0.15, hp: 7200 },
+    "魔神使徒卡片": { type: "card", atk: 245, matk: 245, hp: 5000 },
+    "絕望之神夢羅克卡片": { type: "card", atk: 390, matk: 390, crit: 40, hp: 16000 },
+    "芭芭雅卡卡片": { type: "card", matk: 38, def: 10 },
+    "烏賊魔卡片": { type: "card", atk: 42, hp: 850 },
+    "波伊塔塔卡片": { type: "card", atk: 115, matk: 115, hp: 3800 },
+    "食人魚卡片": { type: "card", atk: 44, crit: 12 },
+    "無頭騾卡片": { type: "card", matk: 48, flee: 15 },
+    "庫拉卡卡片": { type: "card", atk: 55, hit: 20 },
+    "博依塔塔卡片": { type: "card", atk: 145, crit: 20, hp: 4500 },
+    "小花園蟲卡片": { type: "card", atk: 88, crit: 18 },
+    "安格拉螳螂卡片": { type: "card", atk: 96, crit: 22 },
+    "失落之龍卡片": { type: "card", atk: 180, matk: 180, crit: 25, hp: 6200 },
+    "獨角甲蟲卡片": { type: "card", def: 32, hp: 2000 },
+    "鹿角甲蟲卡片": { type: "card", atk: 112, def: 28 },
+    "女王甲蟲卡片": { type: "card", atk: 210, def: 45, hp: 7800 },
+    "星界魔導士卡片": { type: "card", matk: 270, hit: 45 },
+    "星界劍士卡片": { type: "card", atk: 275, crit: 35 },
+    "星界之王納格法爾卡片": { type: "card", atk: 420, matk: 420, crit: 45, hp: 18000 },
+    "金屬波利卡片": { type: "card", def: 12, hp: 350 },
+    "狸貓卡片": { type: "card", flee: 15, crit: 5 },
+    "魔羌卡片": { type: "card", atk: 16, flee: 8 },
+    "微風卡片": { type: "card", atk: 22, flee: 12 },
+    "岩石龜卡片": { type: "card", def: 16, hp: 500 },
+    "風靈龜卡片": { type: "card", flee: 14, crit: 6 },
+    "烏龜將軍卡片": { type: "card", atk: 68, crit: 15, hit: 20, hp: 2000 },
+    "憤怒妖道卡片": { type: "card", matk: 108, crit: 16 },
+    "憤怒鬼女卡片": { type: "card", matk: 112, hp: 2200 },
+    "憤怒九尾狐卡片": { type: "card", flee: 35, crit: 20 },
+    "憤怒月夜貓卡片": { type: "card", flee: 50, aspd: 0.14, hp: 6500 },
+    "憤怒雪怪卡片": { type: "card", def: 42, hp: 2800 },
+    "憤怒冰泰坦卡片": { type: "card", def: 48, hp: 3200 },
+    "覺醒冰暴騎士卡片": { type: "card", atk: 235, matk: 235, crit: 28, hp: 8200 },
+    "毀滅夢羅克幼體卡片": { type: "card", atk: 310, matk: 310, crit: 32, hp: 10500 },
+    "伍坦彈弓手卡片": { type: "card", atk: 18, hit: 10 },
+    "伍坦戰士卡片": { type: "card", atk: 22, def: 6 },
+    "森林妖精卡片": { type: "card", matk: 22, flee: 10 },
+    "機械人卡片": { type: "card", atk: 44, def: 14 },
+    "邪惡泰迪熊卡片": { type: "card", atk: 115, crit: 18 },
+    "閃亮泰迪熊卡片": { type: "card", atk: 225, crit: 28, hp: 7600 },
+    "甜美夢魘卡片": { type: "card", matk: 135, flee: 30 },
+    "德古拉伯爵卡片": { type: "card", atk: 245, matk: 245, hp: 8800 },
+    "深淵蛇神衛士卡片": { type: "card", atk: 295, def: 58, hp: 6200 },
+    "耶夢加得卡片": { type: "card", atk: 460, matk: 460, crit: 48, hp: 20000 }
+    };
+
+
+
+    try {
+    const slotMap = { rHand: "weapon", lHand: "shield", headTop: "head_top", headMid: "head_mid", headLow: "head_low", armor: "armor", garment: "garment", shoes: "shoes", acc: "acc" };
+    if (typeof EQ_DB !== "undefined") {
+    for (const name in NEW_EQUIPS) {
+    if (!EQ_DB.some(function (e) { return e.name === name; })) {
+    const it = NEW_EQUIPS[name];
+    EQ_DB.push({ id: "ex_" + name, name: name, slot: slotMap[it.slot] || "weapon", hand: it.twoHand ? "2h" : "1h", atk: it.atk || 0, matk: it.matk || 0, def: it.def || 0, slots: it.slots || 1 });
+    }
+    }
+    for (const name in NORMAL_EQUIPS) {
+    if (!EQ_DB.some(function (e) { return e.name === name; })) {
+    const it = NORMAL_EQUIPS[name];
+    EQ_DB.push({ id: "norm_" + name, name: name, slot: slotMap[it.slot] || "weapon", hand: it.twoHand ? "2h" : "1h", atk: it.atk || 0, matk: it.matk || 0, def: it.def || 0, slots: it.slots || 1 });
+    }
+    }
+    }
+    if (typeof CARD_DB !== "undefined") {
+    NEW_CARDS["沙漠幼狼卡片"] = { type: "card", matk: 8, def: 3, desc: "鎧甲/通用卡: 魔法攻擊+8、防禦力+3 (原版INT+1/MaxSP+50)" };
+    for (const name in NEW_CARDS) {
+    if (!CARD_DB.some(function (c) { return c.name === name; })) {
+    const c = NEW_CARDS[name];
+    let autoDesc = c.desc || "";
+    if (!autoDesc) {
+    const parts = [];
+    if (c.atk) parts.push("物理攻擊+" + c.atk);
+    if (c.matk) parts.push("魔法攻擊+" + c.matk);
+    if (c.def) parts.push("防禦力+" + c.def);
+    if (c.hp) parts.push("MaxHP+" + c.hp);
+    if (c.hit) parts.push("命中+" + c.hit);
+    if (c.flee) parts.push("迴避+" + c.flee);
+    if (c.crit) parts.push("暴擊+" + c.crit);
+    if (c.aspd) parts.push("攻速+" + Math.round(c.aspd * 100) + "%");
+    if (c.sizeSmall) parts.push("對小型魔物物傷+" + Math.round(c.sizeSmall * 100) + "%");
+    if (c.sizeMed) parts.push("對中型魔物物傷+" + Math.round(c.sizeMed * 100) + "%");
+    if (c.sizeLarge) parts.push("對大型魔物物傷+" + Math.round(c.sizeLarge * 100) + "%");
+    autoDesc = "全部位通用: " + (parts.length > 0 ? parts.join("、") : "全屬性微幅強化");
+    }
+    CARD_DB.push({ id: "card_" + name, name: name, target: "weapon", atk: c.atk || 0, matk: c.matk || 0, def: c.def || 0, desc: autoDesc });
+    }
+    }
+    }
+    } catch (e) {}
+
+    // ==================== 魔物體型（大/中/小）與武器體型修正引擎 ====================
+    const SMALL_MOBS = new Set([
+    "波利","瘋兔","綠棉蟲","蟲蛹","小雞","蝗蟲","搖滾蝗蟲","沙漠幼狼","魔菇","蒼蠅","蜂兵","土波利","羅達蛙",
+    "波波利","克瑞米","彩蝶精靈","獵蠅","盜蟲","白鼠","盜蟲卵","綠蝙蝠","浮勒盜蟲","紅蝙蝠","毒蘑菇","母盜蟲",
+    "吸血蝙蝠","黑蘑菇","大盜蟲","捲甲蟲","公盜蟲","幽靈波利","轉轉蛋","鬼火","水母","海星","庫克雷","海葵",
+    "螃蟹","貝殼魔靈","烏賊","劍魚","三葉蟲","魔鍋蛋","黑蟻","兵蟻","黑蛇","海豹寶寶","薑餅人","禮物箱",
+    "冰波利","甜餅人","邪惡禮盒","毒魔菇","單眼蟲","波利之王","小精靈","狂暴小惡魔"
+    ]);
+
+    const LARGE_MOBS = new Set([
+    "長老樹精","大嘴鳥","大腳熊","殭屍龍","九尾狐","畢帝特飛龍","古鐘魔","小巴風特","大嘴烏賊","異變魚",
+    "水靈龜","海神","礦工魔","狂暴木乃伊","阿努比斯","米洛斯","狂暴米洛斯","阿努比斯首領","雪熊","鐘怪",
+    "鐘塔守護者","古鐘魔精英","鴞裊首領","鴞裊男爵","虎蜥人","獸人戰士長","畢帝特地龍","史汀","石像怪",
+    "深淵騎士","卡利斯格","烈焰魔","熔岩巨石怪","夢魘狂暴者","七彩地龍","七彩飛龍","火焰龜","火蜥蜴",
+    "劍士監護人","弓箭手監護人"
+    ]);
+
+    function resolveMobSize(mobName) {
+    const n = String(mobName || "");
+    if (n.includes("MVP") || LARGE_MOBS.has(n)) return "大";
+    if (SMALL_MOBS.has(n)) return "小";
+    return "中";
+    }
+
+    function applyAllMobSizes() {
+    [fullMaps, (typeof MAPS !== "undefined" ? MAPS : null)].forEach(function (db) {
+    if (!db) return;
+    for (const k in db) {
+    (db[k].mobs || []).forEach(function (m) {
+    if (!m.size) m.size = resolveMobSize(m.name);
+    });
+    }
+    });
+    }
+    applyAllMobSizes();
+
+    const WEAPON_SIZE_TABLE = {
+    bare:   { "小": 1.00, "中": 1.00, "大": 1.00 },
+    dagger: { "小": 1.00, "中": 0.75, "大": 0.50 },
+    sword1: { "小": 0.75, "中": 1.00, "大": 0.75 },
+    sword2: { "小": 0.75, "中": 0.75, "大": 1.00 },
+    spear1: { "小": 0.75, "中": 0.75, "大": 1.00 },
+    spear2: { "小": 0.75, "中": 0.75, "大": 1.00 },
+    axe1:   { "小": 0.50, "中": 0.75, "大": 1.00 },
+    axe2:   { "小": 0.50, "中": 0.75, "大": 1.00 },
+    mace:   { "小": 1.00, "中": 1.00, "大": 1.00 },
+    staff:  { "小": 1.00, "中": 1.00, "大": 0.75 },
+    book:   { "小": 1.00, "中": 1.00, "大": 0.75 },
+    katar:  { "小": 0.75, "中": 1.00, "大": 0.75 },
+    bow:    { "小": 1.00, "中": 1.00, "大": 0.75 },
+    inst:   { "小": 1.00, "中": 1.00, "大": 1.00 },
+    whip:   { "小": 1.00, "中": 1.00, "大": 1.00 },
+    knuckle:{ "小": 1.00, "中": 0.75, "大": 0.50 }
+    };
+
+    function detectWeaponCategory(wName, is2H) {
+    const w = String(wName || "");
+    if (!w) return "bare";
+    if (w.includes("拳刃")) return "katar";
+    if (w.includes("短劍") || w.includes("短錐")) return "dagger";
+    if (w.includes("矛") || w.includes("三叉戟")) return is2H ? "spear2" : "spear1";
+    if (w.includes("斧")) return is2H ? "axe2" : "axe1";
+    if (w.includes("劍")) return is2H ? "sword2" : "sword1";
+    if (w.includes("弓")) return "bow";
+    if (w.includes("杖")) return "staff";
+    if (w.includes("日記") || w.includes("書")) return "book";
+    if (w.includes("琴") || w.includes("吉他")) return "inst";
+    if (w.includes("鞭")) return "whip";
+    if (w.includes("拳套")) return "knuckle";
+    return "mace";
+    }
+
+    window.RO_SIZE_SYS = {
+    resolveMobSize: resolveMobSize,
+    applyAllMobSizes: applyAllMobSizes,
+    getWeaponSizeMod: function (c, mob) {
+    const mSize = (mob && mob.size) ? mob.size : resolveMobSize(mob && mob.name);
+    const eqObj = (c && (c.equip || c.eq)) || {};
+    const rHand = eqObj.rHand;
+    let wName = "", is2H = false;
+    if (rHand) {
+    const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === rHand.dbId; }) : null;
+    wName = dbObj ? dbObj.name : (rHand.name || "");
+    is2H = dbObj ? (dbObj.hand === "2h") : !!rHand.twoHand;
+    }
+
+    const cat = detectWeaponCategory(wName, is2H);
+    let mod = (WEAPON_SIZE_TABLE[cat] && WEAPON_SIZE_TABLE[cat][mSize]) || 1.0;
+    if ((cat === "spear1" || cat === "spear2") && mSize === "中" && (c.job === "rune_knight" || c.job === "dragon_knight" || c.job === "knight" || c.job === "royal_guard" || c.job ===     "imperial_guard")) {
+    mod = 1.0;
+    }
+
+    let ignorePenalty = false;
+    if (c && c._buffs && c._buffs.weapon_perfection && c._buffs.weapon_perfection > Date.now()) ignorePenalty = true;
+    if (typeof state !== "undefined" && Array.isArray(state.chars)) {
+    const partyId = c.partyId;
+    if (partyId) {
+    const hasPerfection = state.chars.some(function (m) {
+    return m && m.partyId === partyId && m.map === c.map && m.hp > 0 && m._buffs && m._buffs.weapon_perfection && m._buffs.weapon_perfection > Date.now();
+    });
+    if (hasPerfection) ignorePenalty = true;
+    }
+    }
+
+    let cardBonus = 0;
+    for (const slot in eqObj) {
+    const item = eqObj[slot];
+    if (!item || !Array.isArray(item.cards)) continue;
+    item.cards.forEach(function (cid) {
+    const cName = String(cid).replace(/^card_?/, "");
+    if (cName === "海盜之王卡片") ignorePenalty = true;
+    const cd = NEW_CARDS[cName];
+    if (cd) {
+    if (mSize === "小" && cd.sizeSmall) cardBonus += cd.sizeSmall;
+    if (mSize === "中" && cd.sizeMed) cardBonus += cd.sizeMed;
+    if (mSize === "大" && cd.sizeLarge) cardBonus += cd.sizeLarge;
+    }
+    });
+    }
+
+    if (ignorePenalty && mod < 1.0) mod = 1.0;
+    return { size: mSize, mod: mod, bonus: cardBonus, totalMult: mod * (1 + cardBonus) };
+    }
+    };
+
+    if (typeof getEqStats === "function" && !getEqStats.worldDbPatched) {
+    const origGetEqStats = getEqStats;
+    getEqStats = function (c) {
+    const res = origGetEqStats(c) || { atk: 0, matk: 0, def: 0, hp: 0 };
+    res.hit = res.hit || 0; res.flee = res.flee || 0; res.crit = res.crit || 0; res.aspd = res.aspd || 0;
+    const eqObj = c.equip || c.eq || {};
+    for (const slot in eqObj) {
+    const item = eqObj[slot];
+    if (!item) continue;
+    const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === item.dbId; }) : null;
+    const iName = dbObj ? dbObj.name : (item.name || "");
+    const extra = NEW_EQUIPS[iName] || NORMAL_EQUIPS[iName] || {};
+    res.hp += (extra.hp || 0);
+    res.hit += (extra.hit || 0);
+    res.flee += (extra.flee || 0);
+    res.crit += (extra.crit || 0);
+    res.aspd += (extra.aspd || 0);
+    if (Array.isArray(item.cards)) {
+    item.cards.forEach(function (cid) {
+    const cName = String(cid).replace(/^card/, "");
+    const card = NEW_CARDS[cName];
+    if (card) {
+    res.hp += (card.hp || 0);
+    res.hit += (card.hit || 0);
+    res.flee += (card.flee || 0);
+    res.crit += (card.crit || 0);
+    res.aspd += (card.aspd || 0);
+    }
+    });
+    }
+    }
+    return res;
+    };
+    getEqStats._worldDbPatched = true;
+    }
+    // ==================== 三、怪物掉落表與擊殺發放攔截 ====================
+    const NORM_DROPS = {
+    "瘋兔": "棉襯衫", "蝗蟲": "短劍", "綠棉蟲": "木盾", "狼": "長靴", "波波利": "蘋果頭飾",
+    "盜蟲": "長柄短劍", "白鼠": "披肩", "紅蝙蝠": "髮夾", "殭屍": "無邊帽", "邪骸戰士": "彎刀",
+    "浮勒盜蟲": "短弓", "大盜蟲": "圓盾", "捲甲蟲": "鎖子甲", "邪骸弓箭手": "十字弓",
+    "妖道": "長杖", "殭屍龍": "雙手巨劍", "螃蟹": "鐵盾", "人魚": "絲質外袍",
+    "馬丁": "雙手斧", "礦工魔": "戰士長靴", "毒魔菇": "防禦戒指", "白幽靈": "斗篷",
+    "黑蛇": "拳刃", "木乃伊": "聖職之衣", "薑餅人": "聖誕帽", "夢魘": "大馬士革短劍"
+    };
+
+    const SPEC_DROPS = {
+    "米洛斯": ["毀滅之斧"], "蛇女伊絲": ["女王的鞭子"], "狂暴米洛斯": ["虎爪拳套"],
+    "單眼蟲": ["巫杖魂咬"], "飛行魔書": ["賢者日記"], "鐘塔守護者": ["大主教聖杖"],
+    "虎蜥人": ["獵人之弓"], "巴風特.Jr": ["血淚拳刃"], "裘卡": ["魯特琴"],
+    "月夜貓(MVP)": ["天使羽翼耳飾", "幸運草咬花"], "俄塞里斯(MVP)": ["長角之矛", "忍者卷軸"],
+    "卡崙(MVP)": ["薔薇鋼盾", "惡魔小翅膀"], "德古拉男爵(MVP)": ["破甲短錐", "魔王的外袍"],
+    "邪骸浪人": ["刺殺拳刃"], "闇神官": ["元素魔杖"], "瑞比歐": ["連擊拳套"],
+    "幽靈劍士": ["紅蓮劍"], "幽靈弓箭手": ["精靈弓"], "深淵騎士": ["剛尼爾長矛", "巴基力鎧甲"],
+    "血腥騎士(MVP)": ["狂擊之劍", "太陽神頭盔"], "迷幻之王(MVP)": ["毀滅之杖", "代批之斗篷"],
+    "爆鑽傘蜥": ["緋紅戰斧"], "烈焰魔": ["電子吉他"], "夢魘狂暴者": ["薔薇軟鞭"],
+    "迪塔勒泰晤勒(MVP)": ["大巫師之杖", "變形長靴"], "火蜥蜴": ["狂暴颶風斧"],
+    "劍士監護人": ["紫電雙手劍"], "伊夫利特(MVP)": ["熾天使之弓", "熾天使花冠", "魔王的戒指"],
+    "闇●十字刺客 艾勒梅斯": ["恰克蘭拳刃", "暴徒領巾"], "闇●神射手 迪文": ["時光靈巧靴"],
+    "闇●咒術士 凱特莉娜": ["盧恩頭冠", "專家戒指"],
+    "闇●盧恩騎士 賽依連(MVP)": ["魔王戰甲", "白銀神盾", "巴基力斗篷", "時光幸運靴", "赤焰小惡魔戒指"],
+    "海盜之王(MVP)": ["薔薇鋼盾", "海盜頭巾"],
+    "阿蒙拉(MVP)": ["毀滅之杖", "天使羽翼耳飾"],
+    "巴風特(MVP)": ["狂擊之劍", "惡魔小翅膀"],
+    "黑暗之王(MVP)": ["大巫師之杖", "魔王的外袍"],
+    "雙子星-S58(MVP)": ["電子吉他", "專家戒指"],
+    "蘭特克力斯(MVP)": ["奧丁神殿王冠", "墮落天使羽翼耳飾", "帝國聖槍"],
+    "首領憎恨天使": ["達納托斯記憶徽章", "帝國聖盾"],
+    "魔劍士 達納托斯的記憶(MVP)": ["天龍巨劍", "達納托斯記憶徽章", "墮落天使斗篷"],
+    "狂暴死靈法師": ["元素支配者法典"],
+    "墮落大神官 悉潘(MVP)": ["樞機聖典權杖", "墮落天使羽翼耳飾", "幻影守護神盾"],
+    "狂暴次元的天使型": ["次元裂縫魔戒"],
+    "傷痕累累的夢羅克(MVP)": ["深淵幻影短劍", "次元裂縫魔戒", "深淵暗影面罩"],
+    "首領幻影火焰龜": ["幻影守護神盾", "幻影極限戰靴"],
+    "幻影烏龜將軍(MVP)": ["神匠動力戰斧", "生物賢者巨錘", "幻影極限戰靴"],
+    "首領幻影小巴風特": ["混沌巴風特角冠"],
+    "混沌巴風特(MVP)": ["混沌巴風特角冠", "影武雙刃拳刃", "聖裁破魔拳套"],
+    "戰死者的闇●神官": ["樞機聖典權杖"],
+    "戰死者的闇●超魔導師": ["星辰賢者魔杖"],
+    "戰死者的闇●神射手": ["風鷹神弓"],
+    "戰死者的闇●十字刺客": ["影武雙刃拳刃"],
+    "戰死者的闇●騎士領主": ["龍息長矛"],
+    "無名劍士 賽依連(MVP)": ["戰死者榮耀頭盔", "戰死者霸王戰靴", "天龍巨劍", "帝國聖盾"],
+    "狂暴古代天怒天使": ["古代奧丁神鎧", "奧丁神殿王冠"],
+    "墮落天使 蘭特克力斯(MVP)": ["古代奧丁神鎧", "墮落天使斗篷", "元素支配者法典"],
+    "首領汚染深淵騎士": ["深淵支配者戰甲", "龍息長矛"],
+    "汚染的黑暗之王(MVP)": ["深淵支配者戰甲", "星辰賢者魔杖", "深淵暗影面罩"],
+    "亡靈演奏家": ["天籟豎琴"],
+    "慘叫的妖精": ["幻夢彩帶鞭"],
+    "狂暴死神之影": ["尼芙菲姆幽冥披風"],
+    "亡者之主 迪斯(MVP)": ["亡者之主冥戒", "尼芙菲姆幽冥披風", "天籟豎琴", "幻夢彩帶鞭", "戰死者霸王戰靴"]
+};
+
+
+    function resolveEqDbIdByName(eqName) {
+    if (!eqName) return "";
+    if (NEW_EQUIPS[eqName]) return "ex_" + eqName;
+    if (NORMAL_EQUIPS[eqName]) return "norm_" + eqName;
+    if (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) {
+    const found = EQ_DB.find(function (e) { return e.name === eqName || e.id === eqName; });
+    if (found) return found.id;
+    }
+    return "";
+    }
+
+    if (typeof addLog === "function" && !addLog._worldDropPatched) {
+    const origLogWorld = addLog;
+    addLog = function (idx, msg, cls) {
+    try {
+    if (typeof msg === "string" && msg.includes("擊倒【") && typeof mobs !== "undefined" && mobs[idx]) {
+    const mob = mobs[idx];
+    const mobName = mob.name || "";
+    const dropName = mob.drop || "";
+    const cardName = mob.card || (dropName.includes("卡片") ? dropName : "");
+    const isMVP = mobName.includes("MVP");
+    if (cardName && Math.random() * 100 < (isMVP ? 5 : 0.4)) {
+    state.invCards.push("card_" + cardName.replace(/^card_?/, ""));
+    msg += " 🃏 獲得稀有【" + cardName + "】！";
+    }
+
+    if (dropName && !dropName.includes("卡片")) {
+    const roll = Math.random() * 100;
+    const eqDbIdDirect = resolveEqDbIdByName(dropName);
+    if (eqDbIdDirect) {
+    if (roll < (isMVP ? 12 : 3)) {
+    const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+    state.invEq.push({ uid: newUid, dbId: eqDbIdDirect, refine: 0, cards: [] });
+    msg += " ⚔️ 掉落裝備【" + dropName + "】！";
+    }
+    } else if (dropName === "神之金屬" || dropName === "神之金屬原石") {
+
+    if (roll < 3.5) {
+    state.ori = (state.ori || 0) + 1;
+    msg += " 💎 獲得【神之金屬】+1！";
+    }
+    } else if (dropName === "鋁" || dropName === "鋁原石") {
+    if (roll < 3.5) {
+    state.elu = (state.elu || 0) + 1;
+    msg += " 🔷 獲得【鋁】+1！";
+    }
+    } else if (roll < 45) {
+
+    const junkZeny = 25 + Math.floor(Math.random() * 40);
+    state.zeny = (state.zeny || 0) + junkZeny;
+    msg += " 💰 撿取【" + dropName + "】自動售出 +" + junkZeny + "z";
+    }
+    }
+
+    const mergedEqPool = [];
+    if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x && !mergedEqPool.includes(x)) mergedEqPool.push(x); });
+    else if (typeof mob.eq === "string" && mob.eq) mergedEqPool.push(mob.eq);
+    if (Array.isArray(SPEC_DROPS[mobName])) SPEC_DROPS[mobName].forEach(function (x) { if (x && !mergedEqPool.includes(x)) mergedEqPool.push(x); });
+    if (mergedEqPool.length > 0 && Math.random() * 100 < (isMVP ? 35 : 9)) {
+    const eqName = mergedEqPool[Math.floor(Math.random() * mergedEqPool.length)];
+    const eqDbId = resolveEqDbIdByName(eqName);
+    if (eqDbId) {
+    const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+    state.invEq.push({ uid: newUid, dbId: eqDbId, refine: 0, cards: [] });
+    msg += " ✨【專屬神裝掉落】獲得【" + eqName + "】！";
+    }
+    }
+
+    const normEq = NORM_DROPS[mobName];
+    if (normEq && Math.random() * 100 < 12) {
+    const normDbId = resolveEqDbIdByName(normEq);
+    if (normDbId) {
+    const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+    state.invEq.push({ uid: newUid, dbId: normDbId, refine: 0, cards: [] });
+    msg += " 🎒 獲得裝備【" + normEq + "】！";
+    }
+    }
+    }
+    } catch (e) {}
+    return origLogWorld(idx, msg, cls);
+    };
+    addLog._worldDropPatched = true;
+    }
+
+    // ==================== 四、📖 怪物與全裝備/卡片掉寶圖鑑 ====================
+    function getItemTip(name) {
+    try {
+    if (typeof EQ_DB !== "undefined") {
+    const eq = EQ_DB.find(function (e) { return e.name === name; });
+    if (eq) return "[ATK+" + (eq.atk || 0) + " MATK+" + (eq.matk || 0) + " DEF+" + (eq.def || 0) + " 洞:" + (eq.slots || 0) + "]";
+    }
+    if (typeof CARD_DB !== "undefined") {
+    const cd = CARD_DB.find(function (c) { return c.name === name; });
+    if (cd) return "[" + (cd.desc || ("ATK+" + (cd.atk || 0) + " MATK+" + (cd.matk || 0) + " DEF+" + (cd.def || 0))) + "]";
+    }
+    } catch (e) {}
+    return "";
+    }
+
+      function injectGuideUI() {
+      const oldBtn = document.getElementById("btn-open-dropguide");
+      if (oldBtn) oldBtn.remove();
+      const mapSel = document.getElementById("c-map");
+      if (mapSel && mapSel.parentNode && !document.getElementById("btn-curmap-drops")) {
+        const btn = document.createElement("button");
+        btn.id = "btn-curmap-drops";
+        btn.type = "button";
+        btn.textContent = "📍 本圖掉落";
+        btn.style.cssText = "margin-left:5px;background:#0f766e;border:1px solid #14b8a6;color:#fff;font-weight:bold;padding:4px 8px;border-radius:4px;white-space:nowrap;cursor:pointer;";
+        btn.onclick = function () {
+          const m = document.getElementById("ro-dropguide-modal");
+          if (!m) return;
+          if (m.style.display === "none") {
+            window.renderCurMapDrops();
+            m.style.display = "block";
+          } else {
+            m.style.display = "none";
+          }
+        };
+        mapSel.parentNode.insertBefore(btn, mapSel.nextSibling);
+      }
+      if (!document.getElementById("ro-dropguide-modal")) {
+        const modal = document.createElement("div");
+        modal.id = "ro-dropguide-modal";
+        modal.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:540px;max-width:95vw;max-height:82vh;background:#0f172a;border:2px solid #14b8a6;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 30px rgba(0,0,0,0.92);color:#eee;";
+        document.body.appendChild(modal);
+      }
+    }
+
+    function el(t, css, txt) {
+      const d = document.createElement(t);
+      if (css) d.style.cssText = css;
+      if (txt !== undefined) d.textContent = txt;
+      return d;
+    }
+
+    window.renderCurMapDrops = function () {
+      const modal = document.getElementById("ro-dropguide-modal");
+      if (!modal) return;
+      let curMapKey = "prt_fild08";
+      try {
+        const sel = document.getElementById("c-map");
+        curMapKey = (sel && sel.value) || state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0].map || "prt_fild08";
+      } catch (e) {}
+      let mapObj = fullMaps;
+      try { if (typeof MAPS !== "undefined") mapObj = MAPS; } catch (e) {}
+      const mInfo = mapObj[curMapKey];
+      modal.innerHTML = "";
+      const head = el("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;");
+      head.appendChild(el("h3", "margin:0;color:#2dd4bf;", "📍 " + (mInfo ? mInfo.name : curMapKey) + " — 本圖掉落"));
+      const closeBtn = el("button", "background:#c0392b;", "✖ 關閉");
+      closeBtn.onclick = function () { modal.style.display = "none"; };
+      head.appendChild(closeBtn);
+      modal.appendChild(head);
+      if (!mInfo || !Array.isArray(mInfo.mobs) || mInfo.mobs.length === 0) {
+        modal.appendChild(el("div", "text-align:center;color:#94a3b8;padding:20px;", "此地圖暫無魔物資料"));
+        return;
+      }
+      mInfo.mobs.forEach(function (mob) {
+        const mSize = mob.size || resolveMobSize(mob.name);
+        const baseDrop = (mob.drop && !mob.drop.includes("卡片")) ? mob.drop : "";
+        const cardDrop = mob.card || ((mob.drop && mob.drop.includes("卡片")) ? mob.drop : "");
+        const normEq = NORM_DROPS[mob.name] || "";
+        const specEqs = [];
+        if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x && !specEqs.includes(x)) specEqs.push(x); });
+        else if (typeof mob.eq === "string" && mob.eq) specEqs.push(mob.eq);
+        if (Array.isArray(SPEC_DROPS[mob.name])) SPEC_DROPS[mob.name].forEach(function (x) { if (x && !specEqs.includes(x)) specEqs.push(x); });
+        const isMvp = mob.name.includes("MVP");
+        const sizeColor = mSize === "小" ? "#2ecc71" : (mSize === "大" ? "#e67e22" : "#3498db");
+        const card = el("div", "background:#1e293b;padding:8px 10px;border-radius:5px;margin-bottom:6px;border-left:3px solid " + (isMvp ? "#ef4444" : "#14b8a6") + ";");
+        const top = el("div", "display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px;");
+        const leftTitle = el("span");
+        leftTitle.appendChild(el("b", "color:" + (isMvp ? "#f87171" : "#fff") + ";", mob.name + " "));
+        leftTitle.appendChild(el("span", "background:" + sizeColor + ";color:#fff;font-size:11px;padding:1px 5px;border-radius:3px;", mSize + "體型"));
+        top.appendChild(leftTitle);
+        top.appendChild(el("small", "color:#94a3b8;", "HP:" + (mob.hp || 0).toLocaleString() + " | Base:" + (mob.exp || 0).toLocaleString() + " | Job:" + (mob.jexp || 0).toLocaleString()));
+        card.appendChild(top);
+        const body = el("div", "font-size:12px;line-height:1.5;");
+        if (baseDrop) {
+          const r0 = el("div", "", "📦 一般掉落：");
+          r0.appendChild(el("b", "color:#e2e8f0;", baseDrop));
+          r0.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(baseDrop)));
+          body.appendChild(r0);
+        }
+        if (cardDrop) {
+          const r1 = el("div", "", "🃏 專屬卡片：");
+          r1.appendChild(el("b", "color:#facc15;", cardDrop));
+          r1.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(cardDrop)));
+          body.appendChild(r1);
+        }
+        if (normEq) {
+          const r2 = el("div", "", "🎒 一般裝備：");
+          r2.appendChild(el("b", "color:#38bdf8;", normEq));
+          r2.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(normEq)));
+          body.appendChild(r2);
+        }
+        specEqs.forEach(function (eq) {
+          const r3 = el("div", "", "✨ 裝備/神裝：");
+          r3.appendChild(el("b", "color:#f472b6;", eq));
+          r3.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(eq)));
+          body.appendChild(r3);
+        });
+        if (!baseDrop && !cardDrop && !normEq && specEqs.length === 0) {
+          body.appendChild(el("span", "color:#64748b;", "無特殊掉落"));
+        }
+        card.appendChild(body);
+        modal.appendChild(card);
+      });
+    };
+
+
+    let wikiTab = "card";
+    let wikiKw = "";
+    const SLOT_CN_MAP = {
+      weapon: "右手/雙手武器", shield: "左手盾牌",
+      head_top: "頭飾(上)", head_mid: "頭飾(中)", head_low: "頭飾(下)",
+      armor: "身體鎧甲", garment: "披肩", shoes: "鞋子", acc: "飾品"
+    };
+
+    function getCardSources(cardName) {
+      const mapObj = (typeof MAPS !== "undefined") ? MAPS : fullMaps;
+      const srcs = [];
+      for (const mk in mapObj) {
+        const mInfo = mapObj[mk];
+        (mInfo.mobs || []).forEach(function (mob) {
+          const cDrop = mob.card || ((mob.drop && mob.drop.includes("卡片")) ? mob.drop : "");
+          if (cDrop === cardName) {
+            srcs.push(mob.name + "（" + mInfo.name + "）");
+          }
+        });
+      }
+      return srcs;
+    }
+
+    function getEquipSources(eqName) {
+      const mapObj = (typeof MAPS !== "undefined") ? MAPS : fullMaps;
+      const srcs = [];
+      for (const mk in mapObj) {
+        const mInfo = mapObj[mk];
+        (mInfo.mobs || []).forEach(function (mob) {
+          const pool = [];
+          if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x) pool.push(x); });
+          else if (typeof mob.eq === "string" && mob.eq) pool.push(mob.eq);
+          if (Array.isArray(SPEC_DROPS[mob.name])) SPEC_DROPS[mob.name].forEach(function (x) { if (x && !pool.includes(x)) pool.push(x); });
+          if (NORM_DROPS[mob.name] && !pool.includes(NORM_DROPS[mob.name])) pool.push(NORM_DROPS[mob.name]);
+          if (mob.drop && mob.drop === eqName && !pool.includes(eqName)) pool.push(eqName);
+          if (pool.includes(eqName)) {
+            srcs.push(mob.name + "（" + mInfo.name + "）");
+          }
+        });
+      }
+      if (typeof SHOP_NAMES !== "undefined" && Array.isArray(SHOP_NAMES)) {
+        const sIdx = SHOP_NAMES.findIndex(function (n) { return n.startsWith(eqName); });
+        if (sIdx >= 0 && typeof SHOP_PRICES !== "undefined") {
+          srcs.unshift("🛒 普隆德拉道具商人（" + SHOP_PRICES[sIdx].toLocaleString() + "z）");
+        }
+      }
+      return srcs;
+    }
+
+    let wikiComposing = false;
+    window.renderWikiModal = function (onlyBody) {
+      const modal = document.getElementById("ro-wiki-modal");
+      if (!modal) return;
+      modal.style.background = "#0f172a";
+      const kw = (wikiKw || "").trim().toLowerCase();
+
+      if (!onlyBody || !document.getElementById("ro-wiki-body")) {
+        modal.innerHTML = "";
+
+        const head = el("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3b82f6;padding-bottom:8px;margin-bottom:8px;");
+        head.appendChild(el("h3", "margin:0;color:#60a5fa;", "🔍 RO 全資料庫百科查詢"));
+        const closeBtn = el("button", "background:#c0392b;", "✖ 關閉");
+        closeBtn.onclick = function () { modal.style.display = "none"; };
+        head.appendChild(closeBtn);
+        modal.appendChild(head);
+
+        const tabBar = el("div", "display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap;");
+        [
+          ["card", "🃏 卡片查詢 (" + (typeof CARD_DB !== "undefined" ? CARD_DB.length : 0) + ")"],
+          ["eq", "⚔️ 裝備道具 (" + (typeof EQ_DB !== "undefined" ? EQ_DB.length : 0) + ")"],
+          ["mob", "👾 怪物與地圖"],
+          ["set", "✨ 套裝共鳴 (" + (typeof window.RO_SET_DEFS !== "undefined" ? window.RO_SET_DEFS.length : 11) + ")"]
+        ].forEach(function (pair) {
+          const active = wikiTab === pair[0];
+          const tb = el("button", "flex:1;padding:6px;font-weight:bold;font-size:12px;background:" + (active ? "#2563eb" : "#1e293b") + ";border:1px solid " + (active ? "#60a5fa" : "#475569") + ";", pair[1]);
+          tb.onclick = function () { wikiTab = pair[0]; window.renderWikiModal(false); };
+          tabBar.appendChild(tb);
+        });
+        modal.appendChild(tabBar);
+
+        const searchBar = el("div", "display:flex;gap:6px;margin-bottom:10px;");
+        const inp = el("input", "flex:1;padding:6px;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:4px;font-size:13px;");
+        inp.id = "ro-wiki-search-inp";
+        inp.type = "text";
+        inp.value = wikiKw;
+        inp.placeholder = wikiTab === "card" ? "輸入卡片名稱、屬性或掉落怪物搜尋..." : (wikiTab === "eq" ? "輸入裝備名稱、部位(頭上/頭中/頭下/武器/鎧甲)或怪物搜尋..." : (wikiTab === "set" ? "輸入套裝名稱、卡片或裝備成分搜尋..." : "輸入怪物名稱、體型、地圖或掉落物搜尋..."));
+        inp.addEventListener("compositionstart", function () { wikiComposing = true; });
+        inp.addEventListener("compositionend", function () {
+          wikiComposing = false;
+          wikiKw = inp.value;
+          window.renderWikiModal(true);
+        });
+        inp.addEventListener("input", function () {
+          if (wikiComposing) return;
+          wikiKw = inp.value;
+          window.renderWikiModal(true);
+        });
+        const clrBtn = el("button", "background:#475569;", "清除");
+        clrBtn.onclick = function () {
+          wikiKw = "";
+          inp.value = "";
+          window.renderWikiModal(true);
+          inp.focus();
+        };
+        searchBar.append(inp, clrBtn);
+        modal.appendChild(searchBar);
+
+        const bodyWrap = el("div");
+        bodyWrap.id = "ro-wiki-body";
+        modal.appendChild(bodyWrap);
+      }
+
+      const body = document.getElementById("ro-wiki-body");
+      body.innerHTML = "";
+
+      let shown = 0;
+      const MAX_SHOW = 80;
+
+      if (wikiTab === "card" && typeof CARD_DB !== "undefined") {
+        for (let i = 0; i < CARD_DB.length; i++) {
+          const cd = CARD_DB[i];
+          const srcs = getCardSources(cd.name);
+          const fullTxt = (cd.name + " " + (cd.desc || "") + " " + srcs.join(" ")).toLowerCase();
+          if (kw && !fullTxt.includes(kw)) continue;
+          if (shown >= MAX_SHOW) break;
+          shown++;
+          const row = el("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 9px;margin-bottom:6px;font-size:12px;");
+          const r1 = el("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;");
+          r1.appendChild(el("b", "color:#facc15;font-size:13px;", "🃏 " + cd.name));
+          r1.appendChild(el("span", "color:#93c5fd;font-size:11px;", cd.desc || ""));
+          row.appendChild(r1);
+          row.appendChild(el("div", "color:#cbd5e1;font-size:11px;", "📍 掉落來源：" + (srcs.length > 0 ? srcs.join("、") : "虛擬拍賣場 / 活動卡冊")));
+          body.appendChild(row);
+        }
+      } else if (wikiTab === "eq" && typeof EQ_DB !== "undefined") {
+        for (let i = 0; i < EQ_DB.length; i++) {
+          const eq = EQ_DB[i];
+          const slotLabel = SLOT_CN_MAP[eq.slot] || eq.slot || "裝備";
+          const handTag = eq.slot === "weapon" ? (eq.hand === "2h" ? " [雙手]" : " [單手]") : "";
+          const extra = NEW_EQUIPS[eq.name] || NORMAL_EQUIPS[eq.name] || {};
+          const statParts = [];
+          if (eq.atk) statParts.push("ATK+" + eq.atk);
+          if (eq.matk) statParts.push("MATK+" + eq.matk);
+          if (eq.def) statParts.push("DEF+" + eq.def);
+          if (extra.hp) statParts.push("MaxHP+" + extra.hp);
+          if (extra.hit) statParts.push("Hit+" + extra.hit);
+          if (extra.flee) statParts.push("Flee+" + extra.flee);
+          if (extra.crit) statParts.push("Crit+" + extra.crit);
+          if (extra.aspd) statParts.push("攻速+" + Math.round(extra.aspd * 100) + "%");
+          statParts.push("洞數:" + (eq.slots || 0));
+          const srcs = getEquipSources(eq.name);
+          const fullTxt = (eq.name + " " + slotLabel + handTag + " " + statParts.join(" ") + " " + srcs.join(" ")).toLowerCase();
+          if (kw && !fullTxt.includes(kw)) continue;
+          if (shown >= MAX_SHOW) break;
+          shown++;
+          const row = el("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 9px;margin-bottom:6px;font-size:12px;");
+          const r1 = el("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;");
+          r1.appendChild(el("b", "color:#38bdf8;font-size:13px;", "⚔️ " + eq.name + " [" + slotLabel + handTag + "]"));
+          r1.appendChild(el("span", "color:#4ade80;font-size:11px;", statParts.join(" ｜ ")));
+          row.appendChild(r1);
+          row.appendChild(el("div", "color:#cbd5e1;font-size:11px;", "📍 取得途徑：" + (srcs.length > 0 ? srcs.join("、") : "虛擬拍賣場 / 寶箱")));
+          body.appendChild(row);
+        }
+      } else if (wikiTab === "mob") {
+        const mapObj = (typeof MAPS !== "undefined") ? MAPS : fullMaps;
+        for (const mk in mapObj) {
+          if (shown >= MAX_SHOW) break;
+          const mInfo = mapObj[mk];
+          (mInfo.mobs || []).forEach(function (mob) {
+            if (shown >= MAX_SHOW) return;
+            const mSize = mob.size || resolveMobSize(mob.name);
+            const cDrop = mob.card || ((mob.drop && mob.drop.includes("卡片")) ? mob.drop : "");
+            const eqPool = [];
+            if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x) eqPool.push(x); });
+            else if (typeof mob.eq === "string" && mob.eq) eqPool.push(mob.eq);
+            if (Array.isArray(SPEC_DROPS[mob.name])) SPEC_DROPS[mob.name].forEach(function (x) { if (x && !eqPool.includes(x)) eqPool.push(x); });
+            if (NORM_DROPS[mob.name] && !eqPool.includes(NORM_DROPS[mob.name])) eqPool.push(NORM_DROPS[mob.name]);
+            const fullTxt = (mInfo.name + " " + mob.name + " " + mSize + " " + (mob.drop || "") + " " + cDrop + " " + eqPool.join(" ")).toLowerCase();
+            if (kw && !fullTxt.includes(kw)) return;
+            shown++;
+            const isMvp = mob.name.includes("MVP");
+            const row = el("div", "background:#1e293b;border-left:3px solid " + (isMvp ? "#ef4444" : "#3b82f6") + ";border-radius:5px;padding:7px 9px;margin-bottom:6px;font-size:12px;");
+            const r1 = el("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;");
+            r1.appendChild(el("b", "color:" + (isMvp ? "#f87171" : "#f8fafc") + ";font-size:13px;", mob.name + " [" + mSize + "體型]"));
+            r1.appendChild(el("span", "color:#94a3b8;font-size:11px;", mInfo.name));
+            row.appendChild(r1);
+            row.appendChild(el("div", "color:#fbbf24;font-size:11px;margin-bottom:2px;", "HP:" + (mob.hp || 0).toLocaleString() + " ｜ ATK:" + (mob.atk || 0) + " ｜ Base:" + (mob.exp || 0).toLocaleString() + " ｜ Job:" + (mob.jexp || 0).toLocaleString() + " ｜ Zeny:" + (mob.zeny || 0).toLocaleString()));
+            row.appendChild(el("div", "color:#cbd5e1;font-size:11px;", "掉落：一般[" + (mob.drop || "無") + "] ｜ 卡片[" + (cDrop || "無") + "] ｜ 裝備[" + (eqPool.length > 0 ? eqPool.join("、") : "無") + "]"));
+            body.appendChild(row);
+          });
+        }
+      } else if (wikiTab === "set") {
+            const setList = Array.isArray(window.RO_SET_DEFS) ? window.RO_SET_DEFS : [
+              { id: "set_swd", name: "⚔️ 劍士系榮耀套裝卡", kind: "card", members: ["拉鍊熊卡片", "米洛斯卡片", "虎蜥人卡片", "邪骸浪人卡片", "深淵騎士卡片"], bonus: { atk: 95, crit: 15, maxHp: 3500, physPct: 0.20 }, desc: "ATK+95, Crit+15%, MaxHP+3500, 物理技能+20%" },
+              { id: "set_mag", name: "🔮 魔法師系奧術套裝卡", kind: "card", members: ["鐘怪卡片", "古鐘魔卡片", "飛行魔書卡片", "闇神官卡片", "獸人戰士長卡片"], bonus: { matk: 110, maxSp: 1200, mdef: 25, magicPct: 0.20 }, desc: "MATK+110, MaxSP+1200, MDEF+25, 魔法技能+20%" },
+              { id: "set_arc", name: "🏹 弓箭手系疾風套裝卡", kind: "card", members: ["鴞裊男爵卡片", "鴞裊首領卡片", "邪骸弓箭手卡片", "豹貓卡片", "巡禮者卡片"], bonus: { atk: 85, hit: 45, crit: 18, aspd: 0.10 }, desc: "ATK+85, Hit+45, Crit+18%, 攻速-0.10s" },
+              { id: "set_aco", name: "✝️ 服事／武僧系聖裁套裝卡", kind: "card", members: ["闇神官卡片", "邪骸戰俘卡片", "狂暴殭屍卡片", "瑞比歐卡片", "黑狐卡片"], bonus: { atk: 75, matk: 75, maxHp: 4000, healPct: 0.30 }, desc: "ATK/MATK+75, MaxHP+4000, 治療量+30%" },
+              { id: "set_thf", name: "🗡️ 盜賊系暗影套裝卡", kind: "card", members: ["海葵卡片", "黑蛇卡片", "白幽靈卡片", "忍蜥卡片", "小丑卡片"], bonus: { atk: 90, flee: 45, crit: 22, aspd: 0.10 }, desc: "ATK+90, Flee+45, Crit+22%, 攻速-0.10s" },
+              { id: "set_mer", name: "💰 商人系黃金套裝卡", kind: "card", members: ["拉鍊熊卡片", "甜餅人卡片", "邪骸礦工卡片", "豹貓卡片", "邪惡禮盒卡片"], bonus: { atk: 80, matk: 80, zenyPct: 0.45, dropPct: 0.30 }, desc: "ATK/MATK+80, 打怪Zeny+45%, 掉寶率+30%" },
+              { id: "set_valk", name: "👑 巴基力神裝套裝", kind: "eq", members: ["巴基力亞鋼盾", "巴基力鎧甲", "巴基力斗篷"], bonus: { atk: 80, matk: 80, def: 35, mdef: 35, maxHp: 5000 }, desc: "ATK/MATK+80, 雙防+35, MaxHP+5000" },
+              { id: "set_diab", name: "😈 魔王夢羅克套裝", kind: "eq", members: ["魔王的外袍", "魔王戰甲", "魔王的戒指"], bonus: { atk: 110, matk: 110, crit: 18, hit: 35, allDmgPct: 0.20 }, desc: "ATK/MATK+110, Crit+18%, Hit+35, 全傷害+20%" },
+              { id: "set_bio", name: "🧪 生體實驗室六人組全套卡", kind: "card", members: ["艾勒梅斯卡片", "迪文卡片", "凱特莉娜卡片", "瑪嘉雷特卡片", "哈沃得卡片", "賽依連MVP卡片"], bonus: { atk: 200, matk: 200, maxHp: 8000, allDmgPct: 0.30 }, desc: "ATK/MATK+200, MaxHP+8000, 全技能傷害+30%" },
+              { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
+              { id: "set_abyss", name: "🌌 古代奧丁＆深淵四件套裝", kind: "eq", members: ["古代奧丁神鎧", "深淵支配者戰甲", "墮落天使斗篷", "亡者之主冥戒"], bonus: { atk: 350, matk: 350, def: 70, mdef: 70, maxHp: 18000, allDmgPct: 0.40 }, desc: "ATK/MATK+350, 雙防+70, MaxHP+18000, 全技能傷害+40%" }
+            ];
+            if (!Array.isArray(window.RO_SET_DEFS)) window.RO_SET_DEFS = setList;
+            const curC = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0] : null;
+
+            const wornEq = new Set(), wornCd = new Set();
+            if (curC && curC.equip) {
+            for (const sl in curC.equip) {
+            const it = curC.equip[sl];
+            if (!it) continue;
+            const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+            if (db) wornEq.add(db.name);
+            if (Array.isArray(it.cards)) {
+            it.cards.forEach(function (cid) {
+            const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
+            if (cd) wornCd.add(cd.name);
+            });
+            }
+            }
+            }
+            setList.forEach(function (sDef) {
+            const fullTxt = (sDef.name + " " + sDef.desc + " " + sDef.members.join(" ")).toLowerCase();
+            if (kw && !fullTxt.includes(kw)) return;
+            shown++;
+            const pool = sDef.kind === "card" ? wornCd : wornEq;
+            let haveCnt = 0;
+            const memberLabels = sDef.members.map(function (m) {
+            const has = pool.has(m);
+            if (has) haveCnt++;
+            return (has ? "✔" : "◻") + m;
+            });
+            const isFull = haveCnt >= sDef.members.length;
+            const row = el("div", "background:#1e293b;border:1px solid " + (isFull ? "#22c55e" : "#4f46e5") + ";border-radius:5px;padding:8px 9px;margin-bottom:6px;font-            size:12px;");
+            const r1 = el("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;");
+            r1.appendChild(el("b", "color:#facc15;font-size:13px;", sDef.name + "（需全套收齊）"));
+            r1.appendChild(el("span", isFull ? "color:#4ade80;font-weight:bold;font-size:11px;" : "color:#93c5fd;font-size:11px;", isFull ? ("✨ 已啟動 (" + haveCnt + "/" + sDef.members.length + ")") : ("當前角色進度：" + haveCnt + "/" + sDef.members.length)));
+            row.appendChild(r1);
+            row.appendChild(el("div", "color:#a5b4fc;font-size:11px;margin-bottom:3px;", "組成需求：" + memberLabels.join(" ＋ ")));
+            row.appendChild(el("div", "color:#4ade80;font-size:11px;font-weight:bold;", "全套共鳴加成：" + sDef.desc));
+            body.appendChild(row);
+            });
+      }
+      if (shown === 0) {
+        body.appendChild(el("div", "text-align:center;color:#94a3b8;padding:24px;", "找不到符合條件的資料，請嘗試其他關鍵字"));
+      } else if (shown >= MAX_SHOW) {
+        body.appendChild(el("div", "text-align:center;color:#94a3b8;font-size:11px;padding:8px;", "僅顯示前 80 筆結果，請輸入更精確的關鍵字縮小範圍"));
+      }
+    };
+
+            setInterval(function () {
+            injectGuideUI();
+            const townBarNow = document.getElementById("ro-town-facility-bar");
+            let wBtn = document.getElementById("btn-open-wiki");
+            if (!wBtn && townBarNow) {
+            wBtn = document.createElement("button");
+            wBtn.id = "btn-open-wiki";
+            wBtn.textContent = "🔍 百科查詢";
+            wBtn.style.cssText = "background:#2563eb;border-color:#60a5fa;font-weight:bold;padding:4px 8px;white-space:nowrap;";
+            wBtn.onclick = function () {
+            const wm = document.getElementById("ro-wiki-modal");
+            if (!wm) return;
+            if (wm.style.display === "none") {
+            window.renderWikiModal();
+            wm.style.display = "block";
+            } else {
+            wm.style.display = "none";
+            }
+            };
+            townBarNow.appendChild(wBtn);
+            } else if (wBtn && townBarNow && wBtn.parentElement !== townBarNow) {
+            townBarNow.appendChild(wBtn);
+            }
+
+            if (!document.getElementById("ro-wiki-modal")) {
+            const wm = document.createElement("div");
+            wm.id = "ro-wiki-modal";
+            wm.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:640px;max-width:96vw;max-height:85vh;background:#0f172a;border:2px solid #3b82f6;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 32px rgba(0,0,0,0.95);color:#eee;";
+            document.body.appendChild(wm);
+            }
+
+            }, 500);
+            })();
+
+ 	

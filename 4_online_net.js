@@ -1,0 +1,673 @@
+// ============================================================================
+// 4_online_net.js - RO 單機小黑窗 Online 連線模組 (Google綁定 + 雲端存檔 + 世界聊天 + 真人拍賣)
+// ============================================================================
+(function () {
+  const firebaseConfig = {
+    apiKey: "AIzaSyD2prU8zjQxlddGQmzHapS1GsF9KRi8btM",
+    authDomain: "https://firebaseapp.com",
+    databaseURL: "https://firebasedatabase.app",
+    projectId: "blackbox-online",
+    storageBucket: "blackbox-online.firebasestorage.app",
+    messagingSenderId: "656366248657",
+    appId: "1:656366248657:web:ce75c4e2156aca97575bf0",
+    measurementId: "G-WWMB56621C"
+  };
+
+  if (typeof firebase === "undefined") {
+    console.warn("[RO Online] Firebase SDK 尚未載入，維持單機模式。");
+    return;
+  }
+
+  const app = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.database();
+
+  const NET = {
+    uid: null,
+    user: null,
+    isGoogle: false,
+    email: "",
+    connected: false,
+    nick: localStorage.getItem("ro_online_nick") || "",
+    chatMsgs: [],
+    marketItems: {},
+    myEarnings: 0,
+    unseenChat: 0,
+    chatOpen: false,
+    cloudMeta: null
+  };
+  window.RO_NET = NET;
+
+  function getPlayerNick() {
+    if (NET.nick && NET.nick.trim()) return NET.nick.trim().slice(0, 14);
+    if (typeof state !== "undefined" && Array.isArray(state.chars) && state.chars[0] && state.chars[0].name) {
+      return state.chars[0].name.slice(0, 14);
+    }
+    return "冒險者_" + (NET.uid ? NET.uid.slice(0, 4) : "0000");
+  }
+
+  function fmtZ(n) {
+    if (typeof fmtZeny === "function") return fmtZeny(n);
+    return Number(n || 0).toLocaleString() + "z";
+  }
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ==================== 1. 登入狀態與監聽器綁定 ====================
+  let boundUid = null;
+
+  auth.onAuthStateChanged(function (user) {
+    if (!user) {
+      auth.signInAnonymously().catch(function (err) {
+        console.error("[RO Online] 匿名登入失敗:", err);
+      });
+      return;
+    }
+    NET.user = user;
+    NET.uid = user.uid;
+    NET.connected = true;
+    NET.isGoogle = !user.isAnonymous;
+    NET.email = user.email || "";
+
+    if (user.displayName && !localStorage.getItem("ro_online_nick")) {
+      NET.nick = user.displayName.slice(0, 14);
+      localStorage.setItem("ro_online_nick", NET.nick);
+    }
+
+    updateStatusBadge();
+    if (document.getElementById("ro-account-modal")) {
+      renderAccountModalBody();
+    }
+
+    if (boundUid !== user.uid) {
+      if (boundUid) {
+        db.ref("player_earnings/" + boundUid).off();
+        db.ref("cloud_saves/" + boundUid + "/meta").off();
+      }
+      boundUid = user.uid;
+      initRealtimeListeners();
+    }
+  });
+
+  function initRealtimeListeners() {
+    db.ref("world_chat").off();
+    db.ref("world_chat").limitToLast(40).on("value", function (snap) {
+      const val = snap.val() || {};
+      const arr = Object.keys(val).map(function (k) {
+        return Object.assign({ id: k }, val[k]);
+      }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+
+      const prevLastId = NET.chatMsgs.length ? NET.chatMsgs[NET.chatMsgs.length - 1].id : null;
+      const newLastId = arr.length ? arr[arr.length - 1].id : null;
+      NET.chatMsgs = arr;
+
+      if (!NET.chatOpen && newLastId && newLastId !== prevLastId && prevLastId !== null) {
+        NET.unseenChat++;
+      }
+      renderChatWindow();
+    });
+
+    db.ref("real_market").off();
+    db.ref("real_market").on("value", function (snap) {
+      NET.marketItems = snap.val() || {};
+      if (document.getElementById("ro-real-market-modal")) {
+        renderRealMarketBody();
+      }
+    });
+
+    db.ref("player_earnings/" + NET.uid).on("value", function (snap) {
+      NET.myEarnings = Number(snap.val() || 0);
+      updateStatusBadge();
+      if (document.getElementById("ro-real-market-modal")) {
+        renderRealMarketBody();
+      }
+    });
+
+    db.ref("cloud_saves/" + NET.uid + "/meta").on("value", function (snap) {
+      NET.cloudMeta = snap.val() || null;
+      if (document.getElementById("ro-account-modal")) {
+        renderAccountModalBody();
+      }
+    });
+  }
+
+  // ==================== 2. 右下角連線懸浮工具列 ====================
+  function injectOnlineBar() {
+    if (document.getElementById("ro-online-floating-bar")) return;
+    const bar = document.createElement("div");
+    bar.id = "ro-online-floating-bar";
+    bar.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:9990;display:flex;gap:6px;align-items:center;font-family:sans-serif;flex-wrap:wrap;justify-content:flex-end;";
+
+    bar.innerHTML = [
+      '<button id="ro-btn-account" style="background:#3b0764;color:#e9d5ff;border:1px solid #c084fc;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.5);">🔑 帳號/雲端存檔</button>',
+      '<button id="ro-btn-real-market" style="background:#1e3a8a;color:#facc15;border:1px solid #60a5fa;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.5);">🌐 真人拍賣行 <span id="ro-earn-dot" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:1px 5px;font-size:10px;margin-left:3px;">領錢</span></button>',
+      '<button id="ro-btn-world-chat" style="background:#064e3b;color:#6ee7b7;border:1px solid #34d399;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.5);">💬 世界頻道 <span id="ro-chat-badge" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:1px 5px;font-size:10px;margin-left:3px;">0</span></button>'
+    ].join("");
+    document.body.appendChild(bar);
+
+    document.getElementById("ro-btn-account").onclick = openAccountModal;
+    document.getElementById("ro-btn-world-chat").onclick = toggleChatWindow;
+    document.getElementById("ro-btn-real-market").onclick = openRealMarketModal;
+    updateStatusBadge();
+  }
+
+  function updateStatusBadge() {
+    const accBtn = document.getElementById("ro-btn-account");
+    if (accBtn) {
+      accBtn.innerHTML = NET.isGoogle
+        ? ('✅ Google雲端 (' + escHtml(getPlayerNick()) + ')')
+        : '🔑 綁定Google/雲端';
+      accBtn.style.background = NET.isGoogle ? "#14532d" : "#3b0764";
+      accBtn.style.borderColor = NET.isGoogle ? "#4ade80" : "#c084fc";
+    }
+    const dot = document.getElementById("ro-earn-dot");
+    if (dot) dot.style.display = NET.myEarnings > 0 ? "inline-block" : "none";
+    const badge = document.getElementById("ro-chat-badge");
+    if (badge) {
+      badge.style.display = NET.unseenChat > 0 ? "inline-block" : "none";
+      badge.textContent = String(NET.unseenChat);
+    }
+  }
+
+  // ==================== 3. Google 帳號綁定與雲端存檔視窗 ====================
+  function openAccountModal() {
+    let modal = document.getElementById("ro-account-modal");
+    if (modal) {
+      modal.remove();
+      return;
+    }
+    modal = document.createElement("div");
+    modal.id = "ro-account-modal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:9996;display:flex;align-items:center;justify-content:center;padding:12px;font-family:sans-serif;";
+    modal.onclick = function (e) {
+      if (e.target === modal) modal.remove();
+    };
+
+    const panel = document.createElement("div");
+    panel.style.cssText = "background:#0f172a;border:1px solid #c084fc;border-radius:8px;width:520px;max-width:96vw;max-height:86vh;display:flex;flex-direction:column;color:#e2e8f0;overflow:hidden;";
+    panel.innerHTML = [
+      '<div style="background:#3b0764;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;color:#f3e8ff;font-size:13px;">',
+      '  <span>🔑 帳號綁定與跨裝置雲端存檔</span>',
+      '  <button id="ro-acc-close" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;font-weight:bold;">✖ 關閉</button>',
+      '</div>',
+      '<div id="ro-acc-body" style="padding:12px;overflow-y:auto;font-size:12px;line-height:1.6;"></div>'
+    ].join("");
+    modal.appendChild(panel);
+    document.body.appendChild(modal);
+
+    document.getElementById("ro-acc-close").onclick = function () { modal.remove(); };
+    renderAccountModalBody();
+  }
+
+  function renderAccountModalBody() {
+    const body = document.getElementById("ro-acc-body");
+    if (!body) return;
+
+    const isFileProto = (window.location.protocol === "file:");
+    const metaStr = NET.cloudMeta && NET.cloudMeta.updatedAt
+      ? (new Date(NET.cloudMeta.updatedAt).toLocaleString() + "｜角色1 Lv." + (NET.cloudMeta.c0Lv || 1) + "｜Zeny: " + fmtZ(NET.cloudMeta.zeny || 0))
+      : "尚無雲端存檔紀錄";
+
+    let html = '';
+    html += '<div style="background:#1e293b;border:1px solid #334155;border-radius:6px;padding:10px;margin-bottom:10px;">';
+    html += '  <div>連線狀態：' + (NET.connected ? '<strong style="color:#4ade80;">● 已連線至新加坡伺服器</strong>' : '<strong style="color:#f87171;">● 連線中...</strong>') + '</div>';
+    html += '  <div>目前身分：' + (NET.isGoogle
+      ? ('<strong style="color:#4ade80;">Google 正式帳號</strong> (' + escHtml(NET.email) + ')')
+      : ('<strong style="color:#facc15;">本機訪客 (匿名 UID: ' + escHtml((NET.uid || "").slice(0, 8)) + '...)</strong>')) + '</div>';
+    html += '  <div>雲端存檔：<strong>' + escHtml(metaStr) + '</strong></div>';
+    html += '</div>';
+
+    if (isFileProto) {
+      html += '<div style="background:#451a03;border:1px solid #f59e0b;color:#fde68a;border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:11px;">';
+      html += '  ⚠️ <strong>本機檔案模式提醒：</strong>你目前是直接雙擊開啟電腦裡的 HTML 檔 (<code>file://</code>)，瀏覽器安全機制在無網址時會禁止彈出 Google 登入視窗。只要免費上傳到 <strong>GitHub Pages</strong> 取得網址後，即可正常點擊下方按鈕綁定 Google 帳號！';
+      html += '</div>';
+    }
+
+    if (!NET.isGoogle) {
+html += '';
+html += '  🔗 將目前進度升級綁定至 Google 帳號 (推薦)';
+html += '  📲 我已在別台裝置綁定過，直接登入 Google 讀取進度';
+html += '';
+} else {
+html += '';
+html += '  登出 Google 帳號';
+html += '';
+}
+html += '';
+html += '  ☁️ 上傳本機進度至雲端';
+html += '  📥 從雲端下載覆蓋本機';
+html += '';
+body.innerHTML = html;
+const linkBtn = document.getElementById("ro-btn-link-google");
+if (linkBtn) {
+linkBtn.onclick = function () {
+const provider = new firebase.auth.GoogleAuthProvider();
+auth.currentUser.linkWithPopup(provider).then(function (res) {
+alert("✅ 成功綁定 Google 帳號：" + (res.user.email || "") + "！現在你的拍賣收益與雲端存檔已永久綁定此帳號。");
+uploadCloudSave(true);
+renderAccountModalBody();
+}).catch(function (err) {
+if (err && err.code === "auth/credential-already-in-use") {
+alert("⚠️ 這個 Google 帳號之前已經綁定過遊戲進度了！請改按下方「📲 直接登入 Google 讀取進度」。");
+} else {
+alert("綁定失敗：" + (err.message || err));
+}
+});
+};
+}
+const loginBtn = document.getElementById("ro-btn-login-google");
+if (loginBtn) {
+loginBtn.onclick = function () {
+const provider = new firebase.auth.GoogleAuthProvider();
+auth.signInWithPopup(provider).then(function (res) {
+alert("✅ 已登入 Google 帳號：" + (res.user.email || "") + "！若要載入雲端進度，請點擊下方「📥 從雲端下載覆蓋本機」。");
+renderAccountModalBody();
+}).catch(function (err) {
+alert("登入失敗：" + (err.message || err));
+});
+};
+}
+const logoutBtn = document.getElementById("ro-btn-logout-google");
+if (logoutBtn) {
+logoutBtn.onclick = function () {
+if (!confirm("確定登出 Google 帳號並切回訪客模式嗎？")) return;
+auth.signOut().then(function () {
+renderAccountModalBody();
+});
+};
+}
+document.getElementById("ro-btn-cloud-upload").onclick = function () { uploadCloudSave(false); };
+document.getElementById("ro-btn-cloud-download").onclick = downloadCloudSave;
+}
+function uploadCloudSave(silent) {
+if (!NET.connected || !NET.uid || typeof state === "undefined") {
+if (!silent) alert("尚未連線至伺服器！");
+return;
+}
+if (typeof saveAll === "function") saveAll();
+const rawJson = localStorage.getItem("ro_idle_v4") || JSON.stringify(state);
+const meta = {
+updatedAt: firebase.database.ServerValue.TIMESTAMP,
+nick: getPlayerNick(),
+zeny: state.zeny || 0,
+c0Lv: (state.chars && state.chars[0] && state.chars[0].baseLv) || 1
+};
+db.ref("cloud_saves/" + NET.uid).set({
+meta: meta,
+raw: rawJson
+}).then(function () {
+if (!silent) alert("☁️ 雲端存檔上傳成功！換手機或新電腦登入同一帳號即可一鍵下載繼承。");
+}).catch(function (err) {
+if (!silent) alert("上傳失敗：" + (err.message || err));
+});
+}
+function downloadCloudSave() {
+if (!NET.connected || !NET.uid) {
+alert("尚未連線至伺服器！");
+return;
+}
+db.ref("cloud_saves/" + NET.uid + "/raw").once("value").then(function (snap) {
+const raw = snap.val();
+if (!raw) {
+alert("此帳號在雲端還沒有任何存檔紀錄！");
+return;
+}
+if (!confirm("⚠️ 確定要用雲端存檔覆蓋目前瀏覽器的本機進度嗎？（確認後將自動重新整理頁面）")) return;
+if (typeof stopAll === "function") stopAll();
+localStorage.setItem("ro_idle_v4", raw);
+location.reload();
+}).catch(function (err) {
+alert("下載失敗：" + (err.message || err));
+});
+}
+// ==================== 4. 全服世界頻道聊天室 UI ====================
+function toggleChatWindow() {
+let box = document.getElementById("ro-world-chat-box");
+if (box) {
+NET.chatOpen = !NET.chatOpen;
+box.style.display = NET.chatOpen ? "flex" : "none";
+if (NET.chatOpen) {
+NET.unseenChat = 0;
+updateStatusBadge();
+renderChatWindow();
+}
+return;
+}
+NET.chatOpen = true;
+NET.unseenChat = 0;
+updateStatusBadge();
+box = document.createElement("div");
+box.id = "ro-world-chat-box";
+box.style.cssText = "position:fixed;right:14px;bottom:52px;width:340px;max-width:92vw;height:360px;background:#0f172a;border:1px solid #34d399;border-radius:8px;z-index:9991;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,0.75);font-size:12px;color:#e2e8f0;";
+box.innerHTML = [
+'',
+'  🌐 全服世界頻道 (Online)',
+'  ',
+'    改暱稱',
+'    ✖',
+'  ',
+'',
+'',
+'',
+'  ',
+'  發送',
+''
+].join("");
+document.body.appendChild(box);
+document.getElementById("ro-chat-close").onclick = toggleChatWindow;
+document.getElementById("ro-chat-setnick").onclick = function () {
+const n = prompt("請輸入全服顯示暱稱（最多14字）：", getPlayerNick());
+if (n && n.trim()) {
+NET.nick = n.trim().slice(0, 14);
+localStorage.setItem("ro_online_nick", NET.nick);
+updateStatusBadge();
+renderChatWindow();
+}
+};
+const inp = document.getElementById("ro-chat-input");
+const sendFn = function () {
+const txt = inp.value.trim();
+if (!txt) return;
+if (!NET.connected || !NET.uid) {
+alert("尚未連線至伺服器，請稍候再試！");
+return;
+}
+inp.value = "";
+db.ref("world_chat").push({
+uid: NET.uid,
+nick: getPlayerNick(),
+text: txt.slice(0, 100),
+sys: false,
+ts: firebase.database.ServerValue.TIMESTAMP
+});
+};
+document.getElementById("ro-chat-send").onclick = sendFn;
+inp.onkeydown = function (e) {
+if (e.key === "Enter") sendFn();
+};
+renderChatWindow();
+}
+function renderChatWindow() {
+updateStatusBadge();
+const list = document.getElementById("ro-chat-list");
+if (!list) return;
+list.innerHTML = NET.chatMsgs.map(function (m) {
+const d = m.ts ? new Date(m.ts) : new Date();
+const tStr = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+if (m.sys) {
+return '📢 [' + tStr + '] ' + escHtml(m.text) + '';
+}
+const isMe = m.uid === NET.uid;
+const nameColor = isMe ? "#38bdf8" : "#4ade80";
+return '[' + tStr + '] ' + escHtml(m.nick || "無名") + '：' + escHtml(m.text) + '';
+}).join("");
+list.scrollTop = list.scrollHeight;
+}
+window.sendWorldBroadcast = function (msg) {
+if (!NET.connected || !NET.uid || !msg) return;
+db.ref("world_chat").push({
+uid: NET.uid,
+nick: getPlayerNick(),
+text: String(msg).slice(0, 140),
+sys: true,
+ts: firebase.database.ServerValue.TIMESTAMP
+});
+};
+// ==================== 5. 真人跨服拍賣行 ====================
+function openRealMarketModal() {
+let modal = document.getElementById("ro-real-market-modal");
+if (modal) {
+modal.remove();
+return;
+}
+modal = document.createElement("div");
+modal.id = "ro-real-market-modal";
+modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:9995;display:flex;align-items:center;justify-content:center;padding:12px;font-family:sans-serif;";
+modal.onclick = function (e) {
+if (e.target === modal) modal.remove();
+};
+const panel = document.createElement("div");
+panel.style.cssText = "background:#0f172a;border:1px solid #60a5fa;border-radius:8px;width:760px;max-width:96vw;max-height:86vh;display:flex;flex-direction:column;color:#e2e8f0;overflow:hidden;";
+panel.innerHTML = [
+'',
+'  🌐 全服真人玩家拍賣行（即時連線交易）',
+'  ✖ 關閉',
+'',
+''
+].join("");
+modal.appendChild(panel);
+document.body.appendChild(modal);
+document.getElementById("ro-rm-close").onclick = function () { modal.remove(); };
+renderRealMarketBody();
+}
+function renderRealMarketBody() {
+const body = document.getElementById("ro-rm-body");
+if (!body) return;
+const myZeny = (typeof state !== "undefined" && state.zeny) || 0;
+const keys = Object.keys(NET.marketItems || {}).sort(function (a, b) {
+return (NET.marketItems[b].ts || 0) - (NET.marketItems[a].ts || 0);
+});
+let html = '';
+html += '';
+html += '  持有 Zeny：' + fmtZ(myZeny) + ' ｜ 拍賣待領收益：' + fmtZ(NET.myEarnings) + '';
+html += '  ';
+if (NET.myEarnings > 0) {
+html += '    💰 一鍵領取收益 (' + fmtZ(NET.myEarnings) + ')';
+}
+html += '    ➕ 上架倉庫裝備 / 卡片';
+html += '  ';
+html += '';
+html += '';
+if (keys.length === 0) {
+html += '目前全服拍賣行尚無玩家上架商品，快成為第一位賣家吧！';
+} else {
+html += '';
+keys.forEach(function (id) {
+const it = NET.marketItems[id];
+if (!it) return;
+const isMine = it.sellerUid === NET.uid;
+const badge = it.kind === "equip"
+? '裝備'
+: '卡片/道具';
+const cardsTxt = (it.kind === "equip" && Array.isArray(it.cards) && it.cards.length)
+? ' [' + escHtml(it.cards.join(", ")) + ']'
+: '';
+const qtyTxt = (it.qty && it.qty > 1) ? (' ×' + it.qty) : '';
+html += '';
+html += '  ';
+html += '    ' + badge + ' ' + escHtml(it.title) + qtyTxt + '' + cardsTxt + '';
+html += '    賣家：' + escHtml(it.sellerNick || "冒險者") + (isMine ? ' (我的上架)' : '') + '';
+html += '  ';
+html += '  ';
+html += '    ' + fmtZ(it.price) + '';
+if (isMine) {
+html += '    下架退回';
+} else {
+html += '    購買';
+}
+html += '  ';
+html += '';
+});
+html += '';
+}
+body.innerHTML = html;
+const claimBtn = document.getElementById("ro-rm-claim");
+if (claimBtn) claimBtn.onclick = claimMyEarnings;
+const openSellBtn = document.getElementById("ro-rm-list-open");
+if (openSellBtn) openSellBtn.onclick = toggleSellPanel;
+body.querySelectorAll("[data-buy-id]").forEach(function (btn) {
+btn.onclick = function () { buyMarketItem(btn.getAttribute("data-buy-id")); };
+});
+body.querySelectorAll("[data-cancel-id]").forEach(function (btn) {
+btn.onclick = function () { cancelMarketItem(btn.getAttribute("data-cancel-id")); };
+});
+}
+function toggleSellPanel() {
+const sp = document.getElementById("ro-rm-sell-panel");
+if (!sp) return;
+if (sp.style.display === "block") {
+sp.style.display = "none";
+return;
+}
+sp.style.display = "block";
+const eqs = (typeof state !== "undefined" && Array.isArray(state.invEq)) ? state.invEq : [];
+const inv = (typeof state !== "undefined" && state.inv) ? state.inv : {};
+const invKeys = Object.keys(inv).filter(function (k) { return (inv[k] || 0) > 0; });
+let opts = '';
+eqs.forEach(function (eq, idx) {
+if (!eq) return;
+const ref = eq.refine ? ("+" + eq.refine + " ") : "";
+const cStr = (Array.isArray(eq.cards) && eq.cards.length) ? (" [" + eq.cards.join(",") + "]") : "";
+opts += '[裝備] ' + escHtml(ref + eq.name + cStr) + '';
+});
+invKeys.forEach(function (k) {
+opts += '[道具/卡片] ' + escHtml(k) + ' (持有 ' + inv[k] + ')';
+});
+if (!opts) {
+sp.innerHTML = '你的共用倉庫目前沒有可上架的裝備或道具！';
+return;
+}
+sp.innerHTML = [
+'📦 選擇倉庫物品上架至全服拍賣行',
+'',
+'  ' + opts + '',
+'  ',
+'  ',
+'  確認上架',
+''
+].join("");
+document.getElementById("ro-rm-sell-confirm").onclick = function () {
+const val = document.getElementById("ro-rm-sell-item").value;
+const price = Math.floor(Number(document.getElementById("ro-rm-sell-price").value) || 0);
+let qty = Math.max(1, Math.floor(Number(document.getElementById("ro-rm-sell-qty").value) || 1));
+if (price < 100) {
+alert("最低上架價格為 100z！");
+return;
+}
+if (!NET.connected || !NET.uid) {
+alert("尚未連線至伺服器！");
+return;
+}
+if (val.startsWith("eq:")) {
+const idx = parseInt(val.slice(3), 10);
+const eq = state.invEq[idx];
+if (!eq) return;
+state.invEq.splice(idx, 1);
+const ref = eq.refine ? ("+" + eq.refine + " ") : "";
+const payload = {
+kind: "equip",
+title: ref + eq.name,
+eqData: JSON.parse(JSON.stringify(eq)),
+cards: Array.isArray(eq.cards) ? eq.cards.slice() : [],
+qty: 1,
+price: price,
+sellerUid: NET.uid,
+sellerNick: getPlayerNick(),
+ts: firebase.database.ServerValue.TIMESTAMP
+};
+db.ref("real_market").push(payload);
+window.sendWorldBroadcast("🏛️ 【" + getPlayerNick() + "】在真人拍賣行上架了《" + payload.title + "》，售價 " + fmtZ(price) + "！");
+} else if (val.startsWith("inv:")) {
+const itemName = val.slice(4);
+const have = state.inv[itemName] || 0;
+if (have <= 0) return;
+if (qty > have) qty = have;
+state.inv[itemName] -= qty;
+if (state.inv[itemName] <= 0) delete state.inv[itemName];
+const payload = {
+kind: "item",
+title: itemName,
+itemName: itemName,
+qty: qty,
+price: price,
+sellerUid: NET.uid,
+sellerNick: getPlayerNick(),
+ts: firebase.database.ServerValue.TIMESTAMP
+};
+db.ref("real_market").push(payload);
+window.sendWorldBroadcast("🏛️ 【" + getPlayerNick() + "】在真人拍賣行上架了《" + itemName + " ×" + qty + "》，售價 " + fmtZ(price) + "！");
+}
+if (typeof saveAll === "function") saveAll();
+renderRealMarketBody();
+};
+}
+function buyMarketItem(id) {
+const it = NET.marketItems[id];
+if (!it) return;
+if ((state.zeny || 0) < it.price) {
+alert("Zeny 不足，無法購買！");
+return;
+}
+if (!confirm("確定花費 " + fmtZ(it.price) + " 購買【" + it.title + (it.qty > 1 ? " ×" + it.qty : "") + "】嗎？")) return;
+db.ref("real_market/" + id).transaction(function (current) {
+if (current === null) return;
+return null;
+}, function (error, committed, snapshot) {
+if (error || !committed) {
+alert("手慢了一步！該商品剛剛已被其他玩家買走或下架。");
+return;
+}
+const bought = snapshot.val();
+state.zeny -= bought.price;
+if (bought.kind === "equip" && bought.eqData) {
+state.invEq.push(bought.eqData);
+} else if (bought.kind === "item" && bought.itemName) {
+state.inv[bought.itemName] = (state.inv[bought.itemName] || 0) + (bought.qty || 1);
+}
+if (bought.sellerUid) {
+db.ref("player_earnings/" + bought.sellerUid).transaction(function (cur) {
+return (Number(cur) || 0) + bought.price;
+});
+}
+if (typeof saveAll === "function") saveAll();
+if (typeof addLog === "function" && typeof activeIdx !== "undefined") {
+addLog(activeIdx, "🌐 【真人拍賣】成功購得《" + bought.title + "》，花費 " + fmtZ(bought.price) + "（已存入共用倉庫）！", "log-sys");
+}
+renderRealMarketBody();
+});
+}
+function cancelMarketItem(id) {
+db.ref("real_market/" + id).transaction(function (current) {
+if (!current || current.sellerUid !== NET.uid) return;
+return null;
+}, function (error, committed, snapshot) {
+if (error || !committed) return;
+const item = snapshot.val();
+if (item.kind === "equip" && item.eqData) {
+state.invEq.push(item.eqData);
+} else if (item.kind === "item" && item.itemName) {
+state.inv[item.itemName] = (state.inv[item.itemName] || 0) + (item.qty || 1);
+}
+if (typeof saveAll === "function") saveAll();
+renderRealMarketBody();
+});
+}
+function claimMyEarnings() {
+let earnedAmount = 0;
+db.ref("player_earnings/" + NET.uid).transaction(function (cur) {
+const amt = Number(cur) || 0;
+if (amt <= 0) return;
+earnedAmount = amt;
+return 0;
+}, function (error, committed) {
+if (error || !committed || earnedAmount <= 0) return;
+state.zeny = (state.zeny || 0) + earnedAmount;
+if (typeof saveAll === "function") saveAll();
+if (typeof addLog === "function" && typeof activeIdx !== "undefined") {
+addLog(activeIdx, "💰 【真人拍賣】成功領取賣出收益 " + fmtZ(earnedAmount) + "！", "log-sys");
+}
+renderRealMarketBody();
+});
+}
+if (document.readyState === "loading") {
+document.addEventListener("DOMContentLoaded", injectOnlineBar);
+} else {
+injectOnlineBar();
+}
+})();
