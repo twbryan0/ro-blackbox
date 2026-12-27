@@ -279,6 +279,7 @@
   const R_SLOTS = [["head_low", "頭下(head)"], ["armor", "鎧甲(body)"], ["l_hand", "左手(L-hand)"], ["shoes", "鞋子(shoes)"], ["acc2", "飾品2(acc)"]];
 
   let curMainTab = "char";
+  let curCharSubTab = "eq";
   let curSkillTierFilter = "all";
 
   const TIER_T1 = ["swordman", "mage", "archer", "thief", "acolyte", "merchant"];
@@ -646,9 +647,22 @@ if (jb) {
 return;
 }
 const box = mk("div", "background:#161b22;border:1px solid #3b4d61;border-radius:6px;overflow:hidden;font-size:12px;color:#e6edf3;");
+const remPts = totPts - pUsed;
+
+// 子分頁切換列（裝備欄 vs 數值/自動配點）
+const subSwitchBar = mk("div", "display:flex;gap:4px;background:#0b1120;padding:5px;border-bottom:1px solid #3b4d61;");
+const subEqBtn = mk("button", "flex:1;padding:5px 6px;border-radius:4px;font-weight:bold;font-size:12px;cursor:pointer;border:1px solid " + (curCharSubTab === "eq" ? "#60a5fa" : "#334155") + ";background:" + (curCharSubTab === "eq" ? "#1d4ed8" : "#1e293b") + ";color:" + (curCharSubTab === "eq" ? "#fff" : "#94a3b8") + ";", "🛡️ 裝備欄 (Alt+Q)");
+const subStatBtn = mk("button", "flex:1;padding:5px 6px;border-radius:4px;font-weight:bold;font-size:12px;cursor:pointer;border:1px solid " + (curCharSubTab === "stat" ? "#f59e0b" : "#334155") + ";background:" + (curCharSubTab === "stat" ? "#b45309" : "#1e293b") + ";color:" + (curCharSubTab === "stat" ? "#fff" : "#94a3b8") + ";", "📊 數值 / 自動配點" + (remPts > 0 ? " (剩" + remPts + ")" : ""));
+subEqBtn.onclick = function () { curCharSubTab = "eq"; win.dataset.lastSig = ""; renderClassicLayout(); };
+subStatBtn.onclick = function () { curCharSubTab = "stat"; win.dataset.lastSig = ""; renderClassicLayout(); };
+subSwitchBar.append(subEqBtn, subStatBtn);
+box.appendChild(subSwitchBar);
+
+// 子分頁 1：裝備欄容器
+const eqSubPane = mk("div", "display:" + (curCharSubTab === "eq" ? "block" : "none") + ";");
 const t1 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;border-bottom:1px solid #45688a;");
 t1.append(mk("span", "", "🛡️ 裝備欄 (Alt+Q)"), mk("small", "color:#a3e4d7;", jName));
-box.appendChild(t1);
+eqSubPane.appendChild(t1);
 const doll = mk("div", "display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:6px;padding:8px;background:#11151a;align-items:center;");
 const buildSlots = function (list) {
 const d = mk("div");
@@ -670,11 +684,14 @@ return d;
 const midAvatar = mk("div", "text-align:center;");
 midAvatar.append(mk("div", "font-size:36px;line-height:1.1;", jobIcon(c.job)), mk("div", "font-size:11px;color:#f1c40f;font-weight:bold;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", c.name), mk("div", "font-size:9px;color:#7f8c8d;margin-top:2px;", "點裝備卸下"));
 doll.append(buildSlots(L_SLOTS), midAvatar, buildSlots(R_SLOTS));
-box.appendChild(doll);
-const remPts = totPts - pUsed;
-const t2 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;border-top:1px solid #3b4d61;border-bottom:1px solid #45688a;");
+eqSubPane.appendChild(doll);
+box.appendChild(eqSubPane);
+
+// 子分頁 2：人物能力屬性狀態欄 + 升級自動配點容器
+const statSubPane = mk("div", "display:" + (curCharSubTab === "stat" ? "block" : "none") + ";");
+const t2 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;border-bottom:1px solid #45688a;");
 t2.append(mk("span", "", "📊 人物能力屬性狀態欄 (Alt+A)"), mk("small", "color:#f1c40f;", "剩餘點數: " + remPts));
-box.appendChild(t2);
+statSubPane.appendChild(t2);
 const tbl = mk("table", "width:100%;border-collapse:collapse;background:#141920;font-size:11px;table-layout:fixed;");
 const hasPend = pMap && Object.keys(pMap).some(function (k) { return (pMap[k] || 0) > 0; });
 let pvSt = st;
@@ -796,14 +813,14 @@ if (der[6]) {
   tb.appendChild(tr7);
 }
 tbl.appendChild(tb);
-box.appendChild(tbl);
+statSubPane.appendChild(tbl);
 if (Array.isArray(st._activeSets) && st._activeSets.length > 0) {
 const setBox = mk("div", "background:#1e1b4b;border-top:1px solid #4f46e5;padding:5px 8px;font-size:11px;line-height:1.5;");
 setBox.appendChild(mk("div", "color:#facc15;font-weight:bold;margin-bottom:2px;", "✨ 已啟動套裝共鳴 (" + st._activeSets.length + " 套)："));
 st._activeSets.forEach(function (as) {
 setBox.appendChild(mk("div", "color:#a5b4fc;", "• " + as.name + "：" + as.desc));
 });
-box.appendChild(setBox);
+statSubPane.appendChild(setBox);
 }
 
 // ==================== 階梯式順序目標自動配點介面 ====================
@@ -991,8 +1008,9 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
 
   footBar.append(addStepBtn, clearStepsBtn);
   autoWrap.appendChild(footBar);
-  box.appendChild(autoWrap);
+  statSubPane.appendChild(autoWrap);
 }
+box.appendChild(statSubPane);
 
 if (pUsed > 0) {
 
