@@ -6349,8 +6349,6 @@ window.evalCharSetBonuses = function (c) {
   return res;
 };
 
-
-}
 // ==================== 四、技能預配點與 "?" 說明展開系統 ====================
 let pendingSkills = {}, pendingSkillCost = 0, lastSkillCharIdx = -1;
 const JOB_TIER_ORDER = {
