@@ -1733,7 +1733,7 @@ for (let r = 0; r < rules.length; r++) {
 const rule = rules[r];
 if (!rule || !rule.enabled || !rule.skKey) continue;
 const skInfo = (typeof SKILLS !== "undefined") ? SKILLS[rule.skKey] : null;
-const learnedLv = (typeof getEffectiveSkillLv === "function") ? getEffectiveSkillLv(c, rule.skKey) : ((c.skills && c.skills[rule.skKey]) || 0);
+const learnedLv = Math.max(0, Number((c.skills && c.skills[rule.skKey]) || 0));
 if (!skInfo || learnedLv <= 0) continue;
 const stSelf = typeof getStats === "function" ? getStats(c) : c;
 const maxSpSelf = stSelf.maxSp || 50;
