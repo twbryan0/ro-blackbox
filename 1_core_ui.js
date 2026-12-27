@@ -3621,11 +3621,53 @@ if (list.length === 0) {
 modal.appendChild(mk("div", "text-align:center;color:#9ca3af;padding:20px;", "此分類商品已被其他虛擬玩家搶購一空！"));
 return;
 }
+function getAucEquipJobAndReqInfo(it) {
+  if (!it || it.kind !== "eq") return "";
+  const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+  const rawName = (db && db.name) || String(it.name || "").replace(/^\+\d+\s*/, "");
+  const slotMap = { weapon: "武器", shield: "盾牌", head_top: "頭上", head_mid: "頭中", head_low: "頭下", armor: "鎧甲", garment: "披肩", shoes: "鞋子", acc: "飾品" };
+  const slotTxt = db ? ((slotMap[db.slot] || db.slot) + (db.slot === "weapon" ? (db.hand === "2h" ? "·雙手" : "·單手") : "")) : "裝備";
+
+  let jobTxt = "全職業通用";
+  if (db && Array.isArray(db.jobs) && db.jobs.length > 0 && !db.jobs.includes("all")) {
+    jobTxt = db.jobs.map(function (j) {
+      return (typeof JOBS !== "undefined" && JOBS[j]) ? JOBS[j].name : j;
+    }).join(" / ");
+  } else {
+    if (/拳刃/.test(rawName)) jobTxt = "刺客 / 十字刺客 / 斬首者 / 影武";
+    else if (/拳套|虎爪|連擊拳|破魔拳/.test(rawName)) jobTxt = "武道家 / 武術宗師 / 修羅 / 聖裁者";
+    else if (/弓|弩/.test(rawName)) jobTxt = "弓箭手 / 獵人 / 神射手 / 遊俠 / 風鷹師 / 詩舞 / 流氓系";
+    else if (/琴|吉他/.test(rawName)) jobTxt = "詩人 / 搞笑藝人 / 宮廷畫師 / 吟遊詩人";
+    else if (/鞭/.test(rawName)) jobTxt = "舞孃 / 冷豔舞姬 / 浪跡舞者 / 絢麗舞者";
+    else if (/魔杖|巫杖|大巫師|法典|日記|書/.test(rawName)) jobTxt = "法師 / 巫師 / 賢者 / 咒術 / 妖術 / 祭司系";
+    else if (/聖杖|權杖/.test(rawName)) jobTxt = "服事 / 祭司 / 神官 / 大主教 / 樞機主教";
+    else if (/長矛|長槍|三叉戟|聖槍/.test(rawName)) jobTxt = "劍士 / 騎士 / 十字軍 / 盧恩 / 皇家 / 龍爵 / 聖衛";
+    else if (/雙手劍|巨劍|狂擊之劍|紫電/.test(rawName)) jobTxt = "劍士 / 騎士 / 騎士領主 / 盧恩騎士 / 盧恩龍爵";
+    else if (/斧/.test(rawName)) jobTxt = "商人 / 鐵匠 / 鍊金 / 神工匠 / 機械工匠 / 機甲神匠";
+    else if (/短劍|短錐/.test(rawName)) jobTxt = "全職業通用（初心者/法師/弓手/劍/盜/商）";
+  }
+
+  let reqTxt = "無等級限制";
+  if (db && db.reqLv) {
+    reqTxt = "需 Base Lv." + db.reqLv;
+  } else if (/天龍|龍息|帝國|星辰|元素支配|風鷹|天籟|幻夢|影武|深淵幻影|樞機|聖裁|神匠|生物賢者|奧丁|戰死者|墮落天使|深淵暗影|幻影守護|古代奧丁|深淵支配|尼芙菲姆|幻影極限|次元裂縫|亡者之主|達納托斯|混沌巴風特/.test(rawName)) {
+    reqTxt = "四轉頂級神裝（建議 Lv.150+）";
+  } else if (/盧恩頭冠|熾天使花冠|暴徒領巾|時光|赤焰小惡魔|紫電|恰克蘭|龍息/.test(rawName)) {
+    reqTxt = "三轉進階裝備（建議 Lv.100+）";
+  } else if (/剛尼爾|刺殺拳刃|元素魔杖|精靈弓|狂暴颶風斧|大主教聖杖|巴基力|魔王|白銀神盾|紅蓮劍|大巫師|熾天使之弓|狂擊之劍|毀滅之杖/.test(rawName)) {
+    reqTxt = "轉生 / 二轉進階（建議 Lv.70+）";
+  }
+  return "部位：" + slotTxt + " ｜ 適用職業：" + jobTxt + " ｜ 限制：" + reqTxt;
+}
+
 list.forEach(function (it) {
 const row = mk("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;");
 const left = mk("div", "font-size:11px;line-height:1.5;");
 const nameColor = it.kind === "card" ? (it.tierTag && it.tierTag.includes("MVP") ? "#f472b6" : "#facc15") : (it.refine >= 21 ? "#fb923c" : "#f8fafc");
 left.appendChild(mk("b", "color:" + nameColor + ";font-size:12px;", it.name + (it.tierTag ? (" [" + it.tierTag + "]") : "") + (it.qty > 1 ? (" ×" + it.qty + "顆") : "")));
+if (it.kind === "eq") {
+  left.appendChild(mk("div", "color:#93c5fd;font-size:11px;margin-top:1px;", getAucEquipJobAndReqInfo(it)));
+}
 left.appendChild(mk("div", "color:#94a3b8;", it.desc));
 left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
 const right = mk("div", "display:flex;gap:4px;flex-shrink:0;");
