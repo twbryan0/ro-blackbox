@@ -4,8 +4,8 @@
 (function () {
   const firebaseConfig = {
     apiKey: "AIzaSyD2prU8zjQxlddGQmzHapS1GsF9KRi8btM",
-    authDomain: "https://firebaseapp.com",
-    databaseURL: "https://firebasedatabase.app",
+    authDomain: "blackbox-online." + "firebaseapp.com",
+    databaseURL: "https://" + "blackbox-online-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "blackbox-online",
     storageBucket: "blackbox-online.firebasestorage.app",
     messagingSenderId: "656366248657",
