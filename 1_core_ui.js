@@ -116,6 +116,26 @@
     } catch (e) {}
   };
 
+  window._setSingleCharCombatMode = function (modeVal) {
+    try {
+      if (!modeVal || typeof state === "undefined" || !Array.isArray(state.chars)) return;
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      const ch = state.chars[idx];
+      if (!ch) return;
+      if (!ch.botCfg) ch.botCfg = {};
+      ch.botCfg.combatMode = modeVal;
+      ch.combatMode = modeVal;
+      if (modeVal === "support" && typeof stopChar === "function") stopChar(idx);
+      if ((modeVal === "focus" || modeVal === "solo") && typeof startChar === "function") startChar(idx);
+      if (typeof applyCombatModeRules === "function") applyCombatModeRules();
+      lastBotPanelIdx = -1;
+      stagedBotDraft = null;
+      const bar = document.getElementById("ro-multi-party-bar");
+      if (bar) bar.dataset.lastSig = "";
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+    } catch (e) {}
+  };
 
   window._resetSingleChar = function () {
     try {
@@ -289,14 +309,15 @@
       } else {
         inner += '<div style="color:#888; font-size:11px; margin-bottom:6px;">目前為單人練功，不與隊伍均分經驗。</div>';
       }
-      inner += '<div id="ro-party-personal-mode-slot"></div>';
+      inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
+        '<span style="font-size:11px; color:#38bdf8; font-weight:bold; white-space:nowrap;">⚔️ 個人戰鬥模式：</span>' +
+        '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; padding:3px 5px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
+          '<option value="solo" ' + (curSelfMode === "solo" ? "selected" : "") + '>⚔️ 各打各的 (自由練功)</option>' +
+          '<option value="focus" ' + (curSelfMode === "focus" ? "selected" : "") + '>🎯 集中打 (集火隊長目標)</option>' +
+          '<option value="support" ' + (curSelfMode === "support" ? "selected" : "") + '>💚 不打怪 (專心補助/放技)</option>' +
+        '</select>' +
+      '</div>';
       bar.innerHTML = inner;
-
-      const modeRowEl = document.getElementById("ro-sb-mode-row");
-      const modeSlotEl = document.getElementById("ro-party-personal-mode-slot");
-      if (modeRowEl && modeSlotEl && modeRowEl.parentElement !== modeSlotEl) {
-        modeSlotEl.appendChild(modeRowEl);
-      }
 
       const leftPanelNow = document.querySelector("#ro-page-char .left-panel") || document.body;
       const charInfoTitle = Array.from(leftPanelNow.querySelectorAll("h1,h2,h3,h4,div,span")).find(function (el) {
@@ -1421,10 +1442,14 @@ setInterval(function () {
   mountLogFilterBar();
 }, 1000);
 function getBotGlobal() {
-if (typeof state === "undefined" || !state) return { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true };
-if (!state.autoBotCfg) state.autoBotCfg = { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true };
+if (typeof state === "undefined" || !state) return { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true, buyRedType: "red_pot", buyBlueType: "blue_pot", buySpdType: "none" };
+if (!state.autoBotCfg) state.autoBotCfg = { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true, buyRedType: "red_pot", buyBlueType: "blue_pot", buySpdType: "none" };
+if (typeof state.autoBotCfg.buyRedType === "undefined") state.autoBotCfg.buyRedType = "red_pot";
+if (typeof state.autoBotCfg.buyBlueType === "undefined") state.autoBotCfg.buyBlueType = "blue_pot";
+if (typeof state.autoBotCfg.buySpdType === "undefined") state.autoBotCfg.buySpdType = "none";
 return state.autoBotCfg;
 }
+
 function getCharBot(c) {
 if (!c) return { combatMode: "solo" };
 if (!c.botCfg) {
@@ -1501,35 +1526,66 @@ if (typeof addLog === "function") {
 addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🧪 全隊自動飲用【生命體奧義覺醒藥劑】！10分鐘內全小隊 ATK/MATK +45、MaxHP +1,800、掉礦/掉卡率 +3%（剩餘 " + state.homunElixir + " 瓶）！", "log-heal");
 }
 }
+const discRate = hasMerc ? 0.8 : 1.0;
+const RED_POT_SHOP = {
+  red_pot:    { cost: 500,  toSlim: false, hpAdd: 65,  hpRatio: 0.25 },
+  orange_pot: { cost: 1500, toSlim: false, hpAdd: 130, hpRatio: 0.30 },
+  yellow_pot: { cost: 4000, toSlim: false, hpAdd: 220, hpRatio: 0.35 },
+  white_pot:  { cost: 9000, toSlim: false, hpAdd: 380, hpRatio: 0.42 },
+  slim_white: { cost: 4500, toSlim: true,  hpAdd: 350, hpRatio: 0.25 }
+};
+if (g.autoBuyPot && g.buySpdType && g.buySpdType !== "none" && (state.potions || 0) <= 0 && (state.bluePot || 0) <= 0) {
+  const spdCost = Math.floor(3500 * discRate);
+  if ((state.zeny || 0) >= spdCost) {
+    state.zeny -= spdCost;
+    state.potions = (state.potions || 0) + 10;
+    state.bluePot = (state.bluePot || 0) + 5;
+  }
+}
 state.chars.forEach(function (c) {
 if (!c || c.hp <= 0 || c._deadUntil) return;
 const st = typeof getStats === "function" ? getStats(c) : c;
 const mHp = st.maxHp || 100, mSp = st.maxSp || 50;
-const potCost = hasMerc ? 400 : 500;
 if ((c.hp / mHp) * 100 < g.hpPct) {
-if ((state.slimWhitePot || 0) > 0) {
-state.slimWhitePot -= 1;
-c.hp = Math.min(mHp, c.hp + Math.floor(mHp * 0.25) + 350);
-} else {
-if ((state.potions || 0) <= 0 && g.autoBuyPot && (state.zeny || 0) >= potCost) { state.zeny -= potCost; state.potions = (state.potions || 0) + 10; }
-if ((state.potions || 0) > 0) { state.potions -= 1; c.hp = Math.min(mHp, c.hp + Math.max(65, Math.floor(mHp * 0.25))); }
-}
+  const rType = g.buyRedType || "red_pot";
+  const rSpec = RED_POT_SHOP[rType] || RED_POT_SHOP.red_pot;
+  if ((state.slimWhitePot || 0) <= 0 && (state.potions || 0) <= 0 && g.autoBuyPot && rType !== "none") {
+    const rCost = Math.floor(rSpec.cost * discRate);
+    if ((state.zeny || 0) >= rCost) {
+      state.zeny -= rCost;
+      if (rSpec.toSlim) state.slimWhitePot = (state.slimWhitePot || 0) + 10;
+      else state.potions = (state.potions || 0) + 10;
+    }
+  }
+  if ((state.slimWhitePot || 0) > 0) {
+    state.slimWhitePot -= 1;
+    c.hp = Math.min(mHp, c.hp + Math.floor(mHp * 0.25) + 350);
+  } else if ((state.potions || 0) > 0) {
+    state.potions -= 1;
+    c.hp = Math.min(mHp, c.hp + Math.max(rSpec.hpAdd, Math.floor(mHp * rSpec.hpRatio)));
+  }
 }
 if ((c.sp / mSp) * 100 < g.spPct) {
-const spPotMult = 1 + ((c.skills && c.skills.sp_recovery) || 0) * 0.10;
-if ((state.bluePot || 0) > 0) {
-state.bluePot -= 1;
-c.sp = Math.min(mSp, c.sp + Math.floor((Math.floor(mSp * 0.35) + 120) * spPotMult));
-} else {
-if ((state.potions || 0) <= 0 && g.autoBuyPot && (state.zeny || 0) >= potCost) { state.zeny -= potCost; state.potions = (state.potions || 0) + 10; }
-if ((state.potions || 0) > 0) {
-  state.potions -= 1;
-  c.sp = Math.min(mSp, c.sp + Math.floor(Math.max(30, Math.floor(mSp * 0.35)) * spPotMult));
+  const spPotMult = 1 + ((c.skills && c.skills.sp_recovery) || 0) * 0.10;
+  const bType = g.buyBlueType || "blue_pot";
+  if ((state.bluePot || 0) <= 0 && g.autoBuyPot && bType !== "none") {
+    const bCost = Math.floor((bType === "blue_pot" ? 6000 : 500) * discRate);
+    if ((state.zeny || 0) >= bCost) {
+      state.zeny -= bCost;
+      if (bType === "blue_pot") state.bluePot = (state.bluePot || 0) + 10;
+      else state.potions = (state.potions || 0) + 10;
+    }
+  }
+  if ((state.bluePot || 0) > 0) {
+    state.bluePot -= 1;
+    c.sp = Math.min(mSp, c.sp + Math.floor((Math.floor(mSp * 0.35) + 120) * spPotMult));
+  } else if ((state.potions || 0) > 0) {
+    state.potions -= 1;
+    c.sp = Math.min(mSp, c.sp + Math.floor(Math.max(30, Math.floor(mSp * 0.35)) * spPotMult));
+  }
 }
-}
-}
-
 });
+
 state.chars.forEach(function (c, idx) {
 if (!c || c.hp <= 0 || c._deadUntil) return;
 const cc = getCharBot(c);
@@ -2121,6 +2177,9 @@ combatMode: cc.combatMode || "solo",
 hpPct: Number(g.hpPct) || 65,
 spPct: Number(g.spPct) || 30,
 autoBuyPot: !!g.autoBuyPot,
+buyRedType: g.buyRedType || "red_pot",
+buyBlueType: g.buyBlueType || "blue_pot",
+buySpdType: g.buySpdType || "none",
 deathRetreatCount: c.deathRetreatCount === undefined ? 3 : Number(c.deathRetreatCount),
 deathRetreatMap: c.deathRetreatMap || "prt_fild08"
 };
@@ -2133,6 +2192,9 @@ return stagedBotDraft.combatMode !== (cc.combatMode || "solo") ||
 stagedBotDraft.hpPct !== (Number(g.hpPct) || 65) ||
 stagedBotDraft.spPct !== (Number(g.spPct) || 30) ||
 stagedBotDraft.autoBuyPot !== !!g.autoBuyPot ||
+stagedBotDraft.buyRedType !== (g.buyRedType || "red_pot") ||
+stagedBotDraft.buyBlueType !== (g.buyBlueType || "blue_pot") ||
+stagedBotDraft.buySpdType !== (g.buySpdType || "none") ||
 stagedBotDraft.deathRetreatCount !== (c.deathRetreatCount === undefined ? 3 : Number(c.deathRetreatCount)) ||
 stagedBotDraft.deathRetreatMap !== (c.deathRetreatMap || "prt_fild08");
 }
@@ -2144,6 +2206,9 @@ const hplEl = document.getElementById("ro-sb-hpl");
 const spEl = document.getElementById("ro-sb-sp");
 const splEl = document.getElementById("ro-sb-spl");
 const buyEl = document.getElementById("ro-sb-buy");
+const redEl = document.getElementById("ro-sb-buyred");
+const blueEl = document.getElementById("ro-sb-buyblue");
+const spdEl = document.getElementById("ro-sb-buyspd");
 const drCntEl = document.getElementById("ro-sb-drcnt");
 const drMapEl = document.getElementById("ro-sb-drmap");
 if (mEl) mEl.value = stagedBotDraft.combatMode;
@@ -2152,6 +2217,9 @@ if (hplEl) hplEl.textContent = "HP喝水線:" + stagedBotDraft.hpPct + "%";
 if (spEl) spEl.value = stagedBotDraft.spPct;
 if (splEl) splEl.textContent = "SP補魔線:" + stagedBotDraft.spPct + "%";
 if (buyEl) buyEl.checked = stagedBotDraft.autoBuyPot;
+if (redEl) redEl.value = stagedBotDraft.buyRedType;
+if (blueEl) blueEl.value = stagedBotDraft.buyBlueType;
+if (spdEl) spdEl.value = stagedBotDraft.buySpdType;
 if (drCntEl) drCntEl.value = String(stagedBotDraft.deathRetreatCount);
 if (drMapEl) drMapEl.value = stagedBotDraft.deathRetreatMap;
 }
@@ -2168,7 +2236,7 @@ const g = getBotGlobal();
 const panel = mk("div", "background:#161e2e;border:1px solid #3b82f6;border-radius:6px;padding:8px;margin-top:8px;font-size:12px;color:#e6edf3;");
 panel.id = "ro-skill-bot-box";
 const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d3748;padding-bottom:4px;margin-bottom:6px;font-weight:bold;color:#60a5fa;");
-topBar.appendChild(mk("span", "", "🤖 戰鬥策略 & 喝水保底"));
+topBar.appendChild(mk("span", "", "🧪 喝水保底"));
 const tog = mk("button", "border:none;border-radius:4px;padding:2px 7px;color:#fff;cursor:pointer;font-size:11px;");
 tog.id = "ro-sb-tog";
 topBar.appendChild(tog);
@@ -2176,18 +2244,6 @@ panel.appendChild(topBar);
 const statusDiv = mk("div", "background:#0f172a;border-radius:4px;padding:3px 6px;margin-bottom:6px;color:#fbbf24;font-weight:bold;text-align:center;font-size:11px;");
 statusDiv.id = "ro-sb-status";
 panel.appendChild(statusDiv);
-const row = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding-top:5px;border-top:1px dashed #2c3e50;");
-row.id = "ro-sb-mode-row";
-row.appendChild(mk("span", "font-size:11px;color:#38bdf8;font-weight:bold;", "⚔️ 個人戰鬥模式："));
-const sel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:2px 4px;width:140px;font-size:11px;");
-sel.id = "ro-sb-mode";
-[["solo", "各打各的 (自由練功)"], ["focus", "集中打 (集火隊長目標)"], ["support", "不打怪 (專心補血/上八副)"]].forEach(function (o) {
-const opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; sel.appendChild(opt);
-});
-row.appendChild(sel);
-const modeSlotNow = document.getElementById("ro-party-personal-mode-slot");
-if (modeSlotNow) modeSlotNow.appendChild(row);
-else panel.appendChild(row);
 
 function addPctRow(prefix, lblId, rngId, initVal, min, max) {
 const r = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;");
@@ -2203,8 +2259,43 @@ addPctRow("SP補魔線", "ro-sb-spl", "ro-sb-sp", g.spPct, 5, 90);
 const buyRow = mk("label", "display:flex;align-items:center;gap:5px;margin-top:4px;cursor:pointer;font-size:11px;");
 const buyChk = document.createElement("input");
 buyChk.id = "ro-sb-buy"; buyChk.type = "checkbox"; buyChk.checked = !!g.autoBuyPot;
-buyRow.append(buyChk, mk("span", "", "沒水自動扣 Zeny 買紅水"));
+buyRow.append(buyChk, mk("span", "", "沒水自動扣 Zeny 買水（可選三格）"));
 panel.appendChild(buyRow);
+
+const potPickBox = mk("div", "margin-top:5px;padding:5px;background:#0f172a;border:1px solid #334155;border-radius:4px;display:flex;flex-direction:column;gap:4px;");
+function addPotSelectRow(lblTxt, lblColor, selId, opts, initVal) {
+  const r = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:4px;");
+  r.appendChild(mk("span", "font-size:11px;color:" + lblColor + ";white-space:nowrap;", lblTxt));
+  const s = mk("select", "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:3px;padding:1px 4px;width:128px;font-size:11px;");
+  s.id = selId;
+  opts.forEach(function (pair) {
+    const o = document.createElement("option");
+    o.value = pair[0];
+    o.textContent = pair[1];
+    if (pair[0] === initVal) o.selected = true;
+    s.appendChild(o);
+  });
+  r.appendChild(s);
+  potPickBox.appendChild(r);
+}
+addPotSelectRow("❤️ 補血：", "#fca5a5", "ro-sb-buyred", [
+  ["none", "不自動買"],
+  ["red_pot", "紅色藥水 (500z)"],
+  ["orange_pot", "橙色藥水 (1500z)"],
+  ["yellow_pot", "黃色藥水 (4000z)"],
+  ["white_pot", "白色藥水 (9000z)"],
+  ["slim_white", "白纖藥水 (4500z)"]
+], g.buyRedType);
+addPotSelectRow("💙 補魔：", "#93c5fd", "ro-sb-buyblue", [
+  ["none", "不自動買"],
+  ["blue_pot", "藍色藥水 (6000z)"],
+  ["red_pot", "一般藥水 (500z)"]
+], g.buyBlueType);
+addPotSelectRow("⚡ 加速：", "#fde047", "ro-sb-buyspd", [
+  ["none", "不自動買"],
+  ["awake_pack", "覺醒/菠色克組 (3500z)"]
+], g.buySpdType);
+panel.appendChild(potPickBox);
 
 const drBox = mk("div", "margin-top:6px;padding-top:6px;border-top:1px dashed #334155;display:flex;flex-direction:column;gap:4px;");
 const drRow1 = mk("div", "display:flex;justify-content:space-between;align-items:center;");
@@ -2247,10 +2338,12 @@ function getCurChar() {
 const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
 return state.chars[idx];
 }
-document.getElementById("ro-sb-mode").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.combatMode = e.target.value; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-hp").oninput = function (e) { if (stagedBotDraft) { stagedBotDraft.hpPct = Number(e.target.value); document.getElementById("ro-sb-hpl").textContent = "HP喝水線:" + stagedBotDraft.hpPct + "%"; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-sp").oninput = function (e) { if (stagedBotDraft) { stagedBotDraft.spPct = Number(e.target.value); document.getElementById("ro-sb-spl").textContent = "SP補魔線:" + stagedBotDraft.spPct + "%"; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-buy").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.autoBuyPot = e.target.checked; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-buyred").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.buyRedType = e.target.value; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-buyblue").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.buyBlueType = e.target.value; updateBotActionBar(getCurChar()); } };
+document.getElementById("ro-sb-buyspd").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.buySpdType = e.target.value; updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-drcnt").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.deathRetreatCount = Number(e.target.value); updateBotActionBar(getCurChar()); } };
 document.getElementById("ro-sb-drmap").onchange = function (e) { if (stagedBotDraft) { stagedBotDraft.deathRetreatMap = e.target.value; updateBotActionBar(getCurChar()); } };
 okBtn.onclick = function () {
@@ -2258,11 +2351,12 @@ const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
 const ch = getCurChar();
 if (!ch || !stagedBotDraft) return;
 const cc = getCharBot(ch), gb = getBotGlobal();
-cc.combatMode = stagedBotDraft.combatMode;
-ch.combatMode = stagedBotDraft.combatMode;
 gb.hpPct = stagedBotDraft.hpPct;
 gb.spPct = stagedBotDraft.spPct;
 gb.autoBuyPot = stagedBotDraft.autoBuyPot;
+gb.buyRedType = stagedBotDraft.buyRedType;
+gb.buyBlueType = stagedBotDraft.buyBlueType;
+gb.buySpdType = stagedBotDraft.buySpdType;
 ch.deathRetreatCount = stagedBotDraft.deathRetreatCount;
 ch.deathRetreatMap = stagedBotDraft.deathRetreatMap;
 try {
