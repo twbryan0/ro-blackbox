@@ -368,6 +368,7 @@
 
   let curMainTab = "char";
   let curCharSubTab = "eq";
+  let openEqSlotDesc = null;
   let curSkillTierFilter = "all";
 
   const TIER_T1 = ["swordman", "mage", "archer", "thief", "acolyte", "merchant"];
@@ -790,17 +791,58 @@ if (k === "l_hand" && (isRHandBow || c.equippedArrowId)) {
 }
 const it = eqObj[k];
 const btn = mk("div", "background:#1e252e;border:1px solid #303a46;border-radius:4px;padding:4px 6px;margin-bottom:4px;cursor:pointer;min-height:32px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;");
-btn.onclick = function () { if (typeof unequipSlot === "function") unequipSlot(k); };
-btn.appendChild(mk("span", "font-size:9px;color:#7f8c8d;line-height:1.1;", lbl));
+btn.onclick = function () {
+  if (openEqSlotDesc === k) openEqSlotDesc = null;
+  if (typeof unequipSlot === "function") unequipSlot(k);
+};
+
+const topLine = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:4px;");
+topLine.appendChild(mk("span", "font-size:9px;color:#7f8c8d;line-height:1.1;", lbl));
+if (it) {
+  const qBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:" + (openEqSlotDesc === k ? "#2563eb" : "#334155") + ";border:1px solid #64748b;color:#facc15;cursor:pointer;flex-shrink:0;", openEqSlotDesc === k ? "收起" : "?");
+  qBtn.title = "單獨展開／收起此裝備詳細說明";
+  qBtn.onclick = function (e) {
+    e.stopPropagation();
+    openEqSlotDesc = (openEqSlotDesc === k) ? null : k;
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+  };
+  topLine.appendChild(qBtn);
+}
+btn.appendChild(topLine);
+
 const db = it && typeof EQ_DB !== "undefined" ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
 const refStr = (it && it.refine > 0) ? ("+" + it.refine + " ") : "";
 const cardStr = (it && it.cards && it.cards.length) ? ("[" + it.cards.length + "卡]") : "";
 const txt = it ? (refStr + (db ? db.name : it.dbId) + cardStr) : "空";
 btn.appendChild(mk("span", "font-size:11px;color:" + (it ? "#4fc3f7" : "#4a5568") + ";font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", txt));
 d.appendChild(btn);
+
+if (it && openEqSlotDesc === k) {
+  const descBox = mk("div", "background:#0f172a;border:1px solid #3b82f6;border-radius:4px;padding:5px 6px;margin:-2px 0 5px 0;font-size:10px;line-height:1.45;color:#cbd5e1;");
+  const statsArr = [];
+  if (db) {
+    if (db.atk) statsArr.push("ATK+" + db.atk);
+    if (db.matk) statsArr.push("MATK+" + db.matk);
+    if (db.def) statsArr.push("DEF+" + db.def);
+    statsArr.push("洞數:" + (db.slots || 0));
+  }
+  if (it.refine > 0) statsArr.push("精煉+" + it.refine);
+  descBox.appendChild(mk("div", "color:#4ade80;font-weight:bold;", statsArr.length > 0 ? statsArr.join(" ｜ ") : "基礎裝備"));
+  if (Array.isArray(it.cards) && it.cards.length > 0) {
+    it.cards.forEach(function (cid) {
+      const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : { name: cid, desc: "" };
+      descBox.appendChild(mk("div", "color:#facc15;margin-top:2px;", "🃏 " + cd.name + "：" + (cd.desc || "")));
+    });
+  } else {
+    descBox.appendChild(mk("div", "color:#64748b;margin-top:1px;", "尚未鑲嵌卡片（點裝備名稱可卸下）"));
+  }
+  d.appendChild(descBox);
+}
 });
 return d;
 };
+
 
 const midAvatar = mk("div", "text-align:center;");
 midAvatar.append(mk("div", "font-size:36px;line-height:1.1;", jobIcon(c.job)), mk("div", "font-size:11px;color:#f1c40f;font-weight:bold;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", c.name), mk("div", "font-size:9px;color:#7f8c8d;margin-top:2px;", "點裝備卸下"));
@@ -3030,7 +3072,6 @@ if (item.type === "pot10") {
     if (win) win.dataset.lastSig = "";
   }
 } else if (item.eqName) {
-
   if (!Array.isArray(state.invEq)) state.invEq = [];
   const eqName = item.eqName;
   let dbId = "";
@@ -3039,7 +3080,36 @@ if (item.type === "pot10") {
       dbId = "norm_" + eqName;
     } else {
       const found = EQ_DB.find(function (e) { return e.name === eqName; });
-      if (found) dbId = found.id;
+      if (found) {
+        dbId = found.id;
+      } else {
+        const descStr = item.desc || "";
+        const mAtk = descStr.match(/ATK\s*\+\s*(\d+)/i);
+        const mMatk = descStr.match(/MATK\s*\+\s*(\d+)/i);
+        const mDef = descStr.match(/DEF\s*\+\s*(\d+)/i);
+        const mSlot = descStr.match(/(\d+)\s*洞/);
+        let slotType = "weapon";
+        if (item.cat === "shield") slotType = "shield";
+        else if (item.cat === "armor") slotType = "armor";
+        else if (item.cat === "garment") slotType = "garment";
+        else if (item.cat === "shoes") slotType = "shoes";
+        else if (item.cat === "acc") slotType = "acc";
+        else if (item.cat === "head") {
+          slotType = descStr.includes("頭中") ? "head_mid" : (descStr.includes("頭下") ? "head_low" : "head_top");
+        }
+        const is2h = descStr.includes("雙手");
+        dbId = "shop_" + eqName;
+        EQ_DB.push({
+          id: dbId,
+          name: eqName,
+          slot: slotType,
+          hand: is2h ? "2h" : "1h",
+          atk: mAtk ? parseInt(mAtk[1], 10) : 0,
+          matk: mMatk ? parseInt(mMatk[1], 10) : 0,
+          def: mDef ? parseInt(mDef[1], 10) : 0,
+          slots: mSlot ? parseInt(mSlot[1], 10) : 1
+        });
+      }
     }
   }
   if (dbId) {
@@ -3047,6 +3117,7 @@ if (item.type === "pot10") {
     state.invEq.push({ uid: newUid, dbId: dbId, refine: 0, cards: [] });
   }
 }
+
 cleanInvalidInvEq();
 if (typeof addLog === "function") {
   addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🛒 向商人購買了【" + item.name + "】(-" + finalPrice.toLocaleString() + "z)", "log-sys");
