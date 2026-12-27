@@ -2255,6 +2255,188 @@ window.ARROW_DB = [
   { id: "arrow_immat",  name: "無形箭矢 (念屬性)", atk: 30, elem: "念", packQty: 500, price: 4000, reqTier: 2, desc: "【需二轉】念屬性箭矢 (500支/筒)｜ATK +30（對念／幽靈／不死系傷害 +35%！）" }
 ];
 
+// ==================== 五、正版 RO 嚴格職業・等級・轉生穿戴限制引擎 ====================
+(function installROStrictEquipRules() {
+  const JOB_FAMILY_MAP = {
+    novice: ["novice", "super_novice", "hyper_novice"],
+    sword:  ["swordman", "knight", "crusader", "lord_knight", "paladin", "rune_knight", "royal_guard", "dragon_knight", "imperial_guard"],
+    mage:   ["mage", "wizard", "sage", "high_wizard", "professor", "warlock", "sorcerer", "arch_mage", "elemental_master"],
+    archer: ["archer", "hunter", "bard", "dancer", "sniper", "clown", "gypsy", "ranger", "minstrel", "wanderer", "windhawk", "troubadour", "trouvere"],
+    acolyte:["acolyte", "priest", "monk", "high_priest", "champion", "arch_bishop", "sura", "cardinal", "inquisitor"],
+    thief:  ["thief", "assassin", "rogue", "assassin_cross", "stalker", "guillotine_cross", "shadow_chaser", "shadow_cross", "abyss_chaser"],
+    merchant:["merchant", "blacksmith", "alchemist", "whitesmith", "creator", "mechanic", "genetic", "meister", "biolo"]
+  };
+
+  const STRICT_EQ_SPECS = {
+    // 短劍
+    "短劍":       { atk: 17,  reqLv: 1,  fams: ["novice","sword","mage","archer","thief","merchant"], label: "初心者/劍/法/弓/盜/商" },
+    "長柄短劍":   { atk: 39,  reqLv: 1,  fams: ["novice","sword","mage","archer","thief","merchant"], label: "初心者/劍/法/弓/盜/商" },
+    "大馬士革短劍":{ atk: 118, reqLv: 24, fams: ["novice","sword","mage","archer","thief","merchant"], label: "初心者/劍/法/弓/盜/商" },
+    "破甲短錐":   { atk: 80,  reqLv: 36, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+    "大駒短劍":   { atk: 150, matk: 80, reqLv: 70, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+    "深淵幻影短劍":{ atk: 285, matk: 265, reqLv: 150, fams: ["thief","mage","archer","sword","merchant"], label: "四轉暗影/魅影/法/弓/劍/商" },
+    // 單雙手劍
+    "長劍":       { atk: 49,  reqLv: 2,  fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+    "彎刀":       { atk: 85,  reqLv: 14, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+    "紅蓮劍":     { atk: 150, matk: 100, reqLv: 55, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+    "雙手巨劍":   { atk: 160, reqLv: 33, fams: ["sword"], label: "劍士/騎士/十字軍系" },
+    "亞爾特劍":   { atk: 170, reqLv: 50, reqTier: 2, fams: ["sword"], label: "騎士/十字軍系" },
+    "狂擊之劍":   { atk: 185, reqLv: 60, reqTier: 2, fams: ["sword"], label: "騎士/十字軍系" },
+    "紫電雙手劍": { atk: 220, reqLv: 80, reqRebirth: true, fams: ["sword"], label: "轉生劍士系(騎領/盧恩/龍爵)" },
+    "天龍巨劍":   { atk: 340, reqLv: 150, fams: ["sword"], label: "四轉盧恩龍爵/帝國聖衛" },
+    // 長矛
+    "長矛":       { atk: 44,  reqLv: 4,  fams: ["sword"], label: "劍士/騎士/十字軍系" },
+    "三叉戟":     { atk: 150, reqLv: 33, fams: ["sword"], label: "劍士/騎士/十字軍系" },
+    "騎士長矛":   { atk: 165, reqLv: 48, reqTier: 2, fams: ["sword"], label: "騎士/十字軍系" },
+    "剛尼爾長矛": { atk: 120, reqLv: 48, reqTier: 2, fams: ["sword"], label: "騎士/十字軍系" },
+    "長角之矛":   { atk: 150, reqLv: 65, reqRebirth: true, fams: ["sword"], label: "轉生劍士系(騎領/聖殿)" },
+    "龍息長矛":   { atk: 330, reqLv: 120, fams: ["sword"], label: "三轉/四轉盧恩騎士/龍爵" },
+    "帝國聖槍":   { atk: 295, matk: 180, reqLv: 140, fams: ["sword"], label: "三轉/四轉皇家衛士/聖衛" },
+    // 拳刃＆拳套
+    "拳刃":       { atk: 148, reqLv: 55, reqTier: 2, jobs: ["assassin","assassin_cross","guillotine_cross","shadow_cross"], label: "刺客/十字刺客/斬首/影武" },
+    "刺殺拳刃":   { atk: 140, reqLv: 55, reqTier: 2, jobs: ["assassin","assassin_cross","guillotine_cross","shadow_cross"], label: "刺客/十字刺客/斬首/影武" },
+    "血淚拳刃":   { atk: 120, reqLv: 55, reqTier: 2, jobs: ["assassin","assassin_cross","guillotine_cross","shadow_cross"], label: "刺客/十字刺客/斬首/影武" },
+    "恰克蘭拳刃": { atk: 130, reqLv: 50, reqRebirth: true, jobs: ["assassin_cross","guillotine_cross","shadow_cross"], label: "十字刺客/斬首者/影武" },
+    "影武雙刃拳刃":{ atk: 325, reqLv: 150, jobs: ["guillotine_cross","shadow_cross"], label: "四轉十字影武專屬" },
+    "虎爪拳套":   { atk: 115, reqLv: 40, reqTier: 2, jobs: ["monk","champion","sura","inquisitor"], label: "武道家/宗師/修羅/聖裁者" },
+    "連擊拳套":   { atk: 30,  reqLv: 40, reqTier: 2, jobs: ["monk","champion","sura","inquisitor"], label: "武道家/宗師/修羅/聖裁者" },
+    "聖裁破魔拳套":{ atk: 310, reqLv: 150, jobs: ["sura","inquisitor"], label: "四轉聖裁者專屬" },
+    // 弓＆樂器＆鞭子
+    "弓":         { atk: 15,  reqLv: 4,  fams: ["archer","thief"], label: "弓箭手/盜賊系" },
+    "短弓":       { atk: 30,  reqLv: 4,  fams: ["archer","thief"], label: "弓箭手/盜賊系" },
+    "十字弓":     { atk: 65,  reqLv: 18, fams: ["archer","thief"], label: "弓箭手/盜賊系" },
+    "獵人之弓":   { atk: 125, reqLv: 33, reqTier: 2, jobs: ["hunter","sniper","ranger","windhawk"], label: "獵人/神射手/遊俠/風鷹師" },
+    "精靈弓":     { atk: 160, reqLv: 50, reqRebirth: true, jobs: ["sniper","ranger","windhawk"], label: "神射手/遊俠/風鷹師" },
+    "熾天使之弓": { atk: 175, reqLv: 95, reqTier: 3, jobs: ["ranger","windhawk"], label: "三轉遊俠/四轉風鷹師" },
+    "風鷹神弓":   { atk: 335, reqLv: 150, jobs: ["windhawk"], label: "四轉風鷹師專屬" },
+    "魯特琴":     { atk: 105, matk: 80, reqLv: 27, reqTier: 2, jobs: ["bard","clown","minstrel","troubadour"], label: "詩人/藝人/宮廷/吟遊" },
+    "電子吉他":   { atk: 110, matk: 95, reqLv: 70, reqRebirth: true, jobs: ["clown","minstrel","troubadour"], label: "搞笑藝人/宮廷/吟遊" },
+    "天籟豎琴":   { atk: 270, matk: 260, reqLv: 150, jobs: ["troubadour"], label: "四轉吟遊詩人專屬" },
+    "女王的鞭子": { atk: 150, matk: 85, reqLv: 65, reqRebirth: true, jobs: ["gypsy","wanderer","trouvere"], label: "冷豔舞姬/浪跡/絢麗舞者" },
+    "薔薇軟鞭":   { atk: 130, matk: 105, reqLv: 65, reqRebirth: true, jobs: ["gypsy","wanderer","trouvere"], label: "冷豔舞姬/浪跡/絢麗舞者" },
+    "幻夢彩帶鞭": { atk: 275, matk: 265, reqLv: 150, jobs: ["trouvere"], label: "四轉絢麗舞者專屬" },
+    // 法杖＆書
+    "手杖":       { atk: 15,  matk: 30,  reqLv: 1,  fams: ["novice","mage","acolyte"], label: "初心者/魔法師/服事系" },
+    "長杖":       { atk: 40,  matk: 70,  reqLv: 12, fams: ["mage","acolyte"], label: "魔法師/服事系" },
+    "巫師之杖":   { atk: 120, matk: 200, reqLv: 90, reqRebirth: true, jobs: ["high_wizard","warlock","arch_mage"], label: "超魔導師/咒術/大魔導士" },
+    "大巫師之杖": { atk: 110, matk: 215, reqLv: 70, reqRebirth: true, jobs: ["high_wizard","warlock","arch_mage"], label: "超魔導師/咒術/大魔導士" },
+    "元素魔杖":   { atk: 60,  matk: 180, reqLv: 70, reqRebirth: true, jobs: ["professor","sorcerer","elemental_master"], label: "智者/妖術師/元素支配者" },
+    "毀滅之杖":   { atk: 60,  matk: 210, reqLv: 80, reqRebirth: true, jobs: ["high_wizard","warlock","arch_mage"], label: "超魔導師/咒術/大魔導士" },
+    "星辰賢者魔杖":{ atk: 90, matk: 385, reqLv: 150, jobs: ["arch_mage","elemental_master"], label: "四轉大魔導士/元素支配者" },
+    "大主教聖杖": { atk: 80,  matk: 185, reqLv: 80, reqRebirth: true, jobs: ["high_priest","arch_bishop","cardinal"], label: "神官/大主教/樞機主教" },
+    "樞機聖典權杖":{ atk: 150, matk: 350, reqLv: 150, jobs: ["cardinal"], label: "四轉樞機主教專屬" },
+    "聖言之書":   { atk: 90,  matk: 145, reqLv: 50, reqTier: 2, jobs: ["sage","priest","professor","high_priest","sorcerer","arch_bishop","elemental_master","cardinal"], label: "賢者/祭司進階系" },
+    "賢者日記":   { atk: 100, matk: 120, reqLv: 60, reqTier: 2, jobs: ["sage","professor","sorcerer","elemental_master"], label: "賢者/智者/妖術/元素支配" },
+    "元素支配者法典":{ atk: 140, matk: 340, reqLv: 150, jobs: ["elemental_master"], label: "四轉元素支配者專屬" },
+    // 斧＆鈍器
+    "戰斧":       { atk: 75,  reqLv: 16, fams: ["novice","sword","merchant"], label: "初心者/劍士/商人系" },
+    "雙手斧":     { atk: 185, reqLv: 44, fams: ["sword","merchant"], label: "劍士/商人系" },
+    "毀滅之斧":   { atk: 195, reqLv: 44, reqTier: 2, fams: ["merchant"], label: "鐵匠/鍊金/機匠/基因系" },
+    "緋紅戰斧":   { atk: 190, reqLv: 70, reqTier: 2, fams: ["sword","merchant"], label: "劍士/商人二轉以上" },
+    "狂暴颶風斧": { atk: 332, reqLv: 80, reqRebirth: true, fams: ["sword","merchant"], label: "轉生劍士/轉生商人系" },
+    "神匠動力戰斧":{ atk: 360, reqLv: 150, jobs: ["mechanic","meister"], label: "三轉機械工匠/四轉機甲神匠" },
+    "鐵錘":       { atk: 59,  reqLv: 14, fams: ["novice","sword","acolyte","merchant"], label: "初心者/劍士/服事/商人系" },
+    "生物賢者巨錘":{ atk: 295, matk: 280, reqLv: 150, jobs: ["genetic","biolo"], label: "三轉基因學者/四轉生物調配師" },
+    // 盾牌
+    "木盾":       { def: 10, reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+    "圓盾":       { def: 20, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+    "鐵盾":       { def: 30, reqLv: 12, fams: ["sword","merchant"], label: "劍士/商人系" },
+    "鋼盾":       { def: 40, reqLv: 22, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+    "薔薇鋼盾":   { def: 55, reqLv: 65, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+    "巴基力亞鋼盾":{ def: 80, reqLv: 65, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+    "白銀神盾":   { def: 60, reqLv: 80, reqRebirth: true, fams: ["sword","acolyte","merchant"], label: "轉生劍士/服事/商人系" },
+    "帝國聖盾":   { def: 75, reqLv: 140, fams: ["sword"], label: "三轉/四轉皇家衛士/聖衛" },
+    "幻影守護神盾":{ def: 85, reqLv: 150, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業通用" },
+    // 頭飾
+    "無邊帽":     { def: 4,  reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+    "蘋果頭飾":   { def: 3,  reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+    "聖誕帽":     { def: 5,  reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+    "海盜頭巾":   { def: 3,  reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+    "安全帽":     { def: 10, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+    "防風鏡":     { def: 2,  reqLv: 1,  fams: ["archer","thief","merchant"], label: "弓箭手/盜賊/商人系" },
+    "望遠鏡":     { def: 2,  reqLv: 1,  fams: ["archer","thief","merchant"], label: "弓箭手/盜賊/商人系" },
+"鐵釘口罩":   { def: 1,  reqLv: 50, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"太陽神頭盔": { def: 12, reqLv: 70, fams: ["sword","merchant"], label: "劍士/商人系" },
+"天使羽翼耳飾":{ def: 1, reqLv: 70, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"惡魔小翅膀": { def: 1,  reqLv: 70, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"忍者卷軸":   { def: 0,  reqLv: 60, fams: ["mage","acolyte","thief"], label: "法師/服事/盜賊系" },
+"幸運草咬花": { def: 0,  reqLv: 50, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+// 鎧甲
+"棉襯衫":     { def: 10, reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+"絲質外袍":   { def: 20, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"聖職之衣":   { def: 40, reqLv: 1,  fams: ["acolyte"], label: "服事/祭司/武道家系" },
+"鎖子甲":     { def: 55, reqLv: 1,  fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"秘銀鎖子甲": { def: 62, reqLv: 40, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"奔跑鎧甲":   { def: 68, reqLv: 70, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"巴基力鎧甲": { def: 55, reqLv: 1,  reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"魔王的外袍": { def: 57, reqLv: 80, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"魔王戰甲":   { def: 70, reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+// 披肩・鞋子・飾品
+"披肩":       { def: 7,  reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+"斗篷":       { def: 13, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"代批之斗篷": { def: 16, reqLv: 1,  reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"羊毛圍巾":   { def: 11, reqLv: 55, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"長靴":       { def: 16, reqLv: 1,  fams: ["sword","archer","thief","merchant"], label: "劍士/弓箭手/盜賊/商人系" },
+"戰士長靴":   { def: 20, reqLv: 40, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"變形長靴":   { def: 13, reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"潮汐戰靴":   { def: 13, reqLv: 55, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"髮夾":       { def: 0,  reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+"防禦戒指":   { def: 3,  reqLv: 20, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"敏銳別針":   { def: 0,  reqLv: 20, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"力量戒指":   { def: 0,  reqLv: 20, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"魔王的戒指": { def: 0,  reqLv: 80, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"專家戒指":   { def: 0,  reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" }
+};
+// 同步修正 EQ_DB 中的原版 ATK / MATK / DEF 數值
+if (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) {
+EQ_DB.forEach(function (eq) {
+const sp = STRICT_EQ_SPECS[eq.name];
+if (!sp) return;
+if (typeof sp.atk === "number") eq.atk = sp.atk;
+if (typeof sp.matk === "number") eq.matk = sp.matk;
+if (typeof sp.def === "number") eq.def = sp.def;
+if (typeof sp.reqLv === "number") eq.reqLv = sp.reqLv;
+eq.roSpec = sp;
+});
+}
+window.getROEquipSpecByName = function (eqName) {
+const clean = String(eqName || "").replace(/^+\d+\s*/, "").replace(/\s*\d+$/, "").trim();
+return STRICT_EQ_SPECS[clean] || null;
+};
+window.checkCharCanEquip = function (c, dbId) {
+if (!c || !dbId) return { ok: true };
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === dbId; }) : null;
+const eqName = db ? db.name : String(dbId).replace(/^(ex_|norm_|shop_)/, "");
+const sp = STRICT_EQ_SPECS[eqName];
+if (!sp) return { ok: true };
+const curLv = c.baseLv || 1;
+const jobInfo = (typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job] : { tier: 0 };
+const curTier = jobInfo.tier || 0;
+if (sp.reqLv && curLv < sp.reqLv) {
+return { ok: false, msg: "❌ 等級不足：【" + eqName + "】需要 Base Lv." + sp.reqLv + " 以上（目前 Lv." + curLv + "）！" };
+}
+if (sp.reqRebirth && !c.isRebirth && curTier < 3) {
+return { ok: false, msg: "❌ 轉生限制：【" + eqName + "】需要完成「華爾基里轉生」後方可裝備！" };
+}
+if (sp.reqTier && curTier < sp.reqTier && !c.isRebirth) {
+return { ok: false, msg: "❌ 階級限制：【" + eqName + "】需要達成「" + sp.reqTier + "轉」以上職業才可裝備！" };
+}
+if (Array.isArray(sp.jobs) && sp.jobs.length > 0) {
+if (!sp.jobs.includes(c.job)) {
+return { ok: false, msg: "❌ 職業不符：【" + eqName + "】僅限「" + sp.label + "」裝備！" };
+}
+} else if (Array.isArray(sp.fams) && sp.fams.length > 0) {
+const allowed = sp.fams.some(function (famKey) {
+return Array.isArray(JOB_FAMILY_MAP[famKey]) && JOB_FAMILY_MAP[famKey].includes(c.job);
+});
+if (!allowed) {
+return { ok: false, msg: "❌ 職業不符：【" + eqName + "】僅限「" + sp.label + "」裝備！" };
+}
+}
+return { ok: true };
+};
+})();
+
 
 
  	

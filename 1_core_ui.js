@@ -551,11 +551,12 @@ skWrap.appendChild(scrollBody);
 const stFix = document.createElement("style");
 stFix.textContent =
 "#ro-sk-scroll-body { display:block !important; max-height:58vh !important; overflow-y:auto !important; padding-right:4px !important; padding-bottom:24px !important; width:100% !important; }" +
-"#ro-sk-scroll-body #skills-box { display:grid !important; grid-template-columns:repeat(4, minmax(0, 1fr)) !important; column-gap:8px !important; row-gap:4px !important; align-items:center !important; width:100% !important; }" +
-"#ro-sk-scroll-body #skills-box .row { font-size:12px !important; padding:3px 6px !important; min-width:0 !important; }" +
-"#ro-sk-scroll-body #skills-box .row > span { white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }" +
-"#ro-sk-scroll-body div[id^='sk-desc-'] { grid-column: 1 / -1 !important; }" +
+"#ro-sk-scroll-body #skills-box { display:grid !important; grid-template-columns:repeat(3, minmax(0, 1fr)) !important; column-gap:8px !important; row-gap:6px !important; align-items:stretch !important; width:100% !important; }" +
+"#ro-sk-scroll-body #skills-box .row { font-size:12px !important; padding:5px 6px !important; min-width:0 !important; align-items:center !important; gap:4px !important; }" +
+"#ro-sk-scroll-body #skills-box .row > span { white-space:normal !important; word-break:break-word !important; overflow:visible !important; text-overflow:clip !important; line-height:1.35 !important; flex:1 !important; }" +
+"#ro-sk-scroll-body div[id^='sk-desc-'] { grid-column: 1 / -1 !important; white-space:normal !important; word-break:break-word !important; line-height:1.45 !important; }" +
 "#ro-sk-scroll-body button[onclick*='_confirmSkills'], #ro-sk-scroll-body button[onclick*='_cancelSkills'] { display:none !important; }";
+
 document.head.appendChild(stFix);
 if (typeof MutationObserver !== "undefined" && listTarget) {
 const obs = new MutationObserver(function () { applySkillTierFilter(); });
@@ -833,7 +834,12 @@ if (it && openEqSlotDesc === k) {
   }
   if (it.refine > 0) statsArr.push("精煉+" + it.refine);
   descBox.appendChild(mk("div", "color:#4ade80;font-weight:bold;", statsArr.length > 0 ? statsArr.join(" ｜ ") : "基礎裝備"));
+  const eqRoSpec = (db && typeof window.getROEquipSpecByName === "function") ? window.getROEquipSpecByName(db.name) : null;
+  if (eqRoSpec) {
+    descBox.appendChild(mk("div", "color:#93c5fd;margin-top:2px;", "📋 Lv." + (eqRoSpec.reqLv || 1) + (eqRoSpec.reqRebirth ? "·需轉生" : "") + "｜" + eqRoSpec.label));
+  }
   if (Array.isArray(it.cards) && it.cards.length > 0) {
+
     it.cards.forEach(function (cid) {
       const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : { name: cid, desc: "" };
       descBox.appendChild(mk("div", "color:#facc15;margin-top:2px;", "🃏 " + cd.name + "：" + (cd.desc || "")));
@@ -4362,11 +4368,25 @@ window.renderBankWith12Cats = function () {
       const row = mk("div", "inv-item", "");
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
       const leftInfo = mk("div", "min-width:0;flex:1;");
+      const roSpec = typeof window.getROEquipSpecByName === "function" ? window.getROEquipSpecByName(db.name) : null;
       leftInfo.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "+" + (item.refine || 0) + " " + db.name));
       leftInfo.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", "ATK:" + (db.atk || 0) + " MATK:" + (db.matk || 0) + " DEF:" + (db.def || 0) + (cNames ? " | 插卡:" + cNames : "")));
+      if (roSpec) {
+        leftInfo.appendChild(mk("div", "font-size:10px;color:#93c5fd;margin-top:2px;", "📋 Lv." + (roSpec.reqLv || 1) + (roSpec.reqRebirth ? "·需轉生" : "") + "｜" + roSpec.label));
+      }
       const btns = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
       const bEq = mk("button", "white-space:nowrap;", "裝備");
-      bEq.onclick = function () { if (typeof equipItem === "function") equipItem(item.uid); };
+      bEq.onclick = function () {
+        const curC = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0] : null;
+        if (curC && typeof window.checkCharCanEquip === "function") {
+          const chk = window.checkCharCanEquip(curC, item.dbId);
+          if (!chk.ok) {
+            alert(chk.msg);
+            return;
+          }
+        }
+        if (typeof equipItem === "function") equipItem(item.uid);
+      };
       const bRef = mk("button", "white-space:nowrap;", "精煉");
       bRef.setAttribute("onclick", "refineEq(" + item.uid + ")");
       btns.append(bEq, bRef);
