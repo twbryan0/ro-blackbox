@@ -742,11 +742,28 @@ eqSubPane.appendChild(t1);
 const doll = mk("div", "display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:6px;padding:8px;background:#11151a;align-items:center;");
 const rHandDb = (eqObj.r_hand && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eqObj.r_hand.dbId; }) : null;
 const isRHandBow = !!(rHandDb && rHandDb.slot === "weapon" && /弓|弩/.test(rHandDb.name || ""));
+const isRHand2H = !!(rHandDb && rHandDb.slot === "weapon" && !isRHandBow && (rHandDb.hand === "2h" || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rHandDb.name || "")));
 const buildSlots = function (list) {
 const d = mk("div");
 list.forEach(function (pair) {
 const k = pair[0], lbl = pair[1];
+if (k === "l_hand" && isRHand2H && eqObj.r_hand) {
+  const rIt = eqObj.r_hand;
+  const mirrorBtn = mk("div", "background:#161c24;border:1px dashed #475569;border-radius:4px;padding:4px 6px;margin-bottom:4px;cursor:pointer;min-height:32px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;opacity:0.75;");
+  mirrorBtn.title = "雙手武器已同時佔用左右手（點擊可卸下）";
+  mirrorBtn.onclick = function () {
+    if (openEqSlotDesc === "r_hand") openEqSlotDesc = null;
+    if (typeof unequipSlot === "function") unequipSlot("r_hand");
+  };
+  mirrorBtn.appendChild(mk("span", "font-size:9px;color:#64748b;line-height:1.1;", "左手(雙手佔用)"));
+  const mRefStr = (rIt.refine > 0) ? ("+" + rIt.refine + " ") : "";
+  const mCardStr = (rIt.cards && rIt.cards.length) ? ("[" + rIt.cards.length + "卡]") : "";
+  mirrorBtn.appendChild(mk("span", "font-size:11px;color:#94a3b8;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", mRefStr + (rHandDb ? rHandDb.name : rIt.dbId) + mCardStr));
+  d.appendChild(mirrorBtn);
+  return;
+}
 if (k === "l_hand" && (isRHandBow || c.equippedArrowId)) {
+
   const arrowBox = mk("div", "background:#1e252e;border:1px solid " + (c.equippedArrowId ? "#38bdf8" : "#ef4444") + ";border-radius:4px;padding:3px 5px;margin-bottom:4px;min-height:32px;display:flex;flex-direction:column;justify-content:center;");
   arrowBox.appendChild(mk("span", "font-size:9px;color:#93c5fd;line-height:1.1;", "🏹 左手箭矢(Arrow)"));
   const aSel = mk("select", "width:100%;background:#0f172a;color:#facc15;border:1px solid #475569;border-radius:3px;padding:1px 2px;font-size:10px;font-weight:bold;margin-top:2px;cursor:pointer;");
