@@ -2400,9 +2400,10 @@ eq.roSpec = sp;
 });
 }
 window.getROEquipSpecByName = function (eqName) {
-const clean = String(eqName || "").replace(/^+\d+\s*/, "").replace(/\s*\d+$/, "").trim();
-return STRICT_EQ_SPECS[clean] || null;
+  const clean = String(eqName || "").replace(/^\+\d+\s*/, "").replace(/\s*\[\d+\]$/, "").trim();
+  return STRICT_EQ_SPECS[clean] || null;
 };
+
 window.checkCharCanEquip = function (c, dbId) {
 if (!c || !dbId) return { ok: true };
 const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === dbId; }) : null;
