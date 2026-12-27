@@ -742,8 +742,12 @@ t1.append(mk("span", "", "🛡️ 裝備欄 (Alt+Q)"), mk("small", "color:#a3e4d
 eqSubPane.appendChild(t1);
 const doll = mk("div", "display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:6px;padding:8px;background:#11151a;align-items:center;");
 const rHandDb = (eqObj.r_hand && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eqObj.r_hand.dbId; }) : null;
-const isRHandBow = !!(rHandDb && rHandDb.slot === "weapon" && /弓|弩/.test(rHandDb.name || ""));
-const isRHand2H = !!(rHandDb && rHandDb.slot === "weapon" && !isRHandBow && (rHandDb.hand === "2h" || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rHandDb.name || "")));
+const rHandCleanName = rHandDb ? rHandDb.name : (eqObj.r_hand ? String(eqObj.r_hand.dbId || "").replace(/^(ex_|norm_|shop_)/, "") : "");
+const isRHandBow = !!(eqObj.r_hand && /弓|弩/.test(rHandCleanName));
+if (!isRHandBow && c.equippedArrowId) {
+  c.equippedArrowId = "";
+}
+const isRHand2H = !!(eqObj.r_hand && !isRHandBow && ((rHandDb && rHandDb.hand === "2h") || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rHandCleanName)));
 const buildSlots = function (list) {
 const d = mk("div");
 list.forEach(function (pair) {
@@ -759,11 +763,11 @@ if (k === "l_hand" && isRHand2H && eqObj.r_hand) {
   mirrorBtn.appendChild(mk("span", "font-size:9px;color:#64748b;line-height:1.1;", "左手(雙手佔用)"));
   const mRefStr = (rIt.refine > 0) ? ("+" + rIt.refine + " ") : "";
   const mCardStr = (rIt.cards && rIt.cards.length) ? ("[" + rIt.cards.length + "卡]") : "";
-  mirrorBtn.appendChild(mk("span", "font-size:11px;color:#94a3b8;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", mRefStr + (rHandDb ? rHandDb.name : rIt.dbId) + mCardStr));
+  mirrorBtn.appendChild(mk("span", "font-size:11px;color:#94a3b8;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", mRefStr + rHandCleanName + mCardStr));
   d.appendChild(mirrorBtn);
   return;
 }
-if (k === "l_hand" && (isRHandBow || c.equippedArrowId)) {
+if (k === "l_hand" && isRHandBow) {
 
   const arrowBox = mk("div", "background:#1e252e;border:1px solid " + (c.equippedArrowId ? "#38bdf8" : "#ef4444") + ";border-radius:4px;padding:3px 5px;margin-bottom:4px;min-height:32px;display:flex;flex-direction:column;justify-content:center;");
   arrowBox.appendChild(mk("span", "font-size:9px;color:#93c5fd;line-height:1.1;", "🏹 左手箭矢(Arrow)"));
@@ -817,9 +821,10 @@ if (it) {
 btn.appendChild(topLine);
 
 const db = it && typeof EQ_DB !== "undefined" ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+const cleanEqLabel = it ? (db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, "")) : "";
 const refStr = (it && it.refine > 0) ? ("+" + it.refine + " ") : "";
 const cardStr = (it && it.cards && it.cards.length) ? ("[" + it.cards.length + "卡]") : "";
-const txt = it ? (refStr + (db ? db.name : it.dbId) + cardStr) : "空";
+const txt = it ? (refStr + cleanEqLabel + cardStr) : "空";
 btn.appendChild(mk("span", "font-size:11px;color:" + (it ? "#4fc3f7" : "#4a5568") + ";font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", txt));
 d.appendChild(btn);
 
@@ -4922,5 +4927,33 @@ setInterval(renderPlagiarismSelector, 400);
       }
     });
   }, 400);
+})();
+
+// ==================== 全域裝備穿戴嚴格守門員（攔截所有 equipItem 呼叫） ====================
+(function installGlobalEquipGatekeeper() {
+  function wrapEquipItem() {
+    if (typeof equipItem !== "function" || equipItem._strictRoWrapped) return;
+    const origEquipItem = equipItem;
+    equipItem = function (uid) {
+      try {
+        if (typeof state !== "undefined" && Array.isArray(state.chars) && Array.isArray(state.invEq)) {
+          const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+          const c = state.chars[idx];
+          const it = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
+          if (c && it && typeof window.checkCharCanEquip === "function") {
+            const chk = window.checkCharCanEquip(c, it.dbId);
+            if (!chk.ok) {
+              alert(chk.msg);
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+      return origEquipItem.apply(this, arguments);
+    };
+    equipItem._strictRoWrapped = true;
+  }
+  wrapEquipItem();
+  setInterval(wrapEquipItem, 500);
 })();
 
