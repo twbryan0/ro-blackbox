@@ -87,10 +87,11 @@
       targets.forEach(function (m) {
         const idx = state.chars.indexOf(m);
         if (!m.botCfg) m.botCfg = {};
-        m.botCfg.combatMode = modeVal;
-        m.combatMode = modeVal;
-        if (modeVal === "support" && typeof stopChar === "function" && idx >= 0) stopChar(idx);
-        if (modeVal === "focus" && typeof startChar === "function" && idx >= 0) startChar(idx);
+        const actualMode = (modeVal === "focus" && idx === activeIdx) ? "solo" : modeVal;
+        m.botCfg.combatMode = actualMode;
+        m.combatMode = actualMode;
+        if (actualMode === "support" && typeof stopChar === "function" && idx >= 0) stopChar(idx);
+        if ((actualMode === "focus" || actualMode === "solo") && typeof startChar === "function" && idx >= 0) startChar(idx);
       });
 
       if (typeof applyCombatModeRules === "function") applyCombatModeRules();
@@ -1435,17 +1436,17 @@ if (cc.combatMode === "focus") {
 const lIdx = getSquadLeaderIdx(c);
 if (lIdx >= 0 && lIdx !== idx && state.chars[lIdx]) {
 const leader = state.chars[lIdx];
-if (typeof running !== "undefined" && running[lIdx] && !running[idx] && typeof startChar === "function") startChar(idx);
+const leaderMode = (leader.botCfg && leader.botCfg.combatMode) || leader.combatMode || "solo";
 if (c.map !== leader.map) c.map = leader.map;
+if (typeof running !== "undefined" && running[lIdx] && !running[idx] && typeof startChar === "function") startChar(idx);
 if (typeof mobs !== "undefined" && Array.isArray(mobs)) {
-if (mobs[lIdx] && mobs[lIdx].curHp > 0) {
+if (leaderMode !== "support" && running[lIdx] && mobs[lIdx] && mobs[lIdx].curHp > 0) {
 mobs[idx] = mobs[lIdx];
-} else {
-mobs[idx] = null;
 }
 }
 }
 }
+
 });
 }
 function getMapMobNames(c) {
