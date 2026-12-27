@@ -3087,8 +3087,58 @@ sBtn.textContent = "賣出";
 sBtn.style.cssText = "margin-left:4px;background:#b91c1c;border-color:#ef4444;color:#fff;";
 sBtn.onclick = function () { window._sellSingleEquip(uid); };
 parent.appendChild(sBtn);
+
+if (itObj && !parent.querySelector(".ro-block-sell-btn")) {
+  const bBtn = document.createElement("button");
+  bBtn.className = "ro-block-sell-btn";
+  bBtn.textContent = "🚫自動賣";
+  bBtn.title = "加入黑名單：立刻賣出所有同名未強化裝備，且以後打到直接自動賣掉換 Zeny！";
+  bBtn.style.cssText = "margin-left:4px;background:#78350f;border-color:#f59e0b;color:#fde68a;font-size:11px;white-space:nowrap;";
+  bBtn.onclick = function () { window._addEquipAutoSellBlocklist(itObj.dbId); };
+  parent.appendChild(bBtn);
+}
 });
 }
+
+window._addEquipAutoSellBlocklist = function (dbId) {
+  try {
+    if (!dbId || typeof state === "undefined") return;
+    const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === dbId; }) : null;
+    const eqName = db ? db.name : String(dbId).replace(/^(ex_|norm_)/, "");
+    if (!confirm("🚫 加入【自動賣出黑名單】確認：\n確定要把【" + eqName + "】設為以後打到直接自動賣掉嗎？\n（會同時賣出倉庫內所有未強化、未插卡的同名裝備；可在「其他」分頁隨時解除）")) return;
+
+    if (!Array.isArray(state.autoSellBlocklist)) state.autoSellBlocklist = [];
+    if (!state.autoSellBlocklist.includes(eqName)) state.autoSellBlocklist.push(eqName);
+
+    let soldCnt = 0, totalGain = 0;
+    if (Array.isArray(state.invEq)) {
+      for (let i = state.invEq.length - 1; i >= 0; i--) {
+        const it = state.invEq[i];
+        const itDb = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+        const itName = itDb ? itDb.name : String(it.dbId || "").replace(/^(ex_|norm_)/, "");
+        if (itName === eqName && (it.refine || 0) === 0 && (!it.cards || it.cards.length === 0)) {
+          totalGain += calcEquipSellPrice(it);
+          state.invEq.splice(i, 1);
+          soldCnt++;
+        }
+      }
+    }
+    if (totalGain > 0) state.zeny = (state.zeny || 0) + totalGain;
+    if (typeof addLog === "function") {
+      addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🚫 已將【" + eqName + "】加入自動賣出名單" + (soldCnt > 0 ? ("，並順手清出 " + soldCnt + " 件獲得 +" + totalGain.toLocaleString() + " Zeny") : "") + "！", "log-sys");
+    }
+    if (typeof saveAll === "function") saveAll();
+    if (typeof renderUI === "function") renderUI();
+  } catch (e) {}
+};
+
+window._removeEquipAutoSellBlocklist = function (eqName) {
+  if (typeof state === "undefined" || !Array.isArray(state.autoSellBlocklist)) return;
+  state.autoSellBlocklist = state.autoSellBlocklist.filter(function (n) { return n !== eqName; });
+  if (typeof saveAll === "function") saveAll();
+  if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
+};
+
 const ORE_TIERS = [
 { tier: 1, wKey: "concOri1", aKey: "concElu1", wPrev: "ori", aPrev: "elu", wName: "1階 濃縮神之金屬", aName: "1階 濃縮鋁", prevLabel: "一般礦石", baseReq: 4, minReq: 2, zenyCost: 50000, baseRate: 0.90, refBonus: 0.10, breakRate: 0.35, downRate: 0.40, keepRate: 0.25 },
 { tier: 2, wKey: "concOri2", aKey: "concElu2", wPrev: "concOri1", aPrev: "concElu1", wName: "2階 濃縮強神之金屬", aName: "2階 濃縮強鋁", prevLabel: "1階濃縮", baseReq: 4, minReq: 2, zenyCost: 200000, baseRate: 0.80, refBonus: 0.20, breakRate: 0.20, downRate: 0.45, keepRate: 0.35 },
@@ -4044,14 +4094,26 @@ function getBankEqSortScore(item) {
   const cardScore = Array.isArray(item.cards) ? item.cards.length * 5000 : 0;
   return baseScore + refScore + cardScore;
 }
+function resolveCardMeta(cid) {
+  const raw = String(cid || "");
+  const cleanName = raw.replace(/^card_?/, "");
+  if (typeof CARD_DB !== "undefined" && Array.isArray(CARD_DB)) {
+    const found = CARD_DB.find(function (x) {
+      return x.id === raw || x.name === raw || x.name === cleanName || x.id === ("card_" + cleanName);
+    });
+    if (found) return found;
+  }
+  return { id: raw, name: cleanName || raw, desc: "全部位通用卡片" };
+}
 function getBankCardSortScore(cid) {
-  const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
+  const cd = resolveCardMeta(cid);
   if (!cd) return 100;
   const statSum = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
   if ((cd.name || "").includes("MVP") || statSum >= 160) return 1000000 + statSum;
   if (typeof SET_CORE_CARDS !== "undefined" && SET_CORE_CARDS.has(cd.name)) return 100000 + statSum;
   return 1000 + statSum;
 }
+
 const BANK_CATS = [
   { key: "all", label: "全部" },
   { key: "consume", label: "消耗" },
@@ -4210,14 +4272,14 @@ window.renderBankWith12Cats = function () {
     }
     cardDisplayList.forEach(function (entry) {
       const cid = entry.cid, idx = entry.idx;
-
-      const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : { name: cid, desc: "卡片" };
+      const cd = resolveCardMeta(cid);
       renderedCnt++;
       const row = mk("div", "", "");
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
       const left = mk("div", "min-width:0;flex:1;");
-      left.appendChild(mk("b", "color:#facc15;font-size:12px;", cd ? cd.name : cid));
-      left.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", (cd && cd.desc) || "卡片"));
+      left.appendChild(mk("b", "color:#facc15;font-size:12px;", cd.name));
+      left.appendChild(mk("div", "font-size:11px;color:#93c5fd;margin-top:2px;", cd.desc || "全部位通用卡片"));
+
       const bSock = mk("button", "white-space:nowrap;flex-shrink:0;", "鑲嵌");
       bSock.onclick = function () { if (typeof socketCard === "function") socketCard(idx); };
       row.append(left, bSock);
@@ -4234,7 +4296,28 @@ window.renderBankWith12Cats = function () {
     sellBtn.onclick = window._sellJunkItems;
     infoCard.appendChild(sellBtn);
     invBox.appendChild(infoCard);
+
+    const blCard = mk("div", "inv-item", "");
+    blCard.style.marginTop = "8px";
+    blCard.appendChild(mk("b", "color:#fbbf24;", "🚫 自動賣出裝備黑名單（打到直接換 Zeny）"));
+    const blList = Array.isArray(state.autoSellBlocklist) ? state.autoSellBlocklist : [];
+    if (blList.length === 0) {
+      blCard.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:4px;", "目前尚未設定任何自動賣出裝備（在裝備列點「🚫自動賣」即可加入）。"));
+    } else {
+      const tagWrap = mk("div", "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;");
+      blList.forEach(function (eqName) {
+        const chip = mk("span", "display:inline-flex;align-items:center;gap:5px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;padding:3px 7px;border-radius:4px;font-size:11px;");
+        chip.appendChild(mk("span", "", eqName));
+        const delB = mk("button", "background:#991b1b;border:none;color:#fff;padding:1px 5px;font-size:10px;border-radius:3px;cursor:pointer;", "✖解除");
+        delB.onclick = function () { window._removeEquipAutoSellBlocklist(eqName); };
+        chip.appendChild(delB);
+        tagWrap.appendChild(chip);
+      });
+      blCard.appendChild(tagWrap);
+    }
+    invBox.appendChild(blCard);
   }
+
   if (renderedCnt === 0) {
     invBox.appendChild(mk("div", "color:#666;padding:12px;text-align:center;", "此分類目前沒有道具"));
   }
@@ -4251,11 +4334,38 @@ if (typeof renderUI === "function" && !renderUI._bank12Wrapped) {
 }
 
 function runAutoSellJunkTick() {
-
-
 try {
-if (typeof state === "undefined" || !state.autoSellJunk || !Array.isArray(state.invEq)) return;
-if (state.invEq.length <= 15) return;
+if (typeof state === "undefined" || !Array.isArray(state.invEq)) return;
+
+// 1. 優先自動賣出「🚫自動賣黑名單」內的未強化裝備（不受 15 件門檻限制，打到立刻變現）
+const blList = Array.isArray(state.autoSellBlocklist) ? state.autoSellBlocklist : [];
+if (blList.length > 0) {
+  let blSold = 0, blGain = 0;
+  for (let i = state.invEq.length - 1; i >= 0; i--) {
+    const it = state.invEq[i];
+    if ((it.refine || 0) === 0 && (!it.cards || it.cards.length === 0)) {
+      const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+      const eName = db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_)/, "");
+      if (blList.includes(eName)) {
+        blGain += calcEquipSellPrice(it);
+        state.invEq.splice(i, 1);
+        blSold++;
+      }
+    }
+  }
+  if (blSold > 0) {
+    state.zeny = (state.zeny || 0) + blGain;
+    if (typeof addLog === "function") {
+      addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🚫 [黑名單自動賣] 售出 " + blSold + " 件指定裝備，獲得 +" + blGain.toLocaleString() + " Zeny！", "log-sys");
+    }
+    if (typeof saveAll === "function") saveAll();
+    if (typeof renderUI === "function") renderUI();
+  }
+}
+
+// 2. 原有「🤖 自動清白裝」滿包清理機制
+if (!state.autoSellJunk || state.invEq.length <= 15) return;
+
 let soldCount = 0;
 let totalGain = 0;
 for (let i = state.invEq.length - 1; i >= 0; i--) {
