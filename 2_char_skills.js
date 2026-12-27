@@ -7153,5 +7153,30 @@ setInterval(function () {
     };
     addLog._arrowGuardPatched = true;
   }
+
+  // ==================== 範圍技「怪群數量門檻 (minMobs)」自動施法攔截 ====================
+  if (typeof addLog === "function" && !addLog._aoeMinMobPatched) {
+    const prevAddLogAoeMin = addLog;
+    addLog = function (idx, msg, cls) {
+      try {
+        const c = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
+        const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
+        if (c && mob && typeof msg === "string" && msg.includes("施放") && msg.includes("造成") && Array.isArray(c.skillRules) && typeof SKILLS !== "undefined") {
+          const matchedRule = c.skillRules.find(function (r) {
+            if (!r || !r.enabled || !r.skKey || !SKILLS[r.skKey]) return false;
+            return msg.includes("《" + SKILLS[r.skKey].name + "》") || msg.includes("【" + SKILLS[r.skKey].name + "】");
+          });
+          if (matchedRule && typeof window.isSkillRuleMobCountReady === "function" && !window.isSkillRuleMobCountReady(c, matchedRule, mob)) {
+            const mDmg = msg.match(/造成 (\d+)/);
+            if (mDmg) mob.curHp += parseInt(mDmg[1], 10);
+            return;
+          }
+        }
+      } catch (e) {}
+      return prevAddLogAoeMin(idx, msg, cls);
+    };
+    addLog._aoeMinMobPatched = true;
+  }
 })();
 
+	

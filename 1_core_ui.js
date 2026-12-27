@@ -2006,8 +2006,31 @@ if (c.skillRules.length === 0) {
 rulesListWrap.appendChild(mk("div", "color:#94a3b8;font-size:11px;padding:6px 0;", "尚未設定自動施放規則。點右上角「➕ 新增施放規則」即可指定技能、對象/魔物、血量門檻與施放等級！"));
 return;
 }
+const AOE_RULE_SKILL_NAMES = [
+  "怒爆", "怪物互擊", "騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
+  "心靈爆破", "火球術", "火焰之壁", "火之獵殺", "火柱攻擊", "雷爆術", "崩裂術", "霜凍之術", "暴風雪", "怒雷強擊", "隕石術", "念力連擊", "重力原野", "碧血隕石", "寒冰濃霧", "凍僵術", "毀滅彗星", "連鎖電擊", "大地扭曲", "屬性漩渦", "靈魂爆炸", "魔力凍結", "超自然波", "鑽石星塵", "大地墳場", "聖槍刺擊", "雲殺", "極限真空", "烈焰燎原", "雷霆大地", "鑽石風暴", "大地驅動", "劇毒沼澤", "元素爆裂", "焰火之徑", "豔紅魔矢", "萬紫千紅", "冰晶之雨", "水晶波爆", "龍捲風暴", "毀滅颶風", "地層震動", "震裂術", "神秘幻象", "星際突襲",
+  "箭雨", "箭雨風暴", "大暴雨", "冷笑話", "驚聲尖叫", "支配者之舞", "重金屬音樂", "毀滅之聲", "殘響", "殘響(樂師)", "榴霰彈", "雷管", "燃燒陷阱", "冰封陷阱", "定時爆炸陷阱", "地雷陷阱", "銳利射擊", "獵鷹迴旋", "深淵致盲陷阱", "堅固地刺陷阱", "疾風爆裂陷阱", "烈焰焚燒陷阱", "疾風暴風雨", "玫瑰綻放", "金屬狂怒",
+  "潛擊", "致命威脅", "虛擊炸彈", "烈火戰車", "人體彩繪", "靈巧刺擊", "深淵方陣", "深淵之焰", "連鎖反應射擊", "終結深淵打擊", "無影之牙", "毒性感染", "黑暗瞬間", "惡靈威脅", "迴旋刀刃", "迴旋十字斬", "毒霧", "野蠻衝擊", "神力撞擊", "影刃旋舞", "舞動血刃",
+  "十字驅魔攻擊", "審判", "聖靈鎮魂", "制裁謳歌", "神聖花雨", "驅魔風暴", "虎砲", "羅剎破凰擊", "天羅地網", "地雷震", "爆氣散彈", "旋風腿", "雷光彈", "獅子吼", "聖油洗禮", "爆破衝擊", "焰魔散彈", "第一擊:烙印", "第二擊:信念", "第三擊:懲治", "第二擊:審判", "第三擊:淨化", "第二擊:火焰滅絕", "第三擊:火焰彈", "神聖裁決", "聖靈風暴",
+  "手推車攻擊", "大地之擊", "戰斧颶風", "加農砲", "岩漿噴發", "火焰噴射器", "液體冷卻彈", "自我毀滅", "烈火戰車(機甲)", "火煙瓶投擲", "強酸攻擊", "氣泡蟲召喚", "手推車加農砲", "手推車龍捲風", "瘋狂野草", "爆炸孢子", "惡魔火焰", "戰斧踏滅", "衝擊撼動", "閃光衝擊波", "混亂荊棘", "爆裂火藥", "粉塵大爆炸", "神秘粉末", "強酸禁地(地/火/風/水)"
+];
+function isAoeSkillForRule(skKey) {
+  const sk = (typeof SKILLS !== "undefined") ? SKILLS[skKey] : null;
+  if (!sk || !sk.name) return false;
+  return AOE_RULE_SKILL_NAMES.some(function (n) { return sk.name.includes(n); });
+}
+window.isSkillRuleMobCountReady = function (c, rule, mob) {
+  if (!rule || !isAoeSkillForRule(rule.skKey)) return true;
+  const minMobs = Math.max(1, parseInt(rule.minMobs, 10) || 1);
+  if (minMobs <= 1) return true;
+  if (!mob || mob.curHp <= 0) return false;
+  const alivePack = Array.isArray(mob._packMobs) ? mob._packMobs.filter(function (pm) { return pm && pm.curHp > 0; }).length : 0;
+  return (1 + alivePack) >= minMobs;
+};
+
 const mapMobs = getMapMobNames(c);
 c.skillRules.forEach(function (rule, rIdx) {
+
 const row = mk("div", "background:#0f172a;border:1px solid #263345;border-radius:5px;padding:6px 8px;margin-bottom:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;");
 const chk = document.createElement("input");
 chk.type = "checkbox";
@@ -2155,7 +2178,23 @@ lbl.append(mChk, mk("span", "", mName === "ALL" ? "全部魔物" : mName));
 mobWrap.appendChild(lbl);
 });
 row.appendChild(mobWrap);
+if (isAoeSkillForRule(rule.skKey)) {
+  row.appendChild(mk("span", "color:#fbbf24;font-size:11px;font-weight:bold;", "怪群 ≥"));
+  const minMobInp = mk("input", "width:38px;background:#1e293b;color:#fbbf24;border:1px solid #f59e0b;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;font-weight:bold;");
+  minMobInp.type = "number";
+  minMobInp.min = 1;
+  minMobInp.max = 88;
+  minMobInp.value = Math.max(1, parseInt(rule.minMobs, 10) || 1);
+  minMobInp.title = "設定場上至少有幾隻魔物時才施放此範圍技（設 1 為不限制）";
+  minMobInp.onchange = function () {
+    rule.minMobs = Math.max(1, Math.min(88, Math.floor(Number(minMobInp.value) || 1)));
+    minMobInp.value = rule.minMobs;
+    if (typeof saveAll === "function") saveAll();
+  };
+  row.append(minMobInp, mk("span", "color:#fbbf24;font-size:11px;", "隻放"));
+}
 if (DEBUFF_UI_MOBS.has(rule.skKey)) {
+
 row.appendChild(mk("span", "color:#93c5fd;font-size:11px;", "剩 <"));
 const debRenInp = mk("input", "width:40px;background:#1e293b;color:#fbbf24;border:1px solid #475569;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;");
 debRenInp.type = "number"; debRenInp.min = 0; debRenInp.max = 300;
