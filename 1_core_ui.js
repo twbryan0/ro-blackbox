@@ -1189,6 +1189,26 @@ function formatConsoleLogLines() {
   applyLogFilters();
 }
 
+const grindMetrics = { startTs: Date.now(), kills: 0, baseExp: 0, jobExp: 0, zeny: 0 };
+function updateGrindStatsBar() {
+  const bar = document.getElementById("ro-grind-stats-bar");
+  if (!bar || !bar.firstElementChild) return;
+  const hrs = Math.max(1 / 3600, (Date.now() - grindMetrics.startTs) / 3600000);
+  const bHr = Math.floor(grindMetrics.baseExp / hrs).toLocaleString();
+  const jHr = Math.floor(grindMetrics.jobExp / hrs).toLocaleString();
+  const zHr = Math.floor(grindMetrics.zeny / hrs).toLocaleString();
+  bar.firstElementChild.textContent = "📊 時效估算：Base " + bHr + "/時 ｜ Job " + jHr + "/時 ｜ Zeny " + zHr + "/時（累計擊殺 " + grindMetrics.kills + " 隻）";
+}
+window._resetGrindMetrics = function () {
+  grindMetrics.startTs = Date.now();
+  grindMetrics.kills = 0;
+  grindMetrics.baseExp = 0;
+  grindMetrics.jobExp = 0;
+  grindMetrics.zeny = 0;
+  updateGrindStatsBar();
+};
+setInterval(updateGrindStatsBar, 5000);
+
 function patchCombatLogAttackerName() {
   if (typeof addLog !== "function" || addLog._namedPatched) return;
   if (!document.getElementById("ro-combat-log-style")) {
