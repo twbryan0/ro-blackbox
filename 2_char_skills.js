@@ -7,9 +7,23 @@
   // ==================== 一、原版階梯式素質預配點系統 (stat_patch) ====================
   let pendingStats = {}, pendingCost = 0, lastCharName = "";
 
-  window.getStatCost = function (val) {
-    return val >= 99 ? 9999 : Math.floor((val - 1) / 10) + 2;
+  window.getMaxStatCap = function (c) {
+    try {
+      const ch = c || ((typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0] : null);
+      const tier = (ch && typeof JOBS !== "undefined" && JOBS[ch.job]) ? JOBS[ch.job].tier : 0;
+      if (tier >= 4) return 130;
+      if (tier === 3) return 120;
+    } catch (e) {}
+    return 99;
   };
+
+  window.getStatCost = function (val, capOverride) {
+    const cap = typeof capOverride === "number" ? capOverride : window.getMaxStatCap();
+    if (val >= cap) return 9999;
+    if (val < 100) return Math.floor((val - 1) / 10) + 2;
+    return 16 + Math.floor((val - 100) / 5) * 4;
+  };
+
 
   function getStatSection() {
     const headers = document.querySelectorAll("h3");
@@ -70,14 +84,15 @@
     let html = '<h3 id="ro-custom-stat-title" style="margin:0 0 10px 0; color:#4fc3f7; border-bottom:1px solid #333; padding-bottom:5px; font-size:16px;">' +
       '素質配點 (剩餘: <span style="color:#f1c40f">' + remPts + '</span>' + costTag + ')</h3>';
 
+    const maxCap = window.getMaxStatCap();
     const keys = ["STR", "AGI", "VIT", "INT", "DEX", "LUK"];
     for (let i = 0; i < keys.length; i++) {
       const s = keys[i];
       const base = baseStats[s] || 1;
       const add = pendingStats[s] || 0;
       const cur = base + add;
-      const costStr = cur >= 99 ? "MAX" : ("需" + window.getStatCost(cur) + "點");
-      const canAdd = cur < 99 && remPts >= window.getStatCost(cur);
+      const costStr = cur >= maxCap ? "MAX" : ("需" + window.getStatCost(cur, maxCap) + "點");
+      const canAdd = cur < maxCap && remPts >= window.getStatCost(cur, maxCap);
       const addTag = add > 0 ? (' <b style="color:#2ecc71">+' + add + '</b>') : "";
       html += '<div class="stat-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:14px;">' +
         '<span>' + s + ': <b>' + base + '</b>' + addTag + ' <small style="color:#aaa;">(' + costStr + ')</small></span>' +
@@ -97,11 +112,12 @@
   window._stageStat = function (s) {
     const sec = getStatSection();
     if (!sec) return;
+    const maxCap = window.getMaxStatCap();
     const data = readBaseData(sec);
     const add = pendingStats[s] || 0;
     const cur = (data.baseStats[s] || 1) + add;
-    if (cur >= 99) return;
-    const cost = window.getStatCost(cur);
+    if (cur >= maxCap) return;
+    const cost = window.getStatCost(cur, maxCap);
     if ((data.totalPts - pendingCost) >= cost) {
       pendingStats[s] = add + 1;
       pendingCost += cost;
@@ -111,11 +127,12 @@
   window._unstageStat = function (s) {
     const sec = getStatSection();
     if (!sec) return;
+    const maxCap = window.getMaxStatCap();
     const data = readBaseData(sec);
     const add = pendingStats[s] || 0;
     if (add <= 0) return;
     const prevVal = (data.baseStats[s] || 1) + add - 1;
-    const refund = window.getStatCost(prevVal);
+    const refund = window.getStatCost(prevVal, maxCap);
     pendingStats[s] = add - 1;
     if (pendingStats[s] <= 0) delete pendingStats[s];
     pendingCost = Math.max(0, pendingCost - refund);
@@ -125,11 +142,12 @@
   window._stageMaxStat = function (s) {
     const sec = getStatSection();
     if (!sec) return;
+    const maxCap = window.getMaxStatCap();
     const data = readBaseData(sec);
     let add = pendingStats[s] || 0;
     let cur = (data.baseStats[s] || 1) + add;
-    while (cur < 99) {
-      const cost = window.getStatCost(cur);
+    while (cur < maxCap) {
+      const cost = window.getStatCost(cur, maxCap);
       if ((data.totalPts - pendingCost) < cost) break;
       add++;
       pendingCost += cost;
@@ -146,21 +164,19 @@
     const totalAdded = Object.values(pendingStats).reduce(function (a, b) { return a + b; }, 0);
     const extraDiff = pendingCost - totalAdded;
 
-    for (const s in pendingStats) {
-      for (let i = 0; i < pendingStats[s]; i++) {
-        if (origBtns[s]) origBtns[s].click();
-      }
-    }
-
-    if (extraDiff > 0) {
-      try {
-        const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
-        const c = state.chars[idx];
-        c.statPts = Math.max(0, c.statPts - extraDiff);
+    try {
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      const c = state.chars[idx];
+      if (c && c.stats) {
+        for (const s in pendingStats) {
+          c.stats[s] = (c.stats[s] || 1) + pendingStats[s];
+        }
+        c.statPts = Math.max(0, (c.statPts || 0) - pendingCost);
         if (typeof saveAll === "function") saveAll();
         if (typeof renderUI === "function") renderUI();
-      } catch (e) {}
-    }
+      }
+    } catch (e) {}
+
     pendingStats = {};
     pendingCost = 0;
     syncStatOverlay();
@@ -252,16 +268,17 @@
 
       let totalSpent = 0;
       let guard = 0;
+      const maxStatCap = typeof window.getMaxStatCap === "function" ? window.getMaxStatCap(c) : 99;
 
-      while ((c.statPts || 0) > 0 && guard < 1000) {
+      while ((c.statPts || 0) > 0 && guard < 1500) {
         guard++;
         let activeStep = null;
         for (let i = 0; i < cfg.steps.length; i++) {
           const stp = cfg.steps[i];
           if (!stp || !stp.stat) continue;
-          const cap = Math.min(99, Math.max(1, parseInt(stp.target, 10) || 1));
+          const cap = Math.min(maxStatCap, Math.max(1, parseInt(stp.target, 10) || 1));
           const cur = c.stats[stp.stat] || 1;
-          if (cur < cap && cur < 99) {
+          if (cur < cap && cur < maxStatCap) {
             activeStep = { stat: stp.stat, target: cap };
             break;
           }
@@ -270,7 +287,7 @@
         if (!activeStep) break;
 
         const curVal = c.stats[activeStep.stat] || 1;
-        const cost = window.getStatCost(curVal);
+        const cost = window.getStatCost(curVal, maxStatCap);
         if ((c.statPts || 0) < cost) break;
 
         c.stats[activeStep.stat] = curVal + 1;
@@ -287,7 +304,7 @@
         }
         if (!silent && typeof addLog === "function") {
           const nextUnfinished = cfg.steps.find(function (s) {
-            return s && (c.stats[s.stat] || 1) < Math.min(99, parseInt(s.target, 10) || 1);
+            return s && (c.stats[s.stat] || 1) < Math.min(maxStatCap, parseInt(s.target, 10) || 1);
           });
           const nextTxt = nextUnfinished
             ? ("目前進度 ➔ " + nextUnfinished.stat + " (" + (c.stats[nextUnfinished.stat] || 1) + "/" + nextUnfinished.target + ")")
@@ -306,7 +323,9 @@
 
   // ==================== 二、原版經驗升級、暴擊無視防禦、命中迴避與 VIT 補品 (combat_patch) ====================
   function getGainStatPtsByLv(newLv) {
-    return newLv <= 99 ? Math.floor((newLv - 1) / 5) + 3 : 22;
+    if (newLv <= 99) return Math.floor((newLv - 1) / 5) + 3;
+    if (newLv <= 150) return Math.floor((newLv - 100) / 10) + 23;
+    return Math.floor((newLv - 151) / 7) + 28;
   }
 
   if (typeof giveExp === "function") {
@@ -316,8 +335,11 @@
       c.jobExp += jExp;
       const tier = (typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].tier : 0;
       const maxB = tier >= 4 ? 250 : (tier === 3 ? 200 : 99);
-      while (c.baseExp >= c.baseLv * 120 && c.baseLv < maxB) {
-        c.baseExp -= c.baseLv * 120;
+      const calcReqBaseExp = function (lv) {
+        return Math.floor(lv * 350 + Math.pow(lv, 2) * 18);
+      };
+      while (c.baseExp >= calcReqBaseExp(c.baseLv) && c.baseLv < maxB) {
+        c.baseExp -= calcReqBaseExp(c.baseLv);
         c.baseLv++;
         const gain = getGainStatPtsByLv(c.baseLv);
         c.statPts += gain;
@@ -334,8 +356,11 @@
 
       const isAdvT2 = c.isRebirth && tier === 2;
       const maxJ = c.job === "novice" ? 10 : (tier >= 4 ? 50 : ((tier === 3 || isAdvT2) ? 70 : 50));
-      while (c.jobExp >= c.jobLv * 90 && c.jobLv < maxJ) {
-        c.jobExp -= c.jobLv * 90;
+      const calcReqJobExp = function (jlv) {
+        return Math.floor(jlv * 260 + Math.pow(jlv, 2) * 14);
+      };
+      while (c.jobExp >= calcReqJobExp(c.jobLv) && c.jobLv < maxJ) {
+        c.jobExp -= calcReqJobExp(c.jobLv);
         c.jobLv++;
         c.skillPts += 1;
         if (typeof addLog === "function") {

@@ -815,10 +815,11 @@ const der = [
   ["Pt", remPts, "Base", "Lv." + c.baseLv],
   ["隊伍", c.partyId > 0 ? (c.partyId + "隊") : "單練", "Job", "Lv." + c.jobLv]
 ];
+const curStatCap = typeof window.getMaxStatCap === "function" ? window.getMaxStatCap(c) : 99;
 [["STR", "Str"], ["AGI", "Agi"], ["VIT", "Vit"], ["INT", "Int"], ["DEX", "Dex"], ["LUK", "Luk"]].forEach(function (pair, i) {
 const k = pair[0], lbl = pair[1];
 const base = (c.stats && c.stats[k]) || 1, add = pMap[k] || 0, cur = base + add;
-const cost = typeof window.getStatCost === "function" ? window.getStatCost(cur) : 2;
+const cost = typeof window.getStatCost === "function" ? window.getStatCost(cur, curStatCap) : 2;
 const tr = mk("tr");
 const td = function (css, tx) {
   return mk("td", "border:1px solid #26303d;padding:3px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" + css, tx);
@@ -835,7 +836,7 @@ const mkSBtn = function (txt, bg, bd, dis, fn) {
 };
 
 const canDec = add > 0;
-const canInc = cur < 99 && remPts >= cost;
+const canInc = cur < curStatCap && remPts >= cost;
 
 bTd.appendChild(mkSBtn("-10", "#450a0a", "#dc2626", !canDec, function () {
   for (let s = 0; s < 10; s++) {
@@ -852,16 +853,16 @@ bTd.appendChild(mkSBtn("+", "#1e3a8a", "#3b82f6", !canInc, function () {
 bTd.appendChild(mkSBtn("+10", "#1d4ed8", "#60a5fa", !canInc, function () {
   for (let s = 0; s < 10; s++) {
     const nowC = ((c.stats && c.stats[k]) || 1) + ((pMap && pMap[k]) || 0);
-    const needC = typeof window.getStatCost === "function" ? window.getStatCost(nowC) : 2;
+    const needC = typeof window.getStatCost === "function" ? window.getStatCost(nowC, curStatCap) : 2;
     const leftP = (c.statPts || 0) - Object.keys(pMap || {}).reduce(function (acc, key) {
       let sum = 0;
       const bV = (c.stats && c.stats[key]) || 1;
       for (let x = 0; x < (pMap[key] || 0); x++) {
-        sum += typeof window.getStatCost === "function" ? window.getStatCost(bV + x) : 2;
+        sum += typeof window.getStatCost === "function" ? window.getStatCost(bV + x, curStatCap) : 2;
       }
       return acc + sum;
     }, 0);
-    if (nowC >= 99 || leftP < needC) break;
+    if (nowC >= curStatCap || leftP < needC) break;
     if (window._stageStat) window._stageStat(k);
   }
 }));
@@ -874,7 +875,7 @@ tr.append(
   td("color:#8ab4f8;font-weight:bold;width:28px;", lbl),
   vTd,
   bTd,
-  td("color:#95a5a6;font-size:10px;text-align:center;width:20px;", cur >= 99 ? "-" : String(cost)),
+  td("color:#95a5a6;font-size:10px;text-align:center;width:20px;", cur >= curStatCap ? "-" : String(cost)),
   td("color:#a3e4d7;font-size:10px;width:40px;", d[0]),
   td(i === 5 ? "color:#f1c40f;font-weight:bold;text-align:right;width:68px;" : "color:#fff;font-weight:bold;text-align:right;width:68px;", String(d[1])),
   td("color:#a3e4d7;font-size:10px;width:42px;", d[2]),
@@ -986,7 +987,7 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
   } else {
     aCfg.steps.forEach(function (stp, sIdx) {
       const curVal = (c.stats && c.stats[stp.stat]) || 1;
-      const capVal = Math.min(99, Math.max(1, parseInt(stp.target, 10) || 1));
+      const capVal = Math.min(curStatCap, Math.max(1, parseInt(stp.target, 10) || 1));
       const isDone = curVal >= capVal;
       const isCurrent = !isDone && !foundCurrentStep;
       if (isCurrent) foundCurrentStep = true;
@@ -1017,12 +1018,12 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
       const tInp = mk("input", "width:42px;background:#0f172a;color:#facc15;border:1px solid #475569;border-radius:2px;font-size:11px;text-align:center;padding:1px 2px;font-weight:bold;");
       tInp.type = "number";
       tInp.min = "1";
-      tInp.max = "99";
+      tInp.max = String(curStatCap);
       tInp.value = String(capVal);
       tInp.onchange = function () {
         let v = parseInt(tInp.value, 10);
         if (isNaN(v) || v < 1) v = 1;
-        if (v > 99) v = 99;
+        if (v > curStatCap) v = curStatCap;
         stp.target = v;
         if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") window.runAutoAllocateStats(activeIdx, false);
         if (typeof saveAll === "function") saveAll();
