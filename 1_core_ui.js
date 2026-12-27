@@ -3901,9 +3901,8 @@ window.renderBankWith12Cats = function () {
     };
     catBar.appendChild(sortSel);
   }
-
-  }
   invBox.innerHTML = "";
+
   let renderedCnt = 0;
   if (curBankCat === "all" || curBankCat === "consume") {
     const consList = [
