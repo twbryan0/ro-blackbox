@@ -2621,61 +2621,82 @@ if (typeof doJob === "function" && !doJob._rebirthGuardWrapped) {
 }
 setInterval(syncRebirthUI, 350);
 // ==================== 六、道具商人、單件賣出與自動清白裝 ====================
-const SHOP_PRICES = [
-  500, 1500, 4000, 9000, 4500, 6000, 3500, 1200,
-  2000, 8500, 25000, 12000, 48000, 65000, 68000, 62000, 75000, 66000,
-  6000, 15000, 9000, 11000, 14000, 55000, 45000, 32000, 35000, 40000,
-  75000, 60000, 675000, 540000
+const SHOP_CATALOG = [
+  // 1. 消耗品 (consume)
+  { cat: "consume", type: "pot10", name: "紅色藥水 (10瓶)", price: 500, desc: "消耗品｜自動補血每瓶恢復約 45~65 HP（掛機基礎使用）" },
+  { cat: "consume", type: "pot10", name: "橙色藥水 (10瓶)", price: 1500, desc: "消耗品｜中階補血藥水，每瓶恢復約 105~145 HP" },
+  { cat: "consume", type: "pot10", name: "黃色藥水 (10瓶)", price: 4000, reqTier: 2, desc: "【需二轉】消耗品｜高階補血藥水，每瓶恢復約 175~235 HP" },
+  { cat: "consume", type: "pot10", name: "白色藥水 (10瓶)", price: 9000, reqTier: 2, desc: "【需二轉】消耗品｜頂級補血藥水，每瓶恢復約 325~405 HP" },
+  { cat: "consume", type: "slim10", name: "白色纖細藥水 (10瓶)", price: 4500, reqTier: 2, desc: "【需二轉】特調消耗品｜直接補充倉庫白色纖細藥水 ×10（每瓶恢復 25% MaxHP + 350 HP）" },
+  { cat: "consume", type: "blue10", name: "藍色魔力藥水 (10瓶)", price: 6000, reqTier: 2, desc: "【需二轉】特調消耗品｜直接補充倉庫藍色魔力藥水 ×10（每瓶恢復 35% MaxSP + 120 SP）" },
+  { cat: "consume", type: "awake", name: "覺醒/菠色克藥水組 (10瓶)", price: 3500, reqTier: 2, desc: "【需二轉】消耗品｜軍用高濃度活力藥水包（補充紅水 ×10 與藍水 ×5）" },
+  { cat: "consume", type: "pot10", name: "獵人箭矢補給箱 (500支)", price: 1200, desc: "消耗品｜弓箭手專用補給箭筒（補充戰鬥補給藥水 ×10）" },
+
+  // 2. 武器 (weapon)
+  { cat: "weapon", eqName: "短劍", name: "短劍 [4]", price: 2000, desc: "入門單手短劍｜ATK +28 ｜ 4 洞（全職業通用）" },
+  { cat: "weapon", eqName: "長柄短劍", name: "長柄短劍 [3]", price: 8500, desc: "入門單手短劍｜ATK +52 ｜ 3 洞（劍/盜/商/弓/法）" },
+  { cat: "weapon", eqName: "十字弓", name: "十字弓 [3]", price: 12000, desc: "入門雙手弓｜ATK +78, HIT +12 ｜ 3 洞（弓箭手/盜賊入門弓）" },
+  { cat: "weapon", eqName: "雙手巨劍", name: "雙手巨劍 [2]", price: 25000, reqTier: 2, desc: "【需二轉】中階雙手劍｜ATK +125 ｜ 2 洞（騎士系專用重武器）" },
+  { cat: "weapon", eqName: "騎士長矛", name: "騎士長矛 [1]", price: 42000, reqTier: 2, desc: "【需二轉】中階單手長矛｜ATK +145, DEF +5 ｜ 1 洞（可搭配盾牌）" },
+  { cat: "weapon", eqName: "大馬士革短劍", name: "大馬士革短劍 [2]", price: 28000, reqTier: 2, desc: "【需二轉】中階單手短劍｜ATK +88 ｜ 2 洞（刺客/流氓/商人高攻速短劍）" },
+  { cat: "weapon", eqName: "拳刃", name: "拳刃 [2]", price: 26000, reqTier: 2, desc: "【需二轉】中階雙手拳刃｜ATK +95, CRIT +12 ｜ 2 洞（刺客雙洞拳刃）" },
+  { cat: "weapon", eqName: "獵人之弓", name: "獵人之弓 [1]", price: 36000, reqTier: 2, desc: "【需二轉】中階雙手弓｜ATK +140, CRIT +12 ｜ 1 洞（獵人暴擊弓）" },
+  { cat: "weapon", eqName: "巫師之杖", name: "巫師之杖 [2]", price: 32000, reqTier: 2, desc: "【需二轉】中階單手法杖｜ATK +40, MATK +135 ｜ 2 洞（巫師/祭司通用魔杖）" },
+  { cat: "weapon", eqName: "聖言之書", name: "聖言之書 [2]", price: 44000, reqTier: 2, desc: "【需二轉】中階魔導書｜ATK +60, MATK +155 ｜ 2 洞（賢者/祭司專用魔導書）" },
+  { cat: "weapon", eqName: "雙手巨斧", name: "雙手巨斧 [2]", price: 38000, reqTier: 2, desc: "【需二轉】中階雙手巨斧｜ATK +165 ｜ 2 洞（鐵匠/鍊金雙洞戰斧）" },
+  { cat: "weapon", eqName: "亞爾特劍", name: "亞爾特劍 [2]", price: 68000, reqRebirth: true, desc: "【需轉生】進階雙手劍｜ATK +185, CRIT +10 ｜ 2 洞（騎士領主進階雙手大劍）" },
+  { cat: "weapon", eqName: "剛尼爾長矛", name: "剛尼爾長矛 [2]", price: 75000, reqRebirth: true, desc: "【需轉生】進階雙手長矛｜ATK +195, HIT +30 ｜ 2 洞（騎士領主/聖殿十字軍長矛）" },
+  { cat: "weapon", eqName: "刺殺拳刃", name: "刺殺拳刃 [1]", price: 68000, reqRebirth: true, desc: "【需轉生】進階雙手拳刃｜ATK +175, CRIT +18 ｜ 1 洞（十字刺客高暴拳刃）" },
+  { cat: "weapon", eqName: "精靈弓", name: "精靈弓 [1]", price: 72000, reqRebirth: true, desc: "【需轉生】進階雙手弓｜ATK +210, HIT +20 ｜ 1 洞（神射手/搞笑藝人/冷豔舞姬名弓）" },
+  { cat: "weapon", eqName: "元素魔杖", name: "元素魔杖 [2]", price: 78000, reqRebirth: true, desc: "【需轉生】進階單手法杖｜ATK +65, MATK +210 ｜ 2 洞（超魔導師/智者進階魔杖）" },
+  { cat: "weapon", eqName: "大主教聖杖", name: "大主教聖杖 [2]", price: 76000, reqRebirth: true, desc: "【需轉生】進階單手權杖｜ATK +80, MATK +195, HP +500 ｜ 2 洞（神官/武術宗師聖杖）" },
+  { cat: "weapon", eqName: "狂暴颶風斧", name: "狂暴颶風斧 [1]", price: 85000, reqRebirth: true, desc: "【需轉生】進階雙手巨斧｜ATK +265, ASPD +8% ｜ 1 洞（神工匠/創造者進階戰斧）" },
+
+  // 3. 盾牌 (shield)
+  { cat: "shield", eqName: "木盾", name: "木盾 [1]", price: 2500, desc: "入門防禦盾牌｜DEF +6 ｜ 1 洞（新手全職業通用輕盾）" },
+  { cat: "shield", eqName: "圓盾", name: "圓盾 [1]", price: 6000, desc: "入門防禦盾牌｜DEF +14, HP +120 ｜ 1 洞（單手武通用圓盾）" },
+  { cat: "shield", eqName: "鋼盾", name: "鋼盾 [1]", price: 28000, reqTier: 2, desc: "【需二轉】中階防禦盾牌｜DEF +42, MDEF +5 ｜ 1 洞（騎士/十字軍/祭司鋼盾）" },
+  { cat: "shield", eqName: "巴基力亞鋼盾", name: "巴基力亞鋼盾 [1]", price: 65000, reqRebirth: true, desc: "【需轉生】進階重型盾牌｜DEF +80 ｜ 1 洞（轉生全職業頂級神聖鋼盾）" },
+
+  // 4. 頭飾 (head)
+  { cat: "head", eqName: "無邊帽", name: "無邊帽 [1]", price: 8000, desc: "入門頭上防具｜DEF +4, MDEF +2 ｜ 1 洞（全職業通用插卡頭飾）" },
+  { cat: "head", eqName: "防風鏡", name: "防風鏡 [1]", price: 15000, reqTier: 2, desc: "【需二轉】中階頭中防具｜DEF +2, HIT +8 ｜ 1 洞（頭中插卡護目鏡）" },
+  { cat: "head", eqName: "蘋果頭飾", name: "蘋果頭飾", price: 22000, reqTier: 2, desc: "【需二轉】中階頭上防具｜DEF +3, HIT +12, CRIT +5（物理輸出經典神帽）" },
+  { cat: "head", eqName: "鐵釘口罩", name: "鐵釘口罩", price: 26000, reqTier: 2, desc: "【需二轉】中階頭下防具｜DEF +4, ATK +8（全職業通用頭下裝備）" },
+  { cat: "head", eqName: "望遠鏡", name: "望遠鏡", price: 38000, reqRebirth: true, desc: "【需轉生】進階頭中防具｜ATK +10, HIT +15（物理/遠程系高攻頭中）" },
+
+  // 5. 鎧甲 (armor)
+  { cat: "armor", eqName: "棉襯衣", name: "棉襯衣 [1]", price: 3000, desc: "入門身體鎧甲｜DEF +6, HP +80 ｜ 1 洞（新手全職業通用輕甲）" },
+  { cat: "armor", eqName: "鎖子甲", name: "鎖子甲 [1]", price: 15000, reqTier: 2, desc: "【需二轉】中階身體鎧甲｜DEF +18, HP +220 ｜ 1 洞（中階通用鎖子甲）" },
+  { cat: "armor", eqName: "秘銀鎖子甲", name: "秘銀鎖子甲 [1]", price: 36000, reqTier: 2, desc: "【需二轉】中階重型鎧甲｜DEF +45, MDEF +8 ｜ 1 洞（高魔防重型鎧甲）" },
+  { cat: "armor", eqName: "奔跑鎧甲", name: "奔跑鎧甲 [1]", price: 58000, reqRebirth: true, desc: "【需轉生】進階身體鎧甲｜DEF +75, ATK +10, MATK +10 ｜ 1 洞（轉生全職業進階戰甲）" },
+
+  // 6. 披肩 (garment)
+  { cat: "garment", eqName: "披肩", name: "披肩 [1]", price: 9000, desc: "入門披肩防具｜DEF +4, FLEE(迴避) +6 ｜ 1 洞（入門通用披肩）" },
+  { cat: "garment", eqName: "斗篷", name: "斗篷 [1]", price: 22000, reqTier: 2, desc: "【需二轉】中階披肩防具｜DEF +14, FLEE +12 ｜ 1 洞（高迴避中階斗篷）" },
+  { cat: "garment", eqName: "羊毛圍巾", name: "羊毛圍巾 [1]", price: 42000, reqRebirth: true, desc: "【需轉生】進階披肩防具｜DEF +28 ｜ 1 洞（高防禦進階保暖圍巾）" },
+
+  // 7. 鞋子 (shoes)
+  { cat: "shoes", eqName: "長靴", name: "長靴 [1]", price: 11000, desc: "入門鞋子防具｜DEF +5, HP +60 ｜ 1 洞（入門全職業通用靴）" },
+  { cat: "shoes", eqName: "戰士長靴", name: "戰士長靴 [1]", price: 25000, reqTier: 2, desc: "【需二轉】中階鞋子防具｜DEF +16, HP +250 ｜ 1 洞（高血量中階戰靴）" },
+  { cat: "shoes", eqName: "潮汐戰靴", name: "潮汐戰靴 [1]", price: 45000, reqRebirth: true, desc: "【需轉生】進階鞋子防具｜DEF +30 ｜ 1 洞（高防禦進階戰靴）" },
+
+  // 8. 飾品 (acc)
+  { cat: "acc", eqName: "髮夾", name: "髮夾 [1]", price: 14000, desc: "入門飾品｜ATK +5, MATK +5 ｜ 1 洞（全職業通用飾品）" },
+  { cat: "acc", eqName: "敏銳別針", name: "敏銳別針 [1]", price: 32000, reqTier: 2, desc: "【需二轉】中階飾品｜FLEE +10, CRIT +6 ｜ 1 洞（暴擊與迴避系飾品）" },
+  { cat: "acc", eqName: "力量戒指", name: "力量戒指 [1]", price: 48000, reqRebirth: true, desc: "【需轉生】進階飾品｜ATK +15, DEF +3 ｜ 1 洞（物理系高攻戒指）" },
+
+  // 9. 礦石 (ore)
+  { cat: "ore", type: "ori1", name: "神之金屬", price: 75000, reqTier: 2, desc: "【需二轉】精煉材料（每日限購100顆）｜用於精煉強化「武器」等級" },
+  { cat: "ore", type: "elu1", name: "鋁", price: 60000, reqTier: 2, desc: "【需二轉】精煉材料（每日限購100顆）｜用於精煉強化「防具」等級" },
+  { cat: "ore", type: "ori10", name: "神之金屬禮包 (10顆)", price: 675000, reqRebirth: true, desc: "【需轉生】精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆神之金屬（9折）" },
+  { cat: "ore", type: "elu10", name: "鋁礦石禮包 (10顆)", price: 540000, reqRebirth: true, desc: "【需轉生】精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆鋁（9折）" }
 ];
-const SHOP_NAMES = [
-  "紅色藥水 (10瓶)", "橙色藥水 (10瓶)", "黃色藥水 (10瓶)", "白色藥水 (10瓶)",
-  "白色纖細藥水 (10瓶)", "藍色魔力藥水 (10瓶)", "覺醒/菠色克藥水組 (10瓶)", "獵人箭矢補給箱 (500支)",
-  "短劍 [4]", "長柄短劍 [3]", "雙手巨劍 [2]", "十字弓 [3]",
-  "刺殺拳刃 [1]", "剛尼爾長矛 [2]", "元素魔杖 [2]", "精靈弓 [1]", "狂暴颶風斧 [1]", "大主教聖杖 [2]",
-  "圓盾 [1]", "鎖子甲 [1]", "披肩 [1]", "長靴 [1]", "髮夾 [1]",
-  "巴基力亞鋼盾 [1]", "奔跑鎧甲 [1]", "羊毛圍巾 [1]", "潮汐戰靴 [1]", "力量戒指 [1]",
-  "神之金屬", "鋁", "神之金屬禮包 (10顆)", "鋁礦石禮包 (10顆)"
-];
-const SHOP_DETAILS = [
-  "消耗品｜自動補血每瓶恢復約 45~65 HP（掛機基礎使用）",
-  "消耗品｜中階補血藥水，每瓶恢復約 105~145 HP",
-  "消耗品｜高階補血藥水，每瓶恢復約 175~235 HP",
-  "消耗品｜頂級補血藥水，每瓶恢復約 325~405 HP",
-  "特調消耗品｜直接補充倉庫白色纖細藥水 ×10（每瓶恢復 25% MaxHP + 350 HP）",
-  "特調消耗品｜直接補充倉庫藍色魔力藥水 ×10（每瓶恢復 35% MaxSP + 120 SP）",
-  "消耗品｜軍用高濃度活力藥水包（補充紅水 ×10 與藍水 ×5）",
-  "消耗品｜弓箭手專用補給箭筒（補充戰鬥補給藥水 ×10）",
-  "右手單手武器｜ATK +28 ｜ 4 洞（全職業通用）",
-  "右手單手武器｜ATK +52 ｜ 3 洞（劍/盜/商/弓/法）",
-  "右手雙手武器｜ATK +125 ｜ 2 洞（劍士系專用重武器）",
-  "右手雙手武器｜ATK +78, HIT +12 ｜ 3 洞（弓箭手/盜賊）",
-  "右手雙手拳刃｜ATK +175, CRIT +18 ｜ 1 洞（刺客系進階武器）",
-  "右手雙手長矛｜ATK +195, HIT +30 ｜ 2 洞（騎士/十字軍系進階長矛）",
-  "右手單手法杖｜ATK +65, MATK +210 ｜ 2 洞（法師/賢者/牧師進階杖）",
-  "右手雙手弓｜ATK +210, HIT +20 ｜ 1 洞（獵人/詩舞/流氓進階弓）",
-  "右手雙手巨斧｜ATK +265, ASPD +8% ｜ 1 洞（鐵匠/機匠進階戰斧）",
-  "右手單手權杖｜ATK +80, MATK +195, HP +500 ｜ 2 洞（祭司/武僧系進階杖）",
-  "左手防禦盾牌｜DEF +14, HP +120 ｜ 1 洞（單手武可用）",
-  "身體鎧甲｜DEF +18, HP +220 ｜ 1 洞（全職業通用）",
-  "披肩防具｜DEF +4, FLEE(迴避) +6 ｜ 1 洞（全職業通用）",
-  "鞋子防具｜DEF +5, HP +60 ｜ 1 洞（全職業通用）",
-  "飾品 (左右通用)｜ATK +5, MATK +5 ｜ 1 洞（全職業通用）",
-  "左手進階盾牌｜DEF +80 ｜ 1 洞（高防禦重型鋼盾）",
-  "身體進階鎧甲｜DEF +75, ATK +10, MATK +10 ｜ 1 洞（全職業通用）",
-  "進階披肩防具｜DEF +28 ｜ 1 洞（高防禦保暖圍巾）",
-  "進階鞋子防具｜DEF +30 ｜ 1 洞（高防禦戰靴）",
-  "進階飾品｜ATK +15, DEF +3 ｜ 1 洞（物理系高攻戒指）",
-  "精煉材料（每日限購100顆）｜用於精煉強化「武器」等級",
-  "精煉材料（每日限購100顆）｜用於精煉強化「防具」等級",
-  "精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆神之金屬（9折）",
-  "精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆鋁（9折）"
-];
-const SHOP_EQ_NAMES = {
-  8: "短劍", 9: "長柄短劍", 10: "雙手巨劍", 11: "十字弓",
-  12: "刺殺拳刃", 13: "剛尼爾長矛", 14: "元素魔杖", 15: "精靈弓", 16: "狂暴颶風斧", 17: "大主教聖杖",
-  18: "圓盾", 19: "鎖子甲", 20: "披肩", 21: "長靴", 22: "髮夾",
-  23: "巴基力亞鋼盾", 24: "奔跑鎧甲", 25: "羊毛圍巾", 26: "潮汐戰靴", 27: "力量戒指"
-};
+
+const SHOP_PRICES = SHOP_CATALOG.map(function (x) { return x.price; });
+const SHOP_NAMES = SHOP_CATALOG.map(function (x) { return x.name; });
+
+
 function getDailyShopOreState() {
   if (typeof state === "undefined") return { date: "", ori: 0, elu: 0 };
   const d = new Date();
@@ -2734,6 +2755,30 @@ modal.style.display = "block";
 modal.style.display = "none";
 }
 };
+let curShopCat = "all";
+const SHOP_CAT_DEFS = [
+  { key: "all", label: "全部" },
+  { key: "consume", label: "消耗" },
+  { key: "weapon", label: "武器" },
+  { key: "shield", label: "盾牌" },
+  { key: "head", label: "頭飾" },
+  { key: "armor", label: "鎧甲" },
+  { key: "garment", label: "披肩" },
+  { key: "shoes", label: "鞋" },
+  { key: "acc", label: "飾品" },
+  { key: "ore", label: "礦石" }
+];
+function getShopItemCategory(idx) {
+  if (idx <= 7) return "consume";
+  if (idx >= 8 && idx <= 17) return "weapon";
+  if (idx === 18 || idx === 23) return "shield";
+  if (idx === 19 || idx === 24) return "armor";
+  if (idx === 20 || idx === 25) return "garment";
+  if (idx === 21 || idx === 26) return "shoes";
+  if (idx === 22 || idx === 27) return "acc";
+  if (idx >= 28) return "ore";
+  return "other";
+}
 function renderShopModal() {
   const modal = document.getElementById("ro-merchant-modal");
   if (!modal) return;
@@ -2763,78 +2808,127 @@ function renderShopModal() {
   limitRow.appendChild(mk("span", "", "🔷 今日鋁礦可購：" + Math.max(0, 100 - dailyOreInfo.elu) + " / 100 顆"));
   modal.appendChild(limitRow);
 
-  const sellWrap = mk("div", "margin-bottom:10px;");
+  const sellWrap = mk("div", "margin-bottom:8px;");
   const sellBtn = mk("button", "width:100%; background:#2980b9; border-color:#3498db; padding:6px;", "💰 一鍵賣出倉庫多餘白裝與雜物換取 Zeny");
   sellBtn.onclick = window._sellJunkItems;
   sellWrap.appendChild(sellBtn);
   modal.appendChild(sellWrap);
 
-  SHOP_NAMES.forEach(function (name, idx) {
-    const finalPrice = Math.floor(SHOP_PRICES[idx] * rate);
-    const row = mk("div", "display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #2c2c2c; font-size:13px;");
+  const catBar = mk("div", "display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px; padding:5px; background:#111827; border:1px solid #374151; border-radius:5px;");
+  SHOP_CAT_DEFS.forEach(function (cObj) {
+    const active = curShopCat === cObj.key;
+    const b = mk("button", "padding:3px 7px; font-size:11px; border-radius:4px; font-weight:bold; cursor:pointer; background:" + (active ? "#d97706" : "#1f2937") + "; border:1px solid " + (active ? "#fbbf24" : "#4b5563") + "; color:" + (active ? "#fff" : "#d1d5db") + ";", cObj.label);
+    b.onclick = function () {
+      curShopCat = cObj.key;
+      renderShopModal();
+    };
+    catBar.appendChild(b);
+  });
+  modal.appendChild(catBar);
+
+  let shownCnt = 0;
+  const charsList = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars : [];
+  const hasTier2 = charsList.some(function (c) {
+    const t = (c && typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].tier : 0;
+    return t >= 2 || !!c.isRebirth;
+  });
+  const hasRebirth = charsList.some(function (c) { return c && !!c.isRebirth; });
+
+  let shownCnt = 0;
+  SHOP_CATALOG.forEach(function (item, idx) {
+    if (curShopCat !== "all" && item.cat !== curShopCat) return;
+    shownCnt++;
+    const finalPrice = Math.floor(item.price * rate);
+    const lockRebirth = !!item.reqRebirth && !hasRebirth;
+    const lockTier2 = !lockRebirth && (item.reqTier >= 2) && !hasTier2;
+    const isLocked = lockRebirth || lockTier2;
+
+    const row = mk("div", "display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #2c2c2c; font-size:13px; opacity:" + (isLocked ? "0.65" : "1") + ";");
     const left = mk("div");
-    left.appendChild(mk("b", "", name));
-    left.appendChild(mk("div", "font-size:11px; color:#93c5fd; margin-top:2px;", SHOP_DETAILS[idx]));
-    const buyBtn = mk("button", "background:#27ae60; min-width:85px;", finalPrice + " z");
-    if (curZeny < finalPrice) buyBtn.disabled = true;
+    const titleLine = mk("div", "display:flex; align-items:center; gap:5px;");
+    titleLine.appendChild(mk("b", "color:" + (item.reqRebirth ? "#e879f9" : (item.reqTier >= 2 ? "#60a5fa" : "#f8fafc")) + ";", item.name));
+    if (item.reqRebirth) {
+      titleLine.appendChild(mk("span", "font-size:10px; padding:1px 4px; border-radius:3px; background:#581c87; color:#f3e8ff; border:1px solid #a855f7;", "轉生限定"));
+    } else if (item.reqTier >= 2) {
+      titleLine.appendChild(mk("span", "font-size:10px; padding:1px 4px; border-radius:3px; background:#1e3a8a; color:#dbeafe; border:1px solid #3b82f6;", "二轉限定"));
+    }
+    left.appendChild(titleLine);
+    left.appendChild(mk("div", "font-size:11px; color:#93c5fd; margin-top:2px;", item.desc));
+
+    const buyBtn = mk("button", "background:" + (isLocked ? "#475569" : "#27ae60") + "; min-width:92px; font-size:12px;", lockRebirth ? "🔒 需轉生" : (lockTier2 ? "🔒 需二轉" : (finalPrice + " z")));
+    if (isLocked || curZeny < finalPrice) buyBtn.disabled = true;
     buyBtn.onclick = function () { window._buyShopItem(idx); };
     row.append(left, buyBtn);
     modal.appendChild(row);
   });
+  if (shownCnt === 0) {
+    modal.appendChild(mk("div", "text-align:center; color:#888; padding:18px 0; font-size:12px;", "此分類目前沒有販售商品"));
+  }
 }
 
 window._buyShopItem = function (idx) {
 if (typeof state === "undefined" || !state) return;
+const item = SHOP_CATALOG[idx];
+if (!item) return;
+const charsList = Array.isArray(state.chars) ? state.chars : [];
+const hasTier2 = charsList.some(function (c) {
+  const t = (c && typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].tier : 0;
+  return t >= 2 || !!c.isRebirth;
+});
+const hasRebirth = charsList.some(function (c) { return c && !!c.isRebirth; });
+if (item.reqRebirth && !hasRebirth) { alert("🔒 購買限制：隊伍中必須有已完成「華爾基里轉生」的角色才可購買此轉生進階物品！"); return; }
+if (item.reqTier >= 2 && !hasTier2) { alert("🔒 購買限制：隊伍中必須有達成「二轉」以上的角色才可購買此中階物品！"); return; }
+
 const dailyOre = getDailyShopOreState();
-if (idx === 28 && dailyOre.ori + 1 > 100) { alert("今日神之金屬限購 100 顆已達上限（每日 00:00 重置）！"); return; }
-if (idx === 30 && dailyOre.ori + 10 > 100) { alert("今日神之金屬剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.ori) + " 顆）！"); return; }
-if (idx === 29 && dailyOre.elu + 1 > 100) { alert("今日鋁礦石限購 100 顆已達上限（每日 00:00 重置）！"); return; }
-if (idx === 31 && dailyOre.elu + 10 > 100) { alert("今日鋁礦石剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.elu) + " 顆）！"); return; }
+if (item.type === "ori1" && dailyOre.ori + 1 > 100) { alert("今日神之金屬限購 100 顆已達上限（每日 00:00 重置）！"); return; }
+if (item.type === "ori10" && dailyOre.ori + 10 > 100) { alert("今日神之金屬剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.ori) + " 顆）！"); return; }
+if (item.type === "elu1" && dailyOre.elu + 1 > 100) { alert("今日鋁礦石限購 100 顆已達上限（每日 00:00 重置）！"); return; }
+if (item.type === "elu10" && dailyOre.elu + 10 > 100) { alert("今日鋁礦石剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.elu) + " 顆）！"); return; }
 const rate = hasMerchantDiscount() ? 0.8 : 1.0;
-const finalPrice = Math.floor((SHOP_PRICES[idx] || 0) * rate);
+const finalPrice = Math.floor((item.price || 0) * rate);
 if ((state.zeny || 0) < finalPrice) return;
 state.zeny -= finalPrice;
-if (idx <= 3 || idx === 7) {
-state.potions = (state.potions || 0) + 10;
-} else if (idx === 4) {
-state.slimWhitePot = (state.slimWhitePot || 0) + 10;
-} else if (idx === 5) {
-state.bluePot = (state.bluePot || 0) + 10;
-} else if (idx === 6) {
-state.potions = (state.potions || 0) + 10;
-state.bluePot = (state.bluePot || 0) + 5;
-} else if (idx === 28) {
-state.ori = (state.ori || 0) + 1;
-dailyOre.ori += 1;
-} else if (idx === 29) {
-state.elu = (state.elu || 0) + 1;
-dailyOre.elu += 1;
-} else if (idx === 30) {
-state.ori = (state.ori || 0) + 10;
-dailyOre.ori += 10;
-} else if (idx === 31) {
-state.elu = (state.elu || 0) + 10;
-dailyOre.elu += 10;
-} else if (SHOP_EQ_NAMES[idx]) {
-if (!Array.isArray(state.invEq)) state.invEq = [];
-const eqName = SHOP_EQ_NAMES[idx];
-let dbId = "";
-if (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) {
-if (EQ_DB.some(function (e) { return e.id === "norm_" + eqName; })) {
-dbId = "norm_" + eqName;
-} else {
-const found = EQ_DB.find(function (e) { return e.name === eqName; });
-if (found) dbId = found.id;
-}
-}
-if (dbId) {
-const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
-state.invEq.push({ uid: newUid, dbId: dbId, refine: 0, cards: [] });
-}
+if (item.type === "pot10") {
+  state.potions = (state.potions || 0) + 10;
+} else if (item.type === "slim10") {
+  state.slimWhitePot = (state.slimWhitePot || 0) + 10;
+} else if (item.type === "blue10") {
+  state.bluePot = (state.bluePot || 0) + 10;
+} else if (item.type === "awake") {
+  state.potions = (state.potions || 0) + 10;
+  state.bluePot = (state.bluePot || 0) + 5;
+} else if (item.type === "ori1") {
+  state.ori = (state.ori || 0) + 1;
+  dailyOre.ori += 1;
+} else if (item.type === "elu1") {
+  state.elu = (state.elu || 0) + 1;
+  dailyOre.elu += 1;
+} else if (item.type === "ori10") {
+  state.ori = (state.ori || 0) + 10;
+  dailyOre.ori += 10;
+} else if (item.type === "elu10") {
+  state.elu = (state.elu || 0) + 10;
+  dailyOre.elu += 10;
+} else if (item.eqName) {
+  if (!Array.isArray(state.invEq)) state.invEq = [];
+  const eqName = item.eqName;
+  let dbId = "";
+  if (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) {
+    if (EQ_DB.some(function (e) { return e.id === "norm_" + eqName; })) {
+      dbId = "norm_" + eqName;
+    } else {
+      const found = EQ_DB.find(function (e) { return e.name === eqName; });
+      if (found) dbId = found.id;
+    }
+  }
+  if (dbId) {
+    const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+    state.invEq.push({ uid: newUid, dbId: dbId, refine: 0, cards: [] });
+  }
 }
 cleanInvalidInvEq();
 if (typeof addLog === "function") {
-addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🛒 向商人購買了【" + SHOP_NAMES[idx] + "】(-" + finalPrice.toLocaleString() + "z)", "log-sys");
+  addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🛒 向商人購買了【" + item.name + "】(-" + finalPrice.toLocaleString() + "z)", "log-sys");
 }
 if (typeof saveAll === "function") saveAll();
 if (typeof renderUI === "function") renderUI();
