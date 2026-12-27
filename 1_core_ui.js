@@ -3217,10 +3217,9 @@ if (item.type === "pot10") {
   }
   if (dbId) {
     const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
-    state.invEq.push({ uid: newUid, dbId: dbId, refine: 0, cards: [] });
+    state.invEq.push({ uid: newUid, dbId: dbId, refine: 0, cards: [], _fromShop: true });
   }
 }
-
 cleanInvalidInvEq();
 if (typeof addLog === "function") {
   addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🛒 向商人購買了【" + item.name + "】(-" + finalPrice.toLocaleString() + "z)", "log-sys");
@@ -4643,20 +4642,22 @@ if (blList.length > 0) {
   }
 }
 
-// 2. 原有「🤖 自動清白裝」滿包清理機制
-if (!state.autoSellJunk || state.invEq.length <= 15) return;
+// 2. 原有「🤖 自動清白裝」滿包清理機制（嚴格保護商人購買的 shop_ 裝備與高洞數裝備不被誤賣）
+if (!state.autoSellJunk || state.invEq.length <= 25) return;
 
 let soldCount = 0;
 let totalGain = 0;
 for (let i = state.invEq.length - 1; i >= 0; i--) {
-if (state.invEq.length <= 10) break;
+if (state.invEq.length <= 18) break;
 const it = state.invEq[i];
-if ((it.refine || 0) === 0 && (!it.cards || it.cards.length === 0) && !String(it.dbId || "").startsWith("ex_")) {
+const idStr = String(it.dbId || "");
+if ((it.refine || 0) === 0 && (!it.cards || it.cards.length === 0) && !idStr.startsWith("ex_") && !idStr.startsWith("shop_") && !it._fromShop) {
 totalGain += calcEquipSellPrice(it);
 state.invEq.splice(i, 1);
 soldCount++;
 }
 }
+
 if (soldCount > 0) {
 state.zeny = (state.zeny || 0) + totalGain;
 if (typeof addLog === "function") {
@@ -4753,6 +4754,7 @@ window._wpnObserverAttached = true;
   });
 })();
 
+try { ensureAllShopEquipsInDB(); } catch (e) {}
 setTimeout(function () {
 cleanInvalidInvEq();
 attachNoFlickerObserver();

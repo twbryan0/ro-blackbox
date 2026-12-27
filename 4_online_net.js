@@ -347,8 +347,8 @@ box = document.createElement("div");
 box.id = "ro-world-chat-box";
 box.style.cssText = "position:fixed;right:14px;bottom:52px;width:340px;max-width:92vw;height:360px;background:#0f172a;border:1px solid #34d399;border-radius:8px;z-index:9991;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,0.75);font-size:12px;color:#e2e8f0;";
 box.innerHTML = [
-box.innerHTML = [
   '<div style="background:#064e3b;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;color:#6ee7b7;border-radius:7px 7px 0 0;">',
+
   '  <span>🌐 全服世界頻道 (Online)</span>',
   '  <div style="display:flex;gap:4px;">',
   '    <button id="ro-chat-setnick" style="background:#047857;border:1px solid #34d399;color:#fff;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;">改暱稱</button>',
@@ -438,12 +438,14 @@ if (e.target === modal) modal.remove();
 const panel = document.createElement("div");
 panel.style.cssText = "background:#0f172a;border:1px solid #60a5fa;border-radius:8px;width:760px;max-width:96vw;max-height:86vh;display:flex;flex-direction:column;color:#e2e8f0;overflow:hidden;";
 panel.innerHTML = [
-'',
-'  🌐 全服真人玩家拍賣行（即時連線交易）',
-'  ✖ 關閉',
-'',
-''
+panel.innerHTML = [
+  '<div style="background:#1e3a8a;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;color:#facc15;font-size:13px;">',
+  '  <span>🌐 全服真人玩家拍賣行（即時連線交易）</span>',
+  '  <button id="ro-rm-close" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;font-weight:bold;">✖ 關閉</button>',
+  '</div>',
+  '<div id="ro-rm-body" style="padding:12px;overflow-y:auto;font-size:12px;line-height:1.6;"></div>'
 ].join("");
+
 modal.appendChild(panel);
 document.body.appendChild(modal);
 document.getElementById("ro-rm-close").onclick = function () { modal.remove(); };
