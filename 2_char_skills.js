@@ -6994,3 +6994,89 @@ setInterval(function () {
   setTimeout(applyWeaponTags, 200);
   setInterval(applyWeaponTags, 1500);
 })();
+
+// ==================== 弓與箭矢嚴格連動系統（有弓無箭無法攻擊、有箭無弓也無法攻擊） ====================
+(function installBowArrowStrictGuard() {
+  function isBowItem(eq) {
+    if (!eq || !eq.dbId || typeof EQ_DB === "undefined") return false;
+    const db = EQ_DB.find(function (e) { return e.id === eq.dbId; });
+    return !!(db && db.slot === "weapon" && /弓|弩/.test(db.name || ""));
+  }
+
+  function getEquippedArrowObj(c) {
+    if (!c || !c.equippedArrowId || !Array.isArray(window.ARROW_DB)) return null;
+    if (!c.ownedArrows || (c.ownedArrows[c.equippedArrowId] || 0) <= 0) return null;
+    return window.ARROW_DB.find(function (a) { return a.id === c.equippedArrowId; }) || null;
+  }
+
+  window.getBowArrowCombatState = function (c) {
+    const rHand = c && c.equip && c.equip.r_hand;
+    const hasBow = isBowItem(rHand);
+    const arrowObj = getEquippedArrowObj(c);
+    if (hasBow && !arrowObj) return { ok: false, reason: "NO_ARROW" };
+    if (!hasBow && arrowObj) return { ok: false, reason: "ARROW_WITHOUT_BOW" };
+    return { ok: true, hasBow: hasBow, arrow: arrowObj };
+  };
+
+  if (typeof getStats === "function" && !getStats._arrowPatched) {
+    const origGetStatsArrow = getStats;
+    getStats = function (c) {
+      const st = origGetStatsArrow(c);
+      try {
+        const ba = window.getBowArrowCombatState(c);
+        if (ba.ok && ba.hasBow && ba.arrow) {
+          st.atk += (ba.arrow.atk || 0);
+        }
+      } catch (e) {}
+      return st;
+    };
+    getStats._arrowPatched = true;
+  }
+
+  if (typeof addLog === "function" && !addLog._arrowGuardPatched) {
+    const prevAddLogArrow = addLog;
+    addLog = function (idx, msg, cls) {
+      try {
+        const c = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
+        const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
+        if (c && typeof msg === "string" && (msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成")) {
+          const ba = window.getBowArrowCombatState(c);
+          if (!ba.ok) {
+            const mDmg = msg.match(/造成 (\d+)/);
+            if (mDmg && mob) mob.curHp += parseInt(mDmg[1], 10);
+            const warnKey = "_arrowWarnTs_" + ba.reason;
+            const now = Date.now();
+            if (!c[warnKey] || now - c[warnKey] > 6000) {
+              c[warnKey] = now;
+              const warnTxt = ba.reason === "NO_ARROW"
+                ? "🏹 ⚠️ 【無法攻擊】裝備了弓但左手尚未裝備箭矢（請至裝備欄左手格選擇箭矢）！"
+                : "🏹 ⚠️ 【無法攻擊】左手裝備了箭矢但右手沒有拿弓（請裝備弓或卸下箭矢）！";
+              return prevAddLogArrow(idx, warnTxt, "log-dmg");
+            }
+            return;
+          }
+          if (ba.hasBow && ba.arrow && mob) {
+            const mDmg = msg.match(/造成 (\d+)/);
+            if (mDmg) {
+              const baseD = parseInt(mDmg[1], 10);
+              const el = ba.arrow.elem;
+              const mName = mob.name || "";
+              let elemMult = 0;
+              if (el === "聖" && /殭屍|骷髏|木乃伊|吸血鬼|惡魔|幽靈|死靈|暗黑|巴風特|德古拉|俄賽里斯|腐屍|邪骸|鬼女|鬼火|妖道|闇●|黑暗/.test(mName)) elemMult = 0.35;
+              else if (el === "火" && /地|土|木|草|波利|殭屍|骷髏|木乃伊|蟲|植物|蜂|蝶/.test(mName)) elemMult = 0.30;
+              else if (el === "水" && /火|炎|烈焰|熔岩|九尾|火蜥蜴|伊夫利特/.test(mName)) elemMult = 0.30;
+              else if (el === "風" && /水|冰|海|魚|蟹|蛙|人魚|海神|烏賊/.test(mName)) elemMult = 0.30;
+              else if (el === "地" && /風|雷|鳥|鷹|蜂|蝶|蜻蜓|獅鷲/.test(mName)) elemMult = 0.30;
+              else if (el === "念" && /幽靈|念|暗黑|邪骸|死靈|夢魘|闇●/.test(mName)) elemMult = 0.35;
+              if (elemMult > 0) {
+                mob.curHp -= Math.floor(baseD * elemMult);
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return prevAddLogArrow(idx, msg, cls);
+    };
+    addLog._arrowGuardPatched = true;
+  }
+})();

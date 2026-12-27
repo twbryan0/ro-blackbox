@@ -2239,7 +2239,21 @@ const fullMaps = {
             document.body.appendChild(wm);
             }
 
-            }, 500);
+                       }, 500);
             })();
+
+           // ==================== 全屬性箭矢資料庫（裝備弓時可於左手格位選用） ====================
+           window.ARROW_DB = [
+            { id: "arrow_normal", name: "箭矢 (無屬性)", atk: 25, elem: "無", price: 300, desc: "基礎無屬性箭矢｜ATK +25（弓系基本彈藥）" },
+            { id: "arrow_iron",   name: "鐵箭矢 (無屬性)", atk: 30, elem: "無", price: 800, desc: "精製無屬性箭矢｜ATK +30（高性價比日常箭矢）" },
+            { id: "arrow_steel",  name: "鋼鐵箭矢 (無屬性)", atk: 40, elem: "無", price: 3500, reqTier: 2, desc: "【需二轉】重型鋼製箭矢｜ATK +40（物理高傷無屬性箭）" },
+            { id: "arrow_silver", name: "銀箭矢 (聖屬性)", atk: 30, elem: "聖", price: 1800, desc: "聖屬性箭矢｜ATK +30（對不死／惡魔／暗屬性魔物傷害 +35%！）" },
+            { id: "arrow_fire",   name: "火箭矢 (火屬性)", atk: 30, elem: "火", price: 1800, desc: "火屬性箭矢｜ATK +30（對地／不死／植物系魔物傷害 +30%！）" },
+            { id: "arrow_water",  name: "水晶箭矢 (水屬性)", atk: 30, elem: "水", price: 1800, desc: "水屬性箭矢｜ATK +30（對火屬性魔物傷害 +30%！）" },
+            { id: "arrow_wind",   name: "風靈箭矢 (風屬性)", atk: 30, elem: "風", price: 1800, desc: "風屬性箭矢｜ATK +30（對水屬性魔物傷害 +30%！）" },
+            { id: "arrow_earth",  name: "岩石箭矢 (地屬性)", atk: 30, elem: "地", price: 1800, desc: "地屬性箭矢｜ATK +30（對風屬性魔物傷害 +30%！）" },
+            { id: "arrow_immat",  name: "無形箭矢 (念屬性)", atk: 30, elem: "念", price: 6000, reqTier: 2, desc: "【需二轉】念屬性箭矢｜ATK +30（對念／幽靈／不死系魔物傷害 +35%！）" }
+            ];
+
 
  	

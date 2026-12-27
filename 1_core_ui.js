@@ -752,10 +752,40 @@ const t1 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:
 t1.append(mk("span", "", "🛡️ 裝備欄 (Alt+Q)"), mk("small", "color:#a3e4d7;", jName));
 eqSubPane.appendChild(t1);
 const doll = mk("div", "display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:6px;padding:8px;background:#11151a;align-items:center;");
+const rHandDb = (eqObj.r_hand && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eqObj.r_hand.dbId; }) : null;
+const isRHandBow = !!(rHandDb && rHandDb.slot === "weapon" && /弓|弩/.test(rHandDb.name || ""));
 const buildSlots = function (list) {
 const d = mk("div");
 list.forEach(function (pair) {
 const k = pair[0], lbl = pair[1];
+if (k === "l_hand" && (isRHandBow || c.equippedArrowId)) {
+  const arrowBox = mk("div", "background:#1e252e;border:1px solid " + (c.equippedArrowId ? "#38bdf8" : "#ef4444") + ";border-radius:4px;padding:3px 5px;margin-bottom:4px;min-height:32px;display:flex;flex-direction:column;justify-content:center;");
+  arrowBox.appendChild(mk("span", "font-size:9px;color:#93c5fd;line-height:1.1;", "🏹 左手箭矢(Arrow)"));
+  const aSel = mk("select", "width:100%;background:#0f172a;color:#facc15;border:1px solid #475569;border-radius:3px;padding:1px 2px;font-size:10px;font-weight:bold;margin-top:2px;cursor:pointer;");
+  const optNone = document.createElement("option");
+  optNone.value = "";
+  optNone.textContent = isRHandBow ? "⚠️ 未裝箭矢(無法攻擊)" : "卸下箭矢";
+  if (!c.equippedArrowId) optNone.selected = true;
+  aSel.appendChild(optNone);
+  const ownedMap = c.ownedArrows || {};
+  (window.ARROW_DB || []).forEach(function (ar) {
+    if ((ownedMap[ar.id] || 0) <= 0 && c.equippedArrowId !== ar.id) return;
+    const o = document.createElement("option");
+    o.value = ar.id;
+    o.textContent = ar.name + " (ATK+" + ar.atk + ")";
+    if (c.equippedArrowId === ar.id) o.selected = true;
+    aSel.appendChild(o);
+  });
+  aSel.onchange = function () {
+    c.equippedArrowId = aSel.value || "";
+    win.dataset.lastSig = "";
+    if (typeof saveAll === "function") saveAll();
+    if (typeof renderUI === "function") renderUI();
+  };
+  arrowBox.appendChild(aSel);
+  d.appendChild(arrowBox);
+  return;
+}
 const it = eqObj[k];
 const btn = mk("div", "background:#1e252e;border:1px solid #303a46;border-radius:4px;padding:4px 6px;margin-bottom:4px;cursor:pointer;min-height:32px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;");
 btn.onclick = function () { if (typeof unequipSlot === "function") unequipSlot(k); };
@@ -769,6 +799,7 @@ d.appendChild(btn);
 });
 return d;
 };
+
 const midAvatar = mk("div", "text-align:center;");
 midAvatar.append(mk("div", "font-size:36px;line-height:1.1;", jobIcon(c.job)), mk("div", "font-size:11px;color:#f1c40f;font-weight:bold;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", c.name), mk("div", "font-size:9px;color:#7f8c8d;margin-top:2px;", "點裝備卸下"));
 doll.append(buildSlots(L_SLOTS), midAvatar, buildSlots(R_SLOTS));
@@ -2630,13 +2661,24 @@ const SHOP_CATALOG = [
   { cat: "consume", type: "slim10", name: "白色纖細藥水 (10瓶)", price: 4500, reqTier: 2, desc: "【需二轉】特調消耗品｜直接補充倉庫白色纖細藥水 ×10（每瓶恢復 25% MaxHP + 350 HP）" },
   { cat: "consume", type: "blue10", name: "藍色魔力藥水 (10瓶)", price: 6000, reqTier: 2, desc: "【需二轉】特調消耗品｜直接補充倉庫藍色魔力藥水 ×10（每瓶恢復 35% MaxSP + 120 SP）" },
   { cat: "consume", type: "awake", name: "覺醒/菠色克藥水組 (10瓶)", price: 3500, reqTier: 2, desc: "【需二轉】消耗品｜軍用高濃度活力藥水包（補充紅水 ×10 與藍水 ×5）" },
-  { cat: "consume", type: "pot10", name: "獵人箭矢補給箱 (500支)", price: 1200, desc: "消耗品｜弓箭手專用補給箭筒（補充戰鬥補給藥水 ×10）" },
+  { cat: "consume", type: "pot10", name: "冒險者綜合回復箱 (10瓶)", price: 900, desc: "消耗品｜新手冒險者緊急補給箱（直接補充回復藥水 ×10）" },
 
-  // 2. 武器 (weapon)
+  // 2. 武器 (weapon) — 一轉入門全武器
   { cat: "weapon", eqName: "短劍", name: "短劍 [4]", price: 2000, desc: "入門單手短劍｜ATK +28 ｜ 4 洞（全職業通用）" },
   { cat: "weapon", eqName: "長柄短劍", name: "長柄短劍 [3]", price: 8500, desc: "入門單手短劍｜ATK +52 ｜ 3 洞（劍/盜/商/弓/法）" },
-  { cat: "weapon", eqName: "十字弓", name: "十字弓 [3]", price: 12000, desc: "入門雙手弓｜ATK +78, HIT +12 ｜ 3 洞（弓箭手/盜賊入門弓）" },
+  { cat: "weapon", eqName: "長劍", name: "長劍 [3]", price: 9500, desc: "入門單手劍｜ATK +58 ｜ 3 洞（劍士/盜賊/商人單手劍）" },
+  { cat: "weapon", eqName: "長矛", name: "長矛 [3]", price: 10500, desc: "入門長矛｜ATK +64 ｜ 3 洞（劍士系長矛刺擊入門武器）" },
+  { cat: "weapon", eqName: "手杖", name: "手杖 [3]", price: 9000, desc: "入門單手法杖｜ATK +25, MATK +65 ｜ 3 洞（法師/服事通用魔杖）" },
+  { cat: "weapon", eqName: "弓", name: "弓 [4]", price: 7500, desc: "入門雙手弓｜ATK +48, HIT +8 ｜ 4 洞（弓箭手/盜賊四洞插卡弓）" },
+  { cat: "weapon", eqName: "十字弓", name: "十字弓 [3]", price: 12000, desc: "入門雙手弓｜ATK +78, HIT +12 ｜ 3 洞（弓箭手/盜賊高攻入門弓）" },
+  { cat: "weapon", eqName: "鐵錘", name: "鐵錘 [3]", price: 9500, desc: "入門單手鈍器｜ATK +56 ｜ 3 洞（服事/武僧/商人鈍器）" },
+  { cat: "weapon", eqName: "戰斧", name: "戰斧 [3]", price: 11000, desc: "入門單手斧｜ATK +68 ｜ 3 洞（商人/劍士單手斧）" },
+  { cat: "weapon", eqName: "彎刀", name: "彎刀 [2]", price: 18000, reqTier: 2, desc: "【需二轉】中階單手劍｜ATK +68 ｜ 2 洞（騎士/十字軍/盜賊通用單手劍）" },
   { cat: "weapon", eqName: "雙手巨劍", name: "雙手巨劍 [2]", price: 25000, reqTier: 2, desc: "【需二轉】中階雙手劍｜ATK +125 ｜ 2 洞（騎士系專用重武器）" },
+  { cat: "weapon", eqName: "三叉戟", name: "三叉戟 [3]", price: 32000, reqTier: 2, desc: "【需二轉】中階雙手長矛｜ATK +115, HIT +10 ｜ 3 洞（騎士/十字軍三洞長矛）" },
+  { cat: "weapon", eqName: "魯特琴", name: "魯特琴 [2]", price: 30000, reqTier: 2, desc: "【需二轉】中階樂器｜ATK +135, MATK +110 ｜ 2 洞（詩人系專用樂器）" },
+  { cat: "weapon", eqName: "女王的鞭子", name: "女王的鞭子 [2]", price: 31000, reqTier: 2, desc: "【需二轉】中階鞭子｜ATK +140, MATK +115 ｜ 2 洞（舞孃系專用長鞭）" },
+  { cat: "weapon", eqName: "虎爪拳套", name: "虎爪拳套 [2]", price: 34000, reqTier: 2, desc: "【需二轉】中階拳套｜ATK +155, CRIT +10 ｜ 2 洞（武道家系專用拳套）" },
   { cat: "weapon", eqName: "騎士長矛", name: "騎士長矛 [1]", price: 42000, reqTier: 2, desc: "【需二轉】中階單手長矛｜ATK +145, DEF +5 ｜ 1 洞（可搭配盾牌）" },
   { cat: "weapon", eqName: "大馬士革短劍", name: "大馬士革短劍 [2]", price: 28000, reqTier: 2, desc: "【需二轉】中階單手短劍｜ATK +88 ｜ 2 洞（刺客/流氓/商人高攻速短劍）" },
   { cat: "weapon", eqName: "拳刃", name: "拳刃 [2]", price: 26000, reqTier: 2, desc: "【需二轉】中階雙手拳刃｜ATK +95, CRIT +12 ｜ 2 洞（刺客雙洞拳刃）" },
@@ -2686,12 +2728,24 @@ const SHOP_CATALOG = [
   { cat: "acc", eqName: "敏銳別針", name: "敏銳別針 [1]", price: 32000, reqTier: 2, desc: "【需二轉】中階飾品｜FLEE +10, CRIT +6 ｜ 1 洞（暴擊與迴避系飾品）" },
   { cat: "acc", eqName: "力量戒指", name: "力量戒指 [1]", price: 48000, reqRebirth: true, desc: "【需轉生】進階飾品｜ATK +15, DEF +3 ｜ 1 洞（物理系高攻戒指）" },
 
-  // 9. 礦石 (ore)
+  // 9. 箭矢 (arrow) — 購買後為當前角色解鎖該種永久箭矢
+  { cat: "arrow", arrowId: "arrow_normal", name: "箭矢筒 (無屬性/永久彈藥)", price: 300, desc: "弓系基本無屬性箭矢｜ATK +25（購買後該角色可於左手裝備箭矢）" },
+  { cat: "arrow", arrowId: "arrow_iron",   name: "鐵箭矢筒 (無屬性/永久彈藥)", price: 800, desc: "精製無屬性箭矢｜ATK +30（弓系日常高性價比箭矢）" },
+  { cat: "arrow", arrowId: "arrow_silver", name: "銀箭矢筒 (聖屬性/永久彈藥)", price: 1800, desc: "聖屬性箭矢｜ATK +30（對不死／惡魔／暗屬性魔物傷害 +35%！）" },
+  { cat: "arrow", arrowId: "arrow_fire",   name: "火箭矢筒 (火屬性/永久彈藥)", price: 1800, desc: "火屬性箭矢｜ATK +30（對地／不死／植物系魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_water",  name: "水晶箭矢筒 (水屬性/永久彈藥)", price: 1800, desc: "水屬性箭矢｜ATK +30（對火屬性魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_wind",   name: "風靈箭矢筒 (風屬性/永久彈藥)", price: 1800, desc: "風屬性箭矢｜ATK +30（對水屬性魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_earth",  name: "岩石箭矢筒 (地屬性/永久彈藥)", price: 1800, desc: "地屬性箭矢｜ATK +30（對風屬性魔物傷害 +30%！）" },
+  { cat: "arrow", arrowId: "arrow_steel",  name: "鋼鐵箭矢筒 (無屬性/永久彈藥)", price: 3500, reqTier: 2, desc: "【需二轉】重型鋼製無屬性箭矢｜ATK +40" },
+  { cat: "arrow", arrowId: "arrow_immat",  name: "無形箭矢筒 (念屬性/永久彈藥)", price: 6000, reqTier: 2, desc: "【需二轉】念屬性箭矢｜ATK +30（對念／幽靈／不死系傷害 +35%！）" },
+
+  // 10. 礦石 (ore)
   { cat: "ore", type: "ori1", name: "神之金屬", price: 75000, reqTier: 2, desc: "【需二轉】精煉材料（每日限購100顆）｜用於精煉強化「武器」等級" },
   { cat: "ore", type: "elu1", name: "鋁", price: 60000, reqTier: 2, desc: "【需二轉】精煉材料（每日限購100顆）｜用於精煉強化「防具」等級" },
   { cat: "ore", type: "ori10", name: "神之金屬禮包 (10顆)", price: 675000, reqRebirth: true, desc: "【需轉生】精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆神之金屬（9折）" },
   { cat: "ore", type: "elu10", name: "鋁礦石禮包 (10顆)", price: 540000, reqRebirth: true, desc: "【需轉生】精煉材料批量包（計入每日100顆限購）｜一次獲得 10 顆鋁（9折）" }
 ];
+
 
 const SHOP_PRICES = SHOP_CATALOG.map(function (x) { return x.price; });
 const SHOP_NAMES = SHOP_CATALOG.map(function (x) { return x.name; });
@@ -2760,6 +2814,7 @@ const SHOP_CAT_DEFS = [
   { key: "all", label: "全部" },
   { key: "consume", label: "消耗" },
   { key: "weapon", label: "武器" },
+  { key: "arrow", label: "🏹箭矢" },
   { key: "shield", label: "盾牌" },
   { key: "head", label: "頭飾" },
   { key: "armor", label: "鎧甲" },
@@ -2768,6 +2823,7 @@ const SHOP_CAT_DEFS = [
   { key: "acc", label: "飾品" },
   { key: "ore", label: "礦石" }
 ];
+
 function getShopItemCategory(idx) {
   if (idx <= 7) return "consume";
   if (idx >= 8 && idx <= 17) return "weapon";
@@ -2909,7 +2965,17 @@ if (item.type === "pot10") {
 } else if (item.type === "elu10") {
   state.elu = (state.elu || 0) + 10;
   dailyOre.elu += 10;
+} else if (item.arrowId) {
+  const curChar = state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0];
+  if (curChar) {
+    if (!curChar.ownedArrows) curChar.ownedArrows = {};
+    curChar.ownedArrows[item.arrowId] = 1;
+    curChar.equippedArrowId = item.arrowId;
+    const win = document.getElementById("ro-classic-mid-win");
+    if (win) win.dataset.lastSig = "";
+  }
 } else if (item.eqName) {
+
   if (!Array.isArray(state.invEq)) state.invEq = [];
   const eqName = item.eqName;
   let dbId = "";
@@ -4181,9 +4247,38 @@ window._wpnObserverAttached = true;
   ];
   const st = document.createElement("style");
   st.textContent = MODAL_IDS.map(function (id) {
-    return "#" + id + " > div:first-child { position: sticky !important; top: -15px !important; z-index: 20 !important; background: inherit !important; padding-top: 10px !important; margin-top: -10px !important; }";
+    return "#" + id + " > div:first-child { position: sticky !important; top: -15px !important; z-index: 20 !important; background: inherit !important; padding-top: 10px !important; margin-top: -10px !important; cursor: move !important; user-select: none !important; }";
   }).join("\n");
   document.head.appendChild(st);
+
+  let dragModal = null, dragOffX = 0, dragOffY = 0;
+  document.addEventListener("mousedown", function (e) {
+    if (e.target && e.target.closest && e.target.closest("button, input, select, label")) return;
+    for (let i = 0; i < MODAL_IDS.length; i++) {
+      const m = document.getElementById(MODAL_IDS[i]);
+      if (m && m.style.display !== "none" && m.firstElementChild && m.firstElementChild.contains(e.target)) {
+        const rect = m.getBoundingClientRect();
+        m.style.transform = "none";
+        m.style.left = rect.left + "px";
+        m.style.top = rect.top + "px";
+        dragModal = m;
+        dragOffX = e.clientX - rect.left;
+        dragOffY = e.clientY - rect.top;
+        e.preventDefault();
+        break;
+      }
+    }
+  });
+  document.addEventListener("mousemove", function (e) {
+    if (!dragModal) return;
+    const maxL = Math.max(0, window.innerWidth - 120);
+    const maxT = Math.max(0, window.innerHeight - 60);
+    dragModal.style.left = Math.min(maxL, Math.max(0, e.clientX - dragOffX)) + "px";
+    dragModal.style.top = Math.min(maxT, Math.max(0, e.clientY - dragOffY)) + "px";
+  });
+  document.addEventListener("mouseup", function () {
+    dragModal = null;
+  });
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" || e.keyCode === 27) {
