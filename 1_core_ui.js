@@ -81,9 +81,8 @@
       const cur = state.chars[activeIdx];
       if (!cur) return;
       const pid = cur.partyId || 0;
-      const targets = pid > 0
-        ? state.chars.filter(function (m) { return m && m.partyId === pid; })
-        : [cur];
+      if (pid <= 0 || state.partyLeaders[pid] !== activeIdx) return;
+      const targets = state.chars.filter(function (m) { return m && m.partyId === pid; });
 
       targets.forEach(function (m) {
         const idx = state.chars.indexOf(m);
@@ -264,15 +263,22 @@
             '自動跟隨' +
           '</label>' +
         '</div>';
-        inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:6px; border-top:1px dashed #334155;">' +
-          '<span style="color:#93c5fd; font-weight:bold; font-size:11px; white-space:nowrap;">🧭 隊伍方針：</span>' +
-          '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; padding:3px 5px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
-            '<option value="">-- 一鍵套用全隊戰鬥模式 --</option>' +
-            '<option value="solo">⚔️ 各自打 (全隊自由練功)</option>' +
-            '<option value="focus">🎯 集中打 (全隊集火隊長目標)</option>' +
-            '<option value="support">💚 專心補助 (全隊只放自動技能)</option>' +
-          '</select>' +
-        '</div>';
+        if (isLeader) {
+          inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:6px; border-top:1px dashed #334155;">' +
+            '<span style="color:#facc15; font-weight:bold; font-size:11px; white-space:nowrap;">👑 隊伍方針：</span>' +
+            '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; padding:3px 5px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
+              '<option value="">-- 隊長一鍵套用全隊方針 --</option>' +
+              '<option value="solo">⚔️ 各自打 (全隊自由練功)</option>' +
+              '<option value="focus">🎯 集中打 (全隊集火隊長目標)</option>' +
+              '<option value="support">💚 專心補助 (全隊只放自動技能)</option>' +
+            '</select>' +
+          '</div>';
+        } else {
+          inner += '<div style="padding-top:5px; border-top:1px dashed #334155; font-size:11px; color:#94a3b8;">' +
+            '💡 隊員模式：請於下方「戰鬥策略」單獨微調個人戰鬥模式' +
+          '</div>';
+        }
+
       } else {
         inner += '<div style="color:#888; font-size:11px; margin-bottom:6px;">目前為單人練功，不與隊伍均分經驗。</div>';
       }
