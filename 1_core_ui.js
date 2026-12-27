@@ -1387,7 +1387,46 @@ window._resetGrindMetrics = function () {
   grindMetrics.zeny = 0;
   updateGrindStatsBar();
 };
-setInterval(updateGrindStatsBar, 5000);
+
+function updateActiveBuffsStrip() {
+  const strip = document.getElementById("ro-active-buffs-strip");
+  if (!strip || typeof state === "undefined" || !Array.isArray(state.chars)) return;
+  const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+  const c = state.chars[idx];
+  if (!c) return;
+  const now = Date.now();
+  const buffs = c.activeBuffs || {};
+  const list = [];
+  Object.keys(buffs).forEach(function (k) {
+    const exp = Number(buffs[k]) || 0;
+    if (exp > now) {
+      const remSec = Math.ceil((exp - now) / 1000);
+      const skName = (typeof SKILLS !== "undefined" && SKILLS[k]) ? SKILLS[k].name : k;
+      list.push({ name: skName, sec: remSec });
+    }
+  });
+  const sig = idx + "|" + list.map(function (b) { return b.name + ":" + b.sec; }).join(",");
+  if (strip.dataset.lastSig === sig) return;
+  strip.dataset.lastSig = sig;
+  strip.innerHTML = "";
+  const lbl = mk("span", "color:#4ade80;font-weight:bold;white-space:nowrap;", "✨ 【" + c.name + "】身上 Buff (" + list.length + ")：");
+  strip.appendChild(lbl);
+  if (list.length === 0) {
+    strip.appendChild(mk("span", "color:#64748b;", "目前無生效中 Buff"));
+  } else {
+    list.forEach(function (b) {
+      const tag = mk("span", "display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:4px;background:#14532d;border:1px solid #22c55e;color:#dcfce7;font-size:11px;white-space:nowrap;");
+      tag.textContent = b.name + " (" + b.sec + "s)";
+      strip.appendChild(tag);
+    });
+  }
+}
+
+setInterval(function () {
+  updateGrindStatsBar();
+  updateActiveBuffsStrip();
+}, 1000);
+
 
 function patchCombatLogAttackerName() {
   if (typeof addLog !== "function" || addLog._namedPatched) return;
@@ -1511,17 +1550,14 @@ function mountLogFilterBar() {
   }
 
 
-  if (!document.getElementById("ro-grind-stats-bar")) {
-    const statBar = mk("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:4px 8px;background:#0b1120;border:1px solid #1e293b;border-radius:5px;font-size:11px;color:#38bdf8;");
-    statBar.id = "ro-grind-stats-bar";
-    statBar.appendChild(mk("span", "font-weight:bold;", "📊 時效估算：Base 0/時 ｜ Job 0/時 ｜ Zeny 0/時（累計擊殺 0 隻）"));
-    const rstBtn = mk("button", "padding:1px 6px;font-size:10px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:3px;cursor:pointer;", "重置統計");
-    rstBtn.onclick = window._resetGrindMetrics;
-    statBar.appendChild(rstBtn);
-    logBox.parentElement.insertBefore(statBar, logBox);
+  if (!document.getElementById("ro-active-buffs-strip")) {
+    const buffStrip = mk("div", "display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px;padding:5px 8px;background:#071318;border:1px solid #15803d;border-radius:5px;font-size:11px;");
+    buffStrip.id = "ro-active-buffs-strip";
+    logBox.parentElement.insertBefore(buffStrip, logBox);
+    updateActiveBuffsStrip();
   }
-
 }
+
 
 setTimeout(function () {
   patchCombatLogAttackerName();
