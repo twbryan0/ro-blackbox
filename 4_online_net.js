@@ -397,21 +397,22 @@ if (e.key === "Enter") sendFn();
 renderChatWindow();
 }
 function renderChatWindow() {
-updateStatusBadge();
-const list = document.getElementById("ro-chat-list");
-if (!list) return;
-list.innerHTML = NET.chatMsgs.map(function (m) {
-const d = m.ts ? new Date(m.ts) : new Date();
-const tStr = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-if (m.sys) {
-return '📢 [' + tStr + '] ' + escHtml(m.text) + '';
+  updateStatusBadge();
+  const list = document.getElementById("ro-chat-list");
+  if (!list) return;
+  list.innerHTML = NET.chatMsgs.map(function (m) {
+    const d = m.ts ? new Date(m.ts) : new Date();
+    const tStr = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    if (m.sys) {
+      return '<div style="color:#facc15;background:rgba(250,204,21,0.1);padding:3px 6px;border-radius:4px;border-left:2px solid #facc15;">📢 [' + tStr + '] ' + escHtml(m.text) + '</div>';
+    }
+    const isMe = m.uid === NET.uid;
+    const nameColor = isMe ? "#38bdf8" : "#4ade80";
+    return '<div style="word-break:break-word;"><span style="color:#64748b;font-size:11px;">[' + tStr + ']</span> <strong style="color:' + nameColor + ';">' + escHtml(m.nick || "無名") + '</strong>：<span>' + escHtml(m.text) + '</span></div>';
+  }).join("");
+  list.scrollTop = list.scrollHeight;
 }
-const isMe = m.uid === NET.uid;
-const nameColor = isMe ? "#38bdf8" : "#4ade80";
-return '[' + tStr + '] ' + escHtml(m.nick || "無名") + '：' + escHtml(m.text) + '';
-}).join("");
-list.scrollTop = list.scrollHeight;
-}
+
 window.sendWorldBroadcast = function (msg) {
 if (!NET.connected || !NET.uid || !msg) return;
 db.ref("world_chat").push({
@@ -438,7 +439,6 @@ if (e.target === modal) modal.remove();
 const panel = document.createElement("div");
 panel.style.cssText = "background:#0f172a;border:1px solid #60a5fa;border-radius:8px;width:760px;max-width:96vw;max-height:86vh;display:flex;flex-direction:column;color:#e2e8f0;overflow:hidden;";
 panel.innerHTML = [
-panel.innerHTML = [
   '<div style="background:#1e3a8a;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;color:#facc15;font-size:13px;">',
   '  <span>🌐 全服真人玩家拍賣行（即時連線交易）</span>',
   '  <button id="ro-rm-close" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;font-weight:bold;">✖ 關閉</button>',
@@ -459,47 +459,47 @@ const keys = Object.keys(NET.marketItems || {}).sort(function (a, b) {
 return (NET.marketItems[b].ts || 0) - (NET.marketItems[a].ts || 0);
 });
 let html = '';
-html += '';
-html += '  持有 Zeny：' + fmtZ(myZeny) + ' ｜ 拍賣待領收益：' + fmtZ(NET.myEarnings) + '';
-html += '  ';
+html += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:8px 10px;margin-bottom:10px;">';
+html += '  <div>持有 Zeny：<strong style="color:#facc15;">' + fmtZ(myZeny) + '</strong> ｜ 拍賣待領收益：<strong style="color:#4ade80;">' + fmtZ(NET.myEarnings) + '</strong></div>';
+html += '  <div style="display:flex;gap:6px;flex-wrap:wrap;">';
 if (NET.myEarnings > 0) {
-html += '    💰 一鍵領取收益 (' + fmtZ(NET.myEarnings) + ')';
+  html += '    <button id="ro-rm-claim" style="background:#15803d;border:1px solid #4ade80;color:#fff;border-radius:4px;padding:4px 10px;font-weight:bold;cursor:pointer;">💰 一鍵領取收益 (' + fmtZ(NET.myEarnings) + ')</button>';
 }
-html += '    ➕ 上架倉庫裝備 / 卡片';
-html += '  ';
-html += '';
-html += '';
+html += '    <button id="ro-rm-list-open" style="background:#2563eb;border:1px solid #60a5fa;color:#fff;border-radius:4px;padding:4px 10px;font-weight:bold;cursor:pointer;">➕ 上架倉庫裝備 / 卡片</button>';
+html += '  </div>';
+html += '</div>';
+html += '<div id="ro-rm-sell-panel" style="display:none;background:#1e1b4b;border:1px solid #818cf8;border-radius:6px;padding:10px;margin-bottom:10px;"></div>';
 if (keys.length === 0) {
-html += '目前全服拍賣行尚無玩家上架商品，快成為第一位賣家吧！';
+  html += '<div style="text-align:center;color:#94a3b8;padding:24px;">目前全服拍賣行尚無玩家上架商品，快成為第一位賣家吧！</div>';
 } else {
-html += '';
-keys.forEach(function (id) {
-const it = NET.marketItems[id];
-if (!it) return;
-const isMine = it.sellerUid === NET.uid;
-const badge = it.kind === "equip"
-? '裝備'
-: '卡片/道具';
-const cardsTxt = (it.kind === "equip" && Array.isArray(it.cards) && it.cards.length)
-? ' [' + escHtml(it.cards.join(", ")) + ']'
-: '';
-const qtyTxt = (it.qty && it.qty > 1) ? (' ×' + it.qty) : '';
-html += '';
-html += '  ';
-html += '    ' + badge + ' ' + escHtml(it.title) + qtyTxt + '' + cardsTxt + '';
-html += '    賣家：' + escHtml(it.sellerNick || "冒險者") + (isMine ? ' (我的上架)' : '') + '';
-html += '  ';
-html += '  ';
-html += '    ' + fmtZ(it.price) + '';
-if (isMine) {
-html += '    下架退回';
-} else {
-html += '    購買';
-}
-html += '  ';
-html += '';
-});
-html += '';
+  html += '<div style="display:flex;flex-direction:column;gap:6px;">';
+  keys.forEach(function (id) {
+    const it = NET.marketItems[id];
+    if (!it) return;
+    const isMine = it.sellerUid === NET.uid;
+    const badge = it.kind === "equip"
+      ? '<span style="background:#7e22ce;color:#f3e8ff;padding:1px 5px;border-radius:3px;font-size:11px;">裝備</span>'
+      : '<span style="background:#b45309;color:#fef3c7;padding:1px 5px;border-radius:3px;font-size:11px;">卡片/道具</span>';
+    const cardsTxt = (it.kind === "equip" && Array.isArray(it.cards) && it.cards.length)
+      ? ' <span style="color:#facc15;">[' + escHtml(it.cards.join(", ")) + ']</span>'
+      : '';
+    const qtyTxt = (it.qty && it.qty > 1) ? (' ×' + it.qty) : '';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:8px 10px;">';
+    html += '  <div>';
+    html += '    <div style="font-weight:bold;color:#f8fafc;">' + badge + ' ' + escHtml(it.title) + qtyTxt + cardsTxt + '</div>';
+    html += '    <div style="font-size:11px;color:#94a3b8;">賣家：' + escHtml(it.sellerNick || "冒險者") + (isMine ? ' <span style="color:#38bdf8;">(我的上架)</span>' : '') + '</div>';
+    html += '  </div>';
+    html += '  <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">';
+    html += '    <strong style="color:#facc15;">' + fmtZ(it.price) + '</strong>';
+    if (isMine) {
+      html += '    <button data-cancel-id="' + escHtml(id) + '" style="background:#991b1b;border:1px solid #ef4444;color:#fff;border-radius:4px;padding:4px 10px;cursor:pointer;">下架退回</button>';
+    } else {
+      html += '    <button data-buy-id="' + escHtml(id) + '" style="background:#047857;border:1px solid #34d399;color:#fff;border-radius:4px;padding:4px 10px;font-weight:bold;cursor:pointer;">購買</button>';
+    }
+    html += '  </div>';
+    html += '</div>';
+  });
+  html += '</div>';
 }
 body.innerHTML = html;
 const claimBtn = document.getElementById("ro-rm-claim");
@@ -507,46 +507,48 @@ if (claimBtn) claimBtn.onclick = claimMyEarnings;
 const openSellBtn = document.getElementById("ro-rm-list-open");
 if (openSellBtn) openSellBtn.onclick = toggleSellPanel;
 body.querySelectorAll("[data-buy-id]").forEach(function (btn) {
-btn.onclick = function () { buyMarketItem(btn.getAttribute("data-buy-id")); };
+  btn.onclick = function () { buyMarketItem(btn.getAttribute("data-buy-id")); };
 });
 body.querySelectorAll("[data-cancel-id]").forEach(function (btn) {
-btn.onclick = function () { cancelMarketItem(btn.getAttribute("data-cancel-id")); };
+  btn.onclick = function () { cancelMarketItem(btn.getAttribute("data-cancel-id")); };
 });
 }
 function toggleSellPanel() {
-const sp = document.getElementById("ro-rm-sell-panel");
-if (!sp) return;
-if (sp.style.display === "block") {
-sp.style.display = "none";
-return;
-}
-sp.style.display = "block";
-const eqs = (typeof state !== "undefined" && Array.isArray(state.invEq)) ? state.invEq : [];
-const inv = (typeof state !== "undefined" && state.inv) ? state.inv : {};
-const invKeys = Object.keys(inv).filter(function (k) { return (inv[k] || 0) > 0; });
-let opts = '';
-eqs.forEach(function (eq, idx) {
-if (!eq) return;
-const ref = eq.refine ? ("+" + eq.refine + " ") : "";
-const cStr = (Array.isArray(eq.cards) && eq.cards.length) ? (" [" + eq.cards.join(",") + "]") : "";
-opts += '[裝備] ' + escHtml(ref + eq.name + cStr) + '';
-});
-invKeys.forEach(function (k) {
-opts += '[道具/卡片] ' + escHtml(k) + ' (持有 ' + inv[k] + ')';
-});
-if (!opts) {
-sp.innerHTML = '你的共用倉庫目前沒有可上架的裝備或道具！';
-return;
-}
-sp.innerHTML = [
-'📦 選擇倉庫物品上架至全服拍賣行',
-'',
-'  ' + opts + '',
-'  ',
-'  ',
-'  確認上架',
-''
-].join("");
+  const sp = document.getElementById("ro-rm-sell-panel");
+  if (!sp) return;
+  if (sp.style.display === "block") {
+    sp.style.display = "none";
+    return;
+  }
+  sp.style.display = "block";
+  const eqs = (typeof state !== "undefined" && Array.isArray(state.invEq)) ? state.invEq : [];
+  const inv = (typeof state !== "undefined" && state.inv) ? state.inv : {};
+  const invKeys = Object.keys(inv).filter(function (k) { return (inv[k] || 0) > 0; });
+  let opts = '';
+  eqs.forEach(function (eq, idx) {
+    if (!eq) return;
+    const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eq.dbId; }) : null;
+    const eqLabel = eq.name || (db ? db.name : String(eq.dbId || "").replace(/^(ex_|norm_|shop_)/, ""));
+    const ref = eq.refine ? ("+" + eq.refine + " ") : "";
+    const cStr = (Array.isArray(eq.cards) && eq.cards.length) ? (" [" + eq.cards.join(",") + "]") : "";
+    opts += '<option value="eq:' + idx + '">[裝備] ' + escHtml(ref + eqLabel + cStr) + '</option>';
+  });
+  invKeys.forEach(function (k) {
+    opts += '<option value="inv:' + escHtml(k) + '">[道具/卡片] ' + escHtml(k) + ' (持有 ' + inv[k] + ')</option>';
+  });
+  if (!opts) {
+    sp.innerHTML = '<div style="color:#fca5a5;">你的共用倉庫目前沒有可上架的裝備或道具！</div>';
+    return;
+  }
+  sp.innerHTML = [
+    '<div style="font-weight:bold;color:#c7d2fe;margin-bottom:6px;">📦 選擇倉庫物品上架至全服拍賣行</div>',
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">',
+    '  <select id="ro-rm-sell-item" style="flex:2;min-width:180px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px 6px;">' + opts + '</select>',
+    '  <input id="ro-rm-sell-qty" type="number" min="1" value="1" placeholder="數量" style="width:65px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px 6px;">',
+    '  <input id="ro-rm-sell-price" type="number" min="100" step="100" placeholder="總售價 (Zeny)" style="width:120px;background:#0f172a;color:#facc15;border:1px solid #475569;border-radius:4px;padding:4px 6px;">',
+    '  <button id="ro-rm-sell-confirm" style="background:#059669;border:1px solid #34d399;color:#fff;border-radius:4px;padding:4px 12px;font-weight:bold;cursor:pointer;">確認上架</button>',
+    '</div>'
+  ].join("");
 document.getElementById("ro-rm-sell-confirm").onclick = function () {
 const val = document.getElementById("ro-rm-sell-item").value;
 const price = Math.floor(Number(document.getElementById("ro-rm-sell-price").value) || 0);

@@ -4642,21 +4642,22 @@ if (blList.length > 0) {
   }
 }
 
-// 2. 原有「🤖 自動清白裝」滿包清理機制（嚴格保護商人購買的 shop_ 裝備與高洞數裝備不被誤賣）
-if (!state.autoSellJunk || state.invEq.length <= 25) return;
+// 2. 原有「🤖 自動清白裝」滿包清理機制（嚴格保護商人購買裝備、神裝與角色卸下裝備不被誤賣）
+if (!state.autoSellJunk || state.invEq.length <= 50) return;
 
 let soldCount = 0;
 let totalGain = 0;
 for (let i = state.invEq.length - 1; i >= 0; i--) {
-if (state.invEq.length <= 18) break;
+if (state.invEq.length <= 35) break;
 const it = state.invEq[i];
 const idStr = String(it.dbId || "");
-if ((it.refine || 0) === 0 && (!it.cards || it.cards.length === 0) && !idStr.startsWith("ex_") && !idStr.startsWith("shop_") && !it._fromShop) {
+if ((it.refine || 0) === 0 && (!it.cards || it.cards.length === 0) && !idStr.startsWith("ex_") && !idStr.startsWith("shop_") && !it._fromShop && !it._unequipped) {
 totalGain += calcEquipSellPrice(it);
 state.invEq.splice(i, 1);
 soldCount++;
 }
 }
+
 
 if (soldCount > 0) {
 state.zeny = (state.zeny || 0) + totalGain;
@@ -5098,7 +5099,29 @@ setInterval(renderPlagiarismSelector, 400);
     };
     equipItem._strictRoWrapped = true;
   }
+  function wrapUnequipSlot() {
+    if (typeof unequipSlot !== "function" || unequipSlot._protectWrapped) return;
+    const origUnequipSlot = unequipSlot;
+    unequipSlot = function (slotKey, silent) {
+      try {
+        if (typeof state !== "undefined" && Array.isArray(state.chars)) {
+          const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+          const c = state.chars[idx];
+          if (c && c.equip && c.equip[slotKey]) {
+            c.equip[slotKey]._unequipped = true;
+          }
+        }
+      } catch (e) {}
+      return origUnequipSlot.apply(this, arguments);
+    };
+    unequipSlot._protectWrapped = true;
+  }
   wrapEquipItem();
-  setInterval(wrapEquipItem, 500);
+  wrapUnequipSlot();
+  setInterval(function () {
+    wrapEquipItem();
+    wrapUnequipSlot();
+  }, 500);
 })();
+
 
