@@ -1074,7 +1074,8 @@ try {
 const c = state.chars[activeIdx];
 const midWin = document.getElementById("ro-classic-mid-win");
 if (!c || !midWin || !midWin.firstElementChild) return;
-const dollGrid = midWin.firstElementChild.children[1];
+const eqPane = midWin.firstElementChild.children[1];
+const dollGrid = eqPane ? eqPane.children[1] : null;
 if (!dollGrid || !dollGrid.children[1]) return;
 const avatarBox = dollGrid.children[1].firstElementChild;
 if (!avatarBox || avatarBox.dataset.synced === "1") return;
