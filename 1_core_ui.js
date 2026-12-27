@@ -718,21 +718,8 @@ win.dataset.lastSig = renderSig;
 win.innerHTML = "";
 }
 if (win.innerHTML !== "") {
-const jb = document.getElementById("ro-moved-job-box");
-if (jb) {
-  const canRebEarly = typeof window.canCharRebirth === "function" && window.canCharRebirth(c);
-  if (canRebEarly || c.isRebirth) {
-    const basicLv = (c.skills && c.skills.basic) || 0;
-    const canShow = canRebEarly || (c.job === "novice" && (c.jobLv || 1) >= 10 && basicLv >= 9) || (c.job !== "novice" && (c.jobLv || 1) >= 40);
-    if (jb.style.display !== (canShow ? "" : "none")) jb.style.display = canShow ? "" : "none";
-    if (typeof syncRebirthUI === "function") syncRebirthUI();
-  } else {
-    const btns = Array.from(jb.querySelectorAll("button")).filter(function (b) { return (b.textContent || "").includes("轉職") && b.style.display !== "none" && !b.disabled; });
-    const basicLv = (c.skills && c.skills.basic) || 0;
-    const targetDisp = ((c.job === "novice" && (c.jobLv || 1) >= 10 && basicLv >= 9) || (c.job !== "novice" && btns.length > 0 && (c.jobLv || 1) >= 40)) ? "" : "none";
-    if (jb.style.display !== targetDisp) jb.style.display = targetDisp;
-  }
-}
+if (typeof syncRebirthUI === "function") syncRebirthUI();
+
 return;
 }
 const box = mk("div", "background:#161b22;border:1px solid #3b4d61;border-radius:6px;overflow:hidden;font-size:12px;color:#e6edf3;");
@@ -2661,23 +2648,21 @@ const allBtns = Array.from(jobBox.querySelectorAll("button")).filter(function (b
 });
 
 const isT2Job = !!REBIRTH_JOB_TREE[c.job];
+const nearT2Cap = ((c.baseLv || 1) >= 99 && (c.jobLv || 1) >= 50);
 let rebLockWarnEl = document.getElementById("ro-t3-rebirth-lock-warn");
-if (isT2Job && (!c.isRebirth || (c.baseLv || 1) < 99 || (c.jobLv || 1) < 50)) {
+if (isT2Job && !c.isRebirth) {
   allBtns.forEach(function (b) { b.style.display = "none"; });
-  if (!rebLockWarnEl) {
-    rebLockWarnEl = mk("div", "margin-top:6px;padding:6px 8px;background:#1e1b4b;border:1px solid #818cf8;border-radius:5px;color:#c7d2fe;font-size:11px;font-weight:bold;text-align:center;");
-    rebLockWarnEl.id = "ro-t3-rebirth-lock-warn";
-    jobBox.appendChild(rebLockWarnEl);
-  }
-  if (!c.isRebirth) {
-    rebLockWarnEl.textContent = "🔒 依正版 RO 規則：二轉須先完成「華爾基里轉生」，才可進行三轉！";
-  } else {
-    rebLockWarnEl.textContent = "🔒 進階二轉須達 Base Lv.99 且 Job Lv.50 以上（練滿 Job 70 可拿滿技能點）才可三轉！";
-  }
-  rebLockWarnEl.style.display = "block";
-  jobBox.style.display = "";
+  if (rebLockWarnEl) rebLockWarnEl.style.display = "none";
+  if (!canReb && jobBox.style.display !== "none") jobBox.style.display = "none";
+} else if (isT2Job && c.isRebirth && !nearT2Cap) {
+  allBtns.forEach(function (b) { b.style.display = "none"; });
+  if (rebLockWarnEl) rebLockWarnEl.style.display = "none";
+  if (jobBox.style.display !== "none") jobBox.style.display = "none";
 } else {
   if (rebLockWarnEl) rebLockWarnEl.style.display = "none";
+  if (isT2Job && c.isRebirth && nearT2Cap && jobBox.style.display === "none") {
+    jobBox.style.display = "";
+  }
 }
 
 let ptsWarnEl = document.getElementById("ro-job-skpts-warn");
