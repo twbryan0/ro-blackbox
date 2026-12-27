@@ -4043,7 +4043,7 @@ function renderVAuctionModal(onlyBody) {
   }
 }
 
-
+function updateAutoSellBtnStyle(btn) {
 const onStr = (typeof state !== "undefined" && state.autoSellJunk) ? "1" : "0";
 if (btn.dataset.lastState === onStr) return;
 btn.dataset.lastState = onStr;
