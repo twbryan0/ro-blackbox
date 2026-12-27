@@ -2826,7 +2826,6 @@ function renderShopModal() {
   });
   modal.appendChild(catBar);
 
-  let shownCnt = 0;
   const charsList = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars : [];
   const hasTier2 = charsList.some(function (c) {
     const t = (c && typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].tier : 0;
@@ -2835,6 +2834,7 @@ function renderShopModal() {
   const hasRebirth = charsList.some(function (c) { return c && !!c.isRebirth; });
 
   let shownCnt = 0;
+
   SHOP_CATALOG.forEach(function (item, idx) {
     if (curShopCat !== "all" && item.cat !== curShopCat) return;
     shownCnt++;
