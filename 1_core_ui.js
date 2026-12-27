@@ -1451,14 +1451,22 @@ return state.autoBotCfg;
 }
 
 function getCharBot(c) {
-if (!c) return { combatMode: "solo" };
+if (!c) return { combatMode: "solo", hpPct: 65, spPct: 30, autoBuyPot: true, buyRedType: "red_pot", buyBlueType: "blue_pot", buySpdType: "none" };
+const g = getBotGlobal();
 if (!c.botCfg) {
 const isHeal = ["acolyte", "priest", "arch_bishop", "cardinal"].includes(c.job);
 c.botCfg = { combatMode: isHeal ? "support" : "solo" };
 }
 if (!c.botCfg.combatMode) c.botCfg.combatMode = "solo";
+if (c.botCfg.hpPct === undefined) c.botCfg.hpPct = Number(g.hpPct) || 65;
+if (c.botCfg.spPct === undefined) c.botCfg.spPct = Number(g.spPct) || 30;
+if (c.botCfg.autoBuyPot === undefined) c.botCfg.autoBuyPot = (g.autoBuyPot !== undefined) ? !!g.autoBuyPot : true;
+if (c.botCfg.buyRedType === undefined) c.botCfg.buyRedType = g.buyRedType || "red_pot";
+if (c.botCfg.buyBlueType === undefined) c.botCfg.buyBlueType = g.buyBlueType || "blue_pot";
+if (c.botCfg.buySpdType === undefined) c.botCfg.buySpdType = g.buySpdType || "none";
 return c.botCfg;
 }
+
 function getSquadLeaderIdx(c) {
 const pid = c.partyId || 0;
 if (pid <= 0 || typeof state === "undefined") return -1;
@@ -1534,7 +1542,12 @@ const RED_POT_SHOP = {
   white_pot:  { cost: 9000, toSlim: false, hpAdd: 380, hpRatio: 0.42 },
   slim_white: { cost: 4500, toSlim: true,  hpAdd: 350, hpRatio: 0.25 }
 };
-if (g.autoBuyPot && g.buySpdType && g.buySpdType !== "none" && (state.potions || 0) <= 0 && (state.bluePot || 0) <= 0) {
+state.chars.forEach(function (c) {
+if (!c || c.hp <= 0 || c._deadUntil) return;
+const cb = getCharBot(c);
+const st = typeof getStats === "function" ? getStats(c) : c;
+const mHp = st.maxHp || 100, mSp = st.maxSp || 50;
+if (cb.autoBuyPot && cb.buySpdType && cb.buySpdType !== "none" && (state.potions || 0) <= 0 && (state.bluePot || 0) <= 0) {
   const spdCost = Math.floor(3500 * discRate);
   if ((state.zeny || 0) >= spdCost) {
     state.zeny -= spdCost;
@@ -1542,14 +1555,10 @@ if (g.autoBuyPot && g.buySpdType && g.buySpdType !== "none" && (state.potions ||
     state.bluePot = (state.bluePot || 0) + 5;
   }
 }
-state.chars.forEach(function (c) {
-if (!c || c.hp <= 0 || c._deadUntil) return;
-const st = typeof getStats === "function" ? getStats(c) : c;
-const mHp = st.maxHp || 100, mSp = st.maxSp || 50;
-if ((c.hp / mHp) * 100 < g.hpPct) {
-  const rType = g.buyRedType || "red_pot";
+if ((c.hp / mHp) * 100 < cb.hpPct) {
+  const rType = cb.buyRedType || "red_pot";
   const rSpec = RED_POT_SHOP[rType] || RED_POT_SHOP.red_pot;
-  if ((state.slimWhitePot || 0) <= 0 && (state.potions || 0) <= 0 && g.autoBuyPot && rType !== "none") {
+  if ((state.slimWhitePot || 0) <= 0 && (state.potions || 0) <= 0 && cb.autoBuyPot && rType !== "none") {
     const rCost = Math.floor(rSpec.cost * discRate);
     if ((state.zeny || 0) >= rCost) {
       state.zeny -= rCost;
@@ -1565,10 +1574,10 @@ if ((c.hp / mHp) * 100 < g.hpPct) {
     c.hp = Math.min(mHp, c.hp + Math.max(rSpec.hpAdd, Math.floor(mHp * rSpec.hpRatio)));
   }
 }
-if ((c.sp / mSp) * 100 < g.spPct) {
+if ((c.sp / mSp) * 100 < cb.spPct) {
   const spPotMult = 1 + ((c.skills && c.skills.sp_recovery) || 0) * 0.10;
-  const bType = g.buyBlueType || "blue_pot";
-  if ((state.bluePot || 0) <= 0 && g.autoBuyPot && bType !== "none") {
+  const bType = cb.buyBlueType || "blue_pot";
+  if ((state.bluePot || 0) <= 0 && cb.autoBuyPot && bType !== "none") {
     const bCost = Math.floor((bType === "blue_pot" ? 6000 : 500) * discRate);
     if ((state.zeny || 0) >= bCost) {
       state.zeny -= bCost;
@@ -2171,15 +2180,14 @@ let lastBotPanelIdx = -1;
 let stagedBotDraft = null;
 function makeBotDraft(c) {
 const cc = getCharBot(c);
-const g = getBotGlobal();
 return {
 combatMode: cc.combatMode || "solo",
-hpPct: Number(g.hpPct) || 65,
-spPct: Number(g.spPct) || 30,
-autoBuyPot: !!g.autoBuyPot,
-buyRedType: g.buyRedType || "red_pot",
-buyBlueType: g.buyBlueType || "blue_pot",
-buySpdType: g.buySpdType || "none",
+hpPct: Number(cc.hpPct) || 65,
+spPct: Number(cc.spPct) || 30,
+autoBuyPot: !!cc.autoBuyPot,
+buyRedType: cc.buyRedType || "red_pot",
+buyBlueType: cc.buyBlueType || "blue_pot",
+buySpdType: cc.buySpdType || "none",
 deathRetreatCount: c.deathRetreatCount === undefined ? 3 : Number(c.deathRetreatCount),
 deathRetreatMap: c.deathRetreatMap || "prt_fild08"
 };
@@ -2187,14 +2195,13 @@ deathRetreatMap: c.deathRetreatMap || "prt_fild08"
 function isBotDraftDirty(c) {
 if (!c || !stagedBotDraft) return false;
 const cc = getCharBot(c);
-const g = getBotGlobal();
 return stagedBotDraft.combatMode !== (cc.combatMode || "solo") ||
-stagedBotDraft.hpPct !== (Number(g.hpPct) || 65) ||
-stagedBotDraft.spPct !== (Number(g.spPct) || 30) ||
-stagedBotDraft.autoBuyPot !== !!g.autoBuyPot ||
-stagedBotDraft.buyRedType !== (g.buyRedType || "red_pot") ||
-stagedBotDraft.buyBlueType !== (g.buyBlueType || "blue_pot") ||
-stagedBotDraft.buySpdType !== (g.buySpdType || "none") ||
+stagedBotDraft.hpPct !== (Number(cc.hpPct) || 65) ||
+stagedBotDraft.spPct !== (Number(cc.spPct) || 30) ||
+stagedBotDraft.autoBuyPot !== !!cc.autoBuyPot ||
+stagedBotDraft.buyRedType !== (cc.buyRedType || "red_pot") ||
+stagedBotDraft.buyBlueType !== (cc.buyBlueType || "blue_pot") ||
+stagedBotDraft.buySpdType !== (cc.buySpdType || "none") ||
 stagedBotDraft.deathRetreatCount !== (c.deathRetreatCount === undefined ? 3 : Number(c.deathRetreatCount)) ||
 stagedBotDraft.deathRetreatMap !== (c.deathRetreatMap || "prt_fild08");
 }
@@ -2350,13 +2357,13 @@ okBtn.onclick = function () {
 const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
 const ch = getCurChar();
 if (!ch || !stagedBotDraft) return;
-const cc = getCharBot(ch), gb = getBotGlobal();
-gb.hpPct = stagedBotDraft.hpPct;
-gb.spPct = stagedBotDraft.spPct;
-gb.autoBuyPot = stagedBotDraft.autoBuyPot;
-gb.buyRedType = stagedBotDraft.buyRedType;
-gb.buyBlueType = stagedBotDraft.buyBlueType;
-gb.buySpdType = stagedBotDraft.buySpdType;
+const cc = getCharBot(ch);
+cc.hpPct = stagedBotDraft.hpPct;
+cc.spPct = stagedBotDraft.spPct;
+cc.autoBuyPot = stagedBotDraft.autoBuyPot;
+cc.buyRedType = stagedBotDraft.buyRedType;
+cc.buyBlueType = stagedBotDraft.buyBlueType;
+cc.buySpdType = stagedBotDraft.buySpdType;
 ch.deathRetreatCount = stagedBotDraft.deathRetreatCount;
 ch.deathRetreatMap = stagedBotDraft.deathRetreatMap;
 try {
