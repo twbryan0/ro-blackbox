@@ -5951,4 +5951,38 @@ setInterval(renderPlagiarismSelector, 400);
     wrapUnequipSlot();
   }, 500);
 })();
+// ==================== 背景角色戰報輕量化節流（大幅降低 18 人掛機 CPU 負載） ====================
+(function installBackgroundLogThrottle() {
+  if (typeof addLog !== "function" || addLog._bgThrottled) return;
+  const origAddLogThrottle = addLog;
+  addLog = function (idx, msg, cls) {
+    try {
+      const curView = (typeof activeIdx !== "undefined") ? activeIdx : 0;
+      if (idx !== curView && typeof msg === "string") {
+        // 背景分頁只保留高價值事件，略過高頻普攻/技能/補血/刷怪文字以節省 CPU 與記憶體
+        const isHighValue =
+          cls === "log-drop" ||
+          msg.includes("獲得稀有【") ||
+          msg.includes("掉落裝備") ||
+          msg.includes("專屬神裝") ||
+          msg.includes("獲得裝備") ||
+          msg.includes("神之金屬") ||
+          msg.includes("獲得【鋁】") ||
+          msg.includes("獲得精煉礦石") ||
+          msg.includes("Base 升級") ||
+          msg.includes("Job 升級") ||
+          msg.includes("轉職為") ||
+          msg.includes("華爾基里") ||
+          msg.includes("完成轉生") ||
+          msg.includes("力竭倒地") ||
+          msg.includes("撤退") ||
+          msg.includes("離線 ") ||
+          msg.includes("精煉");
+        if (!isHighValue) return;
+      }
+    } catch (e) {}
+    return origAddLogThrottle.apply(this, arguments);
+  };
+  addLog._bgThrottled = true;
+})();
 
