@@ -2954,8 +2954,44 @@ const skMeta = usableSkills.find(function (u) { return u.key === rule.skKey; }) 
 const showLv = Math.max(1, Math.min(skMeta.maxLearned, Number(rule.lv) || skMeta.maxLearned));
 
 if (isCollapsed) {
-  const miniRow = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:5px;padding:4px 8px;margin-bottom:4px;display:flex;align-items:center;gap:6px;cursor:pointer;");
+  const miniRow = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:5px;padding:4px 8px;margin-bottom:4px;display:flex;align-items:center;gap:6px;cursor:grab;");
+  miniRow.draggable = true;
+  miniRow.title = "按住此列上下拖曳可直接調整施放順序（點擊可展開詳細設定）";
+  miniRow.ondragstart = function (e) {
+    window._dragRuleFromIdx = rIdx;
+    miniRow.style.opacity = "0.5";
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(rIdx));
+    }
+  };
+  miniRow.ondragend = function () {
+    miniRow.style.opacity = "1";
+    miniRow.style.outline = "";
+  };
+  miniRow.ondragover = function (e) {
+    e.preventDefault();
+    if (typeof window._dragRuleFromIdx === "number" && window._dragRuleFromIdx !== rIdx) {
+      miniRow.style.outline = "2px dashed #38bdf8";
+    }
+  };
+  miniRow.ondragleave = function () {
+    miniRow.style.outline = "";
+  };
+  miniRow.ondrop = function (e) {
+    e.preventDefault();
+    miniRow.style.outline = "";
+    const fromR = window._dragRuleFromIdx;
+    window._dragRuleFromIdx = -1;
+    if (typeof fromR === "number" && fromR >= 0 && fromR !== rIdx && Array.isArray(c.skillRules)) {
+      const moved = c.skillRules.splice(fromR, 1)[0];
+      c.skillRules.splice(rIdx, 0, moved);
+      if (typeof saveAll === "function") saveAll();
+      syncPage2SkillRulesUI(true);
+    }
+  };
   const mChk = document.createElement("input");
+
   mChk.type = "checkbox";
   mChk.checked = rule.enabled !== false;
   mChk.onclick = function (e) { e.stopPropagation(); };
@@ -2981,7 +3017,7 @@ if (isCollapsed) {
     summaryParts.push("🔗連技");
   }
 
-  const titleSpan = mk("span", "font-size:12px;font-weight:bold;color:" + (rule.enabled !== false ? "#f8fafc" : "#64748b") + ";white-space:nowrap;", "#" + (rIdx + 1) + " " + skMeta.name + " (Lv." + showLv + ")");
+  const titleSpan = mk("span", "font-size:12px;font-weight:bold;color:" + (rule.enabled !== false ? "#f8fafc" : "#64748b") + ";white-space:nowrap;", "☰ #" + (rIdx + 1) + " " + skMeta.name + " (Lv." + showLv + ")");
   const sumSpan = mk("span", "font-size:11px;color:#93c5fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "｜ " + summaryParts.join(" ｜ "));
   const upMiniBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#f8fafc;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;flex-shrink:0;", "▲");
   upMiniBtn.disabled = (rIdx === 0);
