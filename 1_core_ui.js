@@ -5328,11 +5328,14 @@ setInterval(runAutoSellJunkTick, 3000);
     if (typeof state === "undefined" || !state || !Array.isArray(state.chars)) return;
     if (offlineSec < 15) return;
     var cappedSec = Math.min(offlineSec, 28800); // 最高補算 8 小時
+    var isShareOn = (state.partyShareExp !== false);
+    var perCharRes = [];
 
     state.chars.forEach(function (c, idx) {
-      if (!c) return;
+      if (!c) { perCharRes.push(null); return; }
+      var cMode = (c.botCfg && c.botCfg.combatMode) || c.combatMode || "solo";
       var mapData = (typeof MAPS !== "undefined" && MAPS[c.map]) ? MAPS[c.map] : (typeof MAPS !== "undefined" ? MAPS["prt_fild08"] : null);
-      if (!mapData || !Array.isArray(mapData.mobs) || mapData.mobs.length === 0) return;
+      if (!mapData || !Array.isArray(mapData.mobs) || mapData.mobs.length === 0) { perCharRes.push(null); return; }
 
       var mobs = mapData.mobs;
       var st = (typeof getStats === "function") ? getStats(c) : { atk: 30, matk: 30, aspd: "1.0" };
@@ -5342,7 +5345,7 @@ setInterval(runAutoSellJunkTick, 3000);
       avgHp = Math.max(30, avgHp / mobs.length);
 
       var secPerKill = Math.max(2.5, Math.min(7.5, (avgHp / Math.max(20, power)) * 1.5));
-      var kills = Math.max(1, Math.floor(cappedSec / secPerKill));
+      var kills = (cMode === "support") ? 0 : Math.max(1, Math.floor(cappedSec / secPerKill));
 
       var killCounts = new Array(mobs.length).fill(0);
       var sumBase = 0;
@@ -5370,19 +5373,54 @@ setInterval(runAutoSellJunkTick, 3000);
         }
       }
 
-      if (typeof giveExp === "function") {
-        giveExp(idx, sumBase, sumJob);
-      }
       state.zeny = (state.zeny || 0) + sumZeny;
-
       var detailParts = [];
       for (var j = 0; j < mobs.length; j++) {
         if (killCounts[j] > 0) detailParts.push(mobs[j].name + "×" + killCounts[j]);
       }
-      var lootStr = lootNames.length > 0 ? ("，掉落戰利品：【" + lootNames.slice(0, 3).join("、") + "】") : "";
-      var logMsg = "★ 離線 " + cappedSec + " 秒（" + mapData.name + "），補算擊殺 " + kills + " 隻（" + detailParts.join("、") + "），Base+" + sumBase.toLocaleString() + "、Job+" + sumJob.toLocaleString() + "、Zeny+" + sumZeny.toLocaleString() + lootStr + "！";
+      perCharRes.push({
+        idx: idx,
+        c: c,
+        mapName: mapData.name,
+        kills: kills,
+        sumBase: sumBase,
+        sumJob: sumJob,
+        sumZeny: sumZeny,
+        detailParts: detailParts,
+        lootNames: lootNames
+      });
+    });
+
+    // 結算經驗（勾選「組隊均分」時，同小隊同地圖成員平分總經驗，含專心補助角色）
+    perCharRes.forEach(function (item) {
+      if (!item) return;
+      var c = item.c;
+      var finalBase = item.sumBase;
+      var finalJob = item.sumJob;
+      var shareTag = "";
+
+      if (isShareOn && (c.partyId || 0) > 0) {
+        var mates = perCharRes.filter(function (m) {
+          return m && (m.c.partyId || 0) === c.partyId && m.c.map === c.map;
+        });
+        if (mates.length > 1) {
+          var totB = 0, totJ = 0;
+          mates.forEach(function (m) { totB += m.sumBase; totJ += m.sumJob; });
+          finalBase = Math.floor(totB / mates.length);
+          finalJob = Math.floor(totJ / mates.length);
+          shareTag = "（" + mates.length + "人均分後）";
+        }
+      }
+
+      if (typeof giveExp === "function" && (finalBase > 0 || finalJob > 0)) {
+        giveExp(item.idx, finalBase, finalJob);
+      }
+
+      var lootStr = item.lootNames.length > 0 ? ("，掉落戰利品：【" + item.lootNames.slice(0, 3).join("、") + "】") : "";
+      var killStr = item.kills > 0 ? ("補算擊殺 " + item.kills + " 隻（" + item.detailParts.join("、") + "），") : "專心補助隨隊，";
+      var logMsg = "★ 離線 " + cappedSec + " 秒（" + item.mapName + "），" + killStr + shareTag + "Base+" + finalBase.toLocaleString() + "、Job+" + finalJob.toLocaleString() + "、Zeny+" + item.sumZeny.toLocaleString() + lootStr + "！";
       if (typeof addLog === "function") {
-        addLog(idx, logMsg, "log-sys");
+        addLog(item.idx, logMsg, "log-sys");
       }
     });
 
