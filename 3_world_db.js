@@ -2311,9 +2311,10 @@ const fullMaps = {
             }
             };
             townBarNow.appendChild(wBtn);
-            } else if (wBtn && townBarNow && wBtn.parentElement !== townBarNow) {
+            } else if (wBtn && townBarNow && wBtn.parentElement !== townBarNow && wBtn.parentElement.id !== "ro-mid-town-grid") {
             townBarNow.appendChild(wBtn);
             }
+
 
             if (!document.getElementById("ro-wiki-modal")) {
             const wm = document.createElement("div");

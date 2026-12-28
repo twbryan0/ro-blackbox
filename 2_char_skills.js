@@ -2660,10 +2660,19 @@ origAddLogCombat(idx, "🔦 《三重雷射》高能電漿齊射必暴！額外�
               c._mobLockStunUntil = 0;
             }
           }
-
           // 1. 怪物處於暈眩或黑暗致盲狀態時，攔截怪物反擊並自動補回損失的 HP
 
           if ((msg.includes("受到【") || msg.includes("攻擊了")) && msg.includes("傷害") && !msg.includes("造成")) {
+            if (c.skills && c.skills.skin_tempering > 0) {
+              const mHitSt = msg.match(/(\d+)/);
+              if (mHitSt) {
+                const rawStHit = parseInt(mHitSt[1], 10);
+                const isFireMob = /火|炎|烈焰|熔岩|九尾|火蜥蜴|伊夫利特|卡浩|爆鑽|鬼火/.test(mob.name || "");
+                const stResist = c.skills.skin_tempering * (isFireMob ? 0.04 : 0.01);
+                c.hp = Math.min(st.maxHp, c.hp + Math.floor(rawStHit * stResist));
+              }
+            }
+
 
             if (mob._stunUntil && mob._stunUntil > Date.now()) {
               const mHit = msg.match(/(\d+)/);
@@ -4962,7 +4971,7 @@ hammer_fall:      { name: "大地之擊", jobs: ["blacksmith", "mechanic"], type
 adrenaline_rush:  { name: "速度激發", jobs: ["blacksmith", "mechanic"], type: "buff", sp: 32, max: 5, desc: "【全小隊光環】激發全隊武器揮舞極速，開啟 Buff 期間每級縮短全小隊攻擊間隔 (-0.025s，Lv.5 達全隊 -0.125s)！" },
 overthrust:       { name: "凶砍", jobs: ["blacksmith", "mechanic"], type: "buff", sp: 28, max: 5, desc: "【全小隊光環】強化全隊兵器破壞力，開啟 Buff 期間每級提升全小隊最終物理攻擊力 (ATK) 5%（Lv.5 達全隊 +25%）！" },
 weapon_perfection:{ name: "無視體型攻擊", jobs: ["blacksmith", "mechanic"], type: "buff", sp: 25, max: 5, desc: "【全小隊光環】破除武器對大中小體型魔物的傷害懲罰，開啟 Buff 期間每級提升全小隊 5 ATK 與 4 Hit！" },
-skin_tempering:   { name: "強化火屬性", jobs: ["blacksmith", "mechanic", "meister"], type: "passive", max: 5, desc: "長期在鍛造爐前淬鍊肉體，每級提升 4 點 DEF 與 4 點 MDEF。" },
+skin_tempering:   { name: "強化火屬性", jobs: ["blacksmith", "mechanic", "meister"], type: "passive", max: 5, desc: "長期在鍛造爐前淬鍊肉體，原版效果：每級增加火屬性耐性 +4%（Lv.5 達 +20%）、無屬性耐性 +1%（Lv.5 達 +5%）。" },
 find_ore:         { name: "尋找礦石", jobs: ["blacksmith", "mechanic", "meister"], type: "passive", max: 1, req: { weapon_perfection: 1, skin_tempering: 1 }, desc: "精通礦脈探勘，打怪獲得神之金屬／鋁的掉落率額外 +3%，並永久提升 5 點 Hit。" },
 iron_tempering:   { name: "鐵製造", jobs: ["blacksmith", "mechanic", "meister"], type: "passive", max: 5, desc: "精煉礦脈辨識，每級提升打怪獲得神之金屬／鋁機率 +1%（滿級 +5%），並永久增加 4 點 ATK。" },
 steel_tempering:  { name: "鋼製造", jobs: ["blacksmith", "mechanic", "meister"], type: "passive", max: 5, req: { iron_tempering: 1 }, desc: "掌握高強度金屬提煉，每級提升打怪獲得神之金屬／鋁機率 +1.5%（滿級 +7.5%），並永久增加 5 ATK 與 2 DEF。" },
@@ -5867,7 +5876,6 @@ if (c.activeBuffs) {
   if ((c.activeBuffs.zen_sphere || 0) > nowMkSt) { st.atk += 25; st.hit += 12; }
 }
 
-if (sk.skin_tempering) { st.def += sk.skin_tempering * 4; st.mdef = (st.mdef || 0) + sk.skin_tempering * 4; }
 if (sk.find_ore) st.hit += 5;
 if (sk.iron_tempering) st.atk += sk.iron_tempering * 4;
 if (sk.steel_tempering) { st.atk += sk.steel_tempering * 5; st.def += sk.steel_tempering * 2; }
