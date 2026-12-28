@@ -1964,9 +1964,101 @@ autoDesc = tLabel + ": " + (parts.length > 0 ? parts.join("、") : "全屬性微
 CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, matk: c.matk || 0, def: c.def || 0, desc: autoDesc });
 }
 }
+
+    // 補齊正版 RO 套卡中原本遊戲地圖缺少的 21 張經典套卡成員（開放於虛擬拍賣場與百科查詢取得）
+    const MISSING_OFFICIAL_SET_CARDS = {
+      "果樹龜卡片": { target: "garment", crit: 3, flee: 3, desc: "披肩卡: CRIT+3, 動物系暴擊傷害+20% (原版果樹龜卡)" },
+      "銀月魔女卡片": { target: "shield", resDemiHuman: 0.15, def: 12, desc: "盾牌卡: 受到人形系傷害-15%, 魔法反彈+5% (原版銀月魔女卡)" },
+      "苗娃佩瑞絲卡片": { target: "armor", def: 8, hp: 300, desc: "鎧甲卡: 受到物理傷害機率使敵人陷入黑暗狀態 (原版苗娃佩瑞絲卡)" },
+      "米雅畢卡片": { target: "shoes", matk: 12, spPct: 0.10, desc: "鞋子卡: MaxSP+10%, 《冰箭術》傷害+5% (原版米雅畢卡)" },
+      "血蝴蝶卡片": { target: "acc", matk: 10, uninterruptible: true, desc: "飾品卡: 詠唱不會被中斷(詠唱時間+30%), 《火箭術》傷害+5% (原版血蝴蝶卡)" },
+      "刺尾蜻蜓卡片": { target: "garment", flee: 10, aspd: 0.02, desc: "披肩卡: AGI+1, FLEE+10 (原版刺尾蜻蜓卡)" },
+      "鱷魚人卡片": { target: "acc", resRanged: 0.05, atk: 8, desc: "飾品卡: 受到遠距離物理傷害減少 5% (原版鱷魚人卡)" },
+      "猴桃木卡片": { target: "shield", def: 10, hp: 250, desc: "盾牌卡: 物理攻擊時機率自動念咒《治癒術 Lv.1》 (原版猴桃木卡)" },
+      "紙妖卡片": { target: "weapon", crit: 10, atk: 15, desc: "武器卡: 暴擊傷害+20% (每次攻擊消耗 SP 1，原版紙妖卡)" },
+      "狂暴野貓卡片": { target: "shoes", flee: 10, aspd: 0.03, desc: "鞋子卡: AGI+1 (原版狂暴野貓卡)" },
+      "火忍西怒畢卡片": { target: "acc", flee: 8, aspd: 0.03, desc: "飾品卡: AGI+1, 受擊機率自動發動《偽裝》 (原版火忍西怒畢卡)" },
+      "小花豹卡片": { target: "armor", def: 6, crit: 3, desc: "鎧甲卡: LUK+3 (商人系裝備鎧甲永不損壞，原版小花豹卡)" },
+      "奈吉鳥卡片": { target: "garment", flee: 8, crit: 3, desc: "披肩卡: 暴擊傷害+10% (原版奈吉鳥卡)" },
+      "兔斯拉卡片": { target: "shoes", hp: 200, sp: 40, def: 4, desc: "鞋子卡: VIT+1 (原版兔斯拉卡)" },
+      "阿克坦卡片": { target: "weapon", atk: 15, raceDemon: 0.20, desc: "武器卡: 對惡魔系物理傷害+20% (原版阿克坦卡)" },
+      "廢鐵暖爐卡片": { target: "armor", def: 10, hp: 300, desc: "鎧甲卡: INT+1, DEF+2 (原版廢鐵暖爐卡)" },
+      "希爾隊長卡片": { target: "shoes", atk: 15, crit: 5, desc: "鞋子卡: 暴擊傷害+10%, CRIT+2 (原版希爾隊長卡)" },
+      "赤焰小惡魔卡片": { target: "head_top", matk: 15, atk: 15, desc: "頭飾卡: 物理與魔法攻擊力微幅提升 (原版赤焰小惡魔卡)" },
+      "七彩大嘴鳥卡片": { target: "garment", def: 8, mdef: 8, desc: "披肩卡: DEF+3, MDEF+3 (原版七彩大嘴鳥卡)" },
+      "萬聖魔卡片": { target: "weapon", atk: 12, raceUndead: 0.20, desc: "武器卡: 對不死系物理傷害+20% (原版萬聖魔卡)" },
+      "南瓜魂卡片": { target: "weapon", atk: 12, raceDemon: 0.20, desc: "武器卡: 對惡魔系物理傷害+20% (原版南瓜魂卡)" }
+    };
+
+    for (const mName in MISSING_OFFICIAL_SET_CARDS) {
+      const mc = MISSING_OFFICIAL_SET_CARDS[mName];
+      NEW_CARDS[mName] = Object.assign({ type: "card" }, mc);
+      if (!CARD_DB.some(function (c) { return c.name === mName; })) {
+        CARD_DB.push({ id: "card_" + mName, name: mName, target: mc.target, atk: mc.atk || 0, matk: mc.matk || 0, def: mc.def || 0, desc: mc.desc });
+      }
+    }
+
+    // 正版 RO Online 套卡歸屬對照表（全部 10 大官方經典職業套卡）
+    const OFFICIAL_SET_CARD_MAP = {
+      "岩石龜卡片": ["⚔️劍士系五龜套卡"],
+      "水靈龜卡片": ["⚔️劍士系五龜套卡", "🛡️十字軍三龜套卡"],
+      "火焰龜卡片": ["⚔️劍士系五龜套卡", "🛡️十字軍三龜套卡"],
+      "風靈龜卡片": ["⚔️劍士系五龜套卡", "🛡️十字軍三龜套卡"],
+      "果樹龜卡片": ["⚔️劍士系五龜套卡"],
+      "鳥人哈比卡片": ["🔮魔法師系六卡套裝"],
+      "妖仙女卡片": ["🔮魔法師系六卡套裝"],
+      "銀月魔女卡片": ["🔮魔法師系六卡套裝"],
+      "苗娃佩瑞絲卡片": ["🔮魔法師系六卡套裝"],
+      "米雅畢卡片": ["🔮魔法師系六卡套裝"],
+      "血蝴蝶卡片": ["🔮魔法師系六卡套裝"],
+      "虎蜥人卡片": ["🏹弓箭手系五卡套裝"],
+      "玩具士兵卡片": ["🏹弓箭手系五卡套裝"],
+      "人魚士兵卡片": ["🏹弓箭手系五卡套裝"],
+      "刺尾蜻蜓卡片": ["🏹弓箭手系五卡套裝"],
+      "鱷魚人卡片": ["🏹弓箭手系五卡套裝"],
+      "飛行魔書卡片": ["✝️服事系五卡套裝"],
+      "甜餅人卡片": ["✝️服事系五卡套裝"],
+      "海豹寶寶卡片": ["✝️服事系五卡套裝"],
+      "邪惡向日葵卡片": ["✝️服事系五卡套裝"],
+      "猴桃木卡片": ["✝️服事系五卡套裝"],
+      "邪骸浪人卡片": ["🗡️盜賊系五卡套裝", "🎭流氓系五卡套裝"],
+      "舞獅卡片": ["🗡️盜賊系五卡套裝"],
+      "紙妖卡片": ["🗡️盜賊系五卡套裝"],
+      "狂暴野貓卡片": ["🗡️盜賊系五卡套裝"],
+      "火忍西怒畢卡片": ["🗡️盜賊系五卡套裝"],
+      "拉鍊熊卡片": ["💰商人系五卡套裝"],
+      "邪惡禮盒卡片": ["💰商人系五卡套裝"],
+      "小花豹卡片": ["💰商人系五卡套裝"],
+      "奈吉鳥卡片": ["💰商人系五卡套裝"],
+      "兔斯拉卡片": ["💰商人系五卡套裝"],
+      "阿克坦卡片": ["🛡️十字軍三龜套卡"],
+      "七彩大嘴鳥卡片": ["👊武道家系四卡套裝"],
+      "廢鐵暖爐卡片": ["👊武道家系四卡套裝"],
+      "赤焰小惡魔卡片": ["👊武道家系四卡套裝", "🎭流氓系五卡套裝"],
+      "吸血蝙蝠卡片": ["👊武道家系四卡套裝"],
+      "希爾隊長卡片": ["🎭流氓系五卡套裝"],
+      "狂暴米洛斯卡片": ["🎭流氓系五卡套裝"],
+      "邪骸弓箭手卡片": ["🎭流氓系五卡套裝"],
+      "萬聖魔卡片": ["🌱初心者雙卡套裝"],
+      "南瓜魂卡片": ["🌱初心者雙卡套裝"]
+    };
+
+    CARD_DB.forEach(function (cd) {
+      const tags = OFFICIAL_SET_CARD_MAP[cd.name];
+      if (tags && tags.length > 0 && !(cd.desc || "").includes("【✨正版套裝：")) {
+        cd.desc = (cd.desc || "") + " 【✨正版套裝：" + tags.join("／") + "】";
+      }
+    });
+    for (const cName in NEW_CARDS) {
+      const tags = OFFICIAL_SET_CARD_MAP[cName];
+      if (tags && tags.length > 0 && NEW_CARDS[cName] && NEW_CARDS[cName].desc && !NEW_CARDS[cName].desc.includes("【✨正版套裝：")) {
+        NEW_CARDS[cName].desc += " 【✨正版套裝：" + tags.join("／") + "】";
+      }
+    }
 }
 
     } catch (e) {}
+
 
     // ==================== 魔物體型（大/中/小）與武器體型修正引擎 ====================
     const SMALL_MOBS = new Set([

@@ -6333,18 +6333,22 @@ return st;
 getStats._fullPatched = true;
 }
 const RO_SET_DEFS = [
-  { id: "set_swd", name: "⚔️ 劍士系榮耀套裝卡", kind: "card", members: ["拉鍊熊卡片", "米洛斯卡片", "虎蜥人卡片", "邪骸浪人卡片", "深淵騎士卡片"], bonus: { atk: 95, crit: 15, maxHp: 3500, physPct: 0.20 }, desc: "ATK+95, Crit+15%, MaxHP+3500, 物理技能+20%" },
-  { id: "set_mag", name: "🔮 魔法師系奧術套裝卡", kind: "card", members: ["鐘怪卡片", "古鐘魔卡片", "飛行魔書卡片", "闇神官卡片", "獸人戰士長卡片"], bonus: { matk: 110, maxSp: 1200, mdef: 25, magicPct: 0.20 }, desc: "MATK+110, MaxSP+1200, MDEF+25, 魔法技能+20%" },
-  { id: "set_arc", name: "🏹 弓箭手系疾風套裝卡", kind: "card", members: ["鴞裊男爵卡片", "鴞裊首領卡片", "邪骸弓箭手卡片", "豹貓卡片", "巡禮者卡片"], bonus: { atk: 85, hit: 45, crit: 18, aspd: 0.10 }, desc: "ATK+85, Hit+45, Crit+18%, 攻速-0.10s" },
-  { id: "set_aco", name: "✝️ 服事／武僧系聖裁套裝卡", kind: "card", members: ["闇神官卡片", "邪骸戰俘卡片", "狂暴殭屍卡片", "瑞比歐卡片", "黑狐卡片"], bonus: { atk: 75, matk: 75, maxHp: 4000, healPct: 0.30 }, desc: "ATK/MATK+75, MaxHP+4000, 治療量+30%" },
-  { id: "set_thf", name: "🗡️ 盜賊系暗影套裝卡", kind: "card", members: ["海葵卡片", "黑蛇卡片", "白幽靈卡片", "忍蜥卡片", "小丑卡片"], bonus: { atk: 90, flee: 45, crit: 22, aspd: 0.10 }, desc: "ATK+90, Flee+45, Crit+22%, 攻速-0.10s" },
-  { id: "set_mer", name: "💰 商人系黃金套裝卡", kind: "card", members: ["拉鍊熊卡片", "甜餅人卡片", "邪骸礦工卡片", "豹貓卡片", "邪惡禮盒卡片"], bonus: { atk: 80, matk: 80, zenyPct: 0.45, dropPct: 0.30 }, desc: "ATK/MATK+80, 打怪Zeny+45%, 掉寶率+30%" },
+  { id: "set_swd", name: "⚔️ 劍士系五龜正版套卡", kind: "card", members: ["岩石龜卡片", "水靈龜卡片", "火焰龜卡片", "風靈龜卡片", "果樹龜卡片"], bonus: { atk: 65, def: 15, maxHp: 2500, physPct: 0.20 }, desc: "STR+10, ATK+65, DEF+15, MaxHP+2500, 物理技能+20% (原版劍士套卡)" },
+  { id: "set_mag", name: "🔮 魔法師系六卡正版套裝", kind: "card", members: ["鳥人哈比卡片", "妖仙女卡片", "銀月魔女卡片", "苗娃佩瑞絲卡片", "米雅畢卡片", "血蝴蝶卡片"], bonus: { matk: 85, def: 12, mdef: 12, maxHp: 1500, magicPct: 0.20 }, desc: "MATK+85, 雙防+12, MaxHP+1500, 屬性箭術與全魔法傷害+20% (原版法師套卡)" },
+  { id: "set_arc", name: "🏹 弓箭手系五卡正版套裝", kind: "card", members: ["虎蜥人卡片", "玩具士兵卡片", "人魚士兵卡片", "刺尾蜻蜓卡片", "鱷魚人卡片"], bonus: { atk: 65, hit: 35, crit: 12, aspd: 0.08, physPct: 0.20 }, desc: "DEX+5, AGI+5, 遠距離物理傷害+20%, 必中誘導攻擊 (原版弓手套卡)" },
+  { id: "set_aco", name: "✝️ 服事系五卡正版套裝", kind: "card", members: ["飛行魔書卡片", "甜餅人卡片", "海豹寶寶卡片", "邪惡向日葵卡片", "猴桃木卡片"], bonus: { matk: 65, maxSp: 900, def: 15, mdef: 15, healPct: 0.30 }, desc: "VIT+10, 詠唱時間-10%, SP消耗-10%, 治療量+30% (原版服事套卡)" },
+  { id: "set_thf", name: "🗡️ 盜賊系五卡正版套裝", kind: "card", members: ["邪骸浪人卡片", "舞獅卡片", "紙妖卡片", "狂暴野貓卡片", "火忍西怒畢卡片"], bonus: { atk: 60, flee: 35, crit: 18, aspd: 0.08, physPct: 0.15 }, desc: "STR+5, AGI+5, 攻速與移動速度提升, 技能SP消耗-20% (原版盜賊套卡)" },
+  { id: "set_mer", name: "💰 商人系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "邪惡禮盒卡片", "小花豹卡片", "奈吉鳥卡片", "兔斯拉卡片"], bonus: { atk: 65, crit: 12, zenyPct: 0.45, dropPct: 0.30 }, desc: "LUK+10, 金錢攻擊傷害+20%, 打怪Zeny+45%, 掉寶率+30% (原版商人套卡)" },
+  { id: "set_cru", name: "🛡️ 十字軍三龜正版套卡", kind: "card", members: ["阿克坦卡片", "水靈龜卡片", "火焰龜卡片", "風靈龜卡片"], bonus: { atk: 55, matk: 55, def: 22, mdef: 22, maxHp: 3000 }, desc: "DEF+22, MDEF+22, MaxHP+3000, 聖十字審判傷害+10% (原版十字軍套卡)" },
+  { id: "set_mnk", name: "👊 武道家系四卡正版套裝", kind: "card", members: ["七彩大嘴鳥卡片", "廢鐵暖爐卡片", "赤焰小惡魔卡片", "吸血蝙蝠卡片"], bonus: { atk: 70, maxSp: 600, crit: 12, physPct: 0.15 }, desc: "STR+3, MaxSP+600, 猛龍誇強/阿修羅霸凰拳傷害+15% (原版武道家套卡)" },
+  { id: "set_rog", name: "🎭 流氓系五卡正版套裝", kind: "card", members: ["邪骸浪人卡片", "希爾隊長卡片", "狂暴米洛斯卡片", "邪骸弓箭手卡片", "赤焰小惡魔卡片"], bonus: { atk: 70, flee: 30, hit: 25, aspd: 0.08, physPct: 0.15 }, desc: "STR+6, AGI+4, 攻速提升, 背刺/二連矢傷害+15% (原版流氓套卡)" },
+  { id: "set_nov", name: "🌱 初心者雙卡正版套裝", kind: "card", members: ["萬聖魔卡片", "南瓜魂卡片"], bonus: { atk: 35, maxHp: 600, maxSp: 200 }, desc: "VIT+4, MaxHP+600, MaxSP+200, 對不死與惡魔系傷害+20% (原版初心者套卡)" },
   { id: "set_valk", name: "👑 巴基力神裝套裝", kind: "eq", members: ["巴基力亞鋼盾", "巴基力鎧甲", "巴基力斗篷"], bonus: { atk: 80, matk: 80, def: 35, mdef: 35, maxHp: 5000 }, desc: "ATK/MATK+80, 雙防+35, MaxHP+5000" },
   { id: "set_diab", name: "😈 魔王夢羅克套裝", kind: "eq", members: ["魔王的外袍", "魔王戰甲", "魔王的戒指"], bonus: { atk: 110, matk: 110, crit: 18, hit: 35, allDmgPct: 0.20 }, desc: "ATK/MATK+110, Crit+18%, Hit+35, 全傷害+20%" },
-  { id: "set_bio", name: "🧪 生體實驗室六人組全套卡", kind: "card", members: ["艾勒梅斯卡片", "迪文卡片", "凱特莉娜卡片", "瑪嘉雷特卡片", "哈沃得卡片", "賽依連MVP卡片"], bonus: { atk: 200, matk: 200, maxHp: 8000, allDmgPct: 0.30 }, desc: "ATK/MATK+200, MaxHP+8000, 全技能傷害+30%" },
   { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
   { id: "set_abyss", name: "🌌 古代奧丁＆深淵四件套裝", kind: "eq", members: ["古代奧丁神鎧", "深淵支配者戰甲", "墮落天使斗篷", "亡者之主冥戒"], bonus: { atk: 350, matk: 350, def: 70, mdef: 70, maxHp: 18000, allDmgPct: 0.40 }, desc: "ATK/MATK+350, 雙防+70, MaxHP+18000, 全技能傷害+40%" }
 ];
+
 window.RO_SET_DEFS = RO_SET_DEFS;
 window.evalCharSetBonuses = function (c) {
   const res = { atk: 0, matk: 0, def: 0, mdef: 0, maxHp: 0, maxSp: 0, hit: 0, flee: 0, crit: 0, aspd: 0, healPct: 0, physPct: 0, magicPct: 0, allDmgPct: 0, zenyPct: 0, dropPct: 0, activeList: [] };
