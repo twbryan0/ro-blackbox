@@ -2624,8 +2624,13 @@ if (usableSkills.length === 0) {
 alert("請先切換到「📖 技能樹配點」分頁點出至少 1 個主動攻擊、治療或 Buff 技能！");
 return;
 }
-const first = usableSkills[0];
+const first = usableSkills.find(function (u) { return !(typeof window.findSquadSkillOwner === "function" && window.findSquadSkillOwner(c, u.key)); }) || usableSkills[0];
+if (typeof window.findSquadSkillOwner === "function" && window.findSquadSkillOwner(c, first.key)) {
+  alert("⚠️ 你已學的所有主動/團隊技能目前都已由同小隊其他隊友負責施放了！");
+  return;
+}
 c.skillRules.push({
+
 enabled: true,
 skKey: first.key,
 targets: ["SQUAD"],
@@ -2744,16 +2749,35 @@ const row = mk("div", "background:#0f172a;border:1px solid #263345;border-radius
 const chk = document.createElement("input");
 chk.type = "checkbox";
 chk.checked = rule.enabled !== false;
-chk.onchange = function () { rule.enabled = chk.checked; if (typeof saveAll === "function") saveAll(); };
+chk.onchange = function () {
+  if (chk.checked && typeof window.findSquadSkillOwner === "function") {
+    const owner = window.findSquadSkillOwner(c, rule.skKey);
+    if (owner) {
+      alert("⚠️ 防呆提示：同小隊的【" + owner.name + "】已經設定自動施放團隊技能《" + skMeta.name + "》了！\n若要改由本角色施放，請先取消勾選【" + owner.name + "】的該條規則。");
+      chk.checked = false;
+      return;
+    }
+  }
+  rule.enabled = chk.checked;
+  if (typeof saveAll === "function") saveAll();
+  syncPage2SkillRulesUI(true);
+};
 row.appendChild(chk);
 row.appendChild(mk("span", "color:#fbbf24;font-weight:bold;font-size:11px;", "#" + (rIdx + 1)));
 const skSel = mk("select", "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;padding:2px 4px;font-size:11px;");
 usableSkills.forEach(function (u) {
 const opt = document.createElement("option");
 opt.value = u.key;
-opt.textContent = u.name + " (已學Lv." + u.maxLearned + ")";
+const owner = (typeof window.findSquadSkillOwner === "function") ? window.findSquadSkillOwner(c, u.key) : null;
+if (owner) {
+  opt.textContent = "🔒 " + u.name + " (已由" + owner.name + "負責)";
+  if (u.key !== rule.skKey) opt.disabled = true;
+} else {
+  opt.textContent = u.name + " (已學Lv." + u.maxLearned + ")";
+}
 skSel.appendChild(opt);
 });
+
 if (usableSkills.some(function (u) { return u.key === rule.skKey; })) {
 skSel.value = rule.skKey;
 } else if (usableSkills.length > 0) {
@@ -2789,6 +2813,20 @@ const SQUAD_ONLY_UI = new Set([
 "volcano", "deluge", "violent_gale", "land_protector", "wall_of_fog", "warmer", "striking", "spell_enchanting", "increasing_activity",
 "chem_protect_helm", "chem_protect_shield", "chem_protect_armor", "chem_protect_weapon", "full_chem_protect", "total_chem_protect"
 ]);
+function findSquadSkillOwner(charObj, skKey) {
+  if (!charObj || !skKey || !SQUAD_ONLY_UI.has(skKey)) return null;
+  if ((charObj.partyId || 0) <= 0 || typeof state === "undefined" || !Array.isArray(state.chars)) return null;
+  for (let i = 0; i < state.chars.length; i++) {
+    const mate = state.chars[i];
+    if (!mate || mate === charObj || (mate.partyId || 0) !== charObj.partyId) continue;
+    if (Array.isArray(mate.skillRules) && mate.skillRules.some(function (r) { return r && r.enabled !== false && r.skKey === skKey; })) {
+      return mate;
+    }
+  }
+  return null;
+}
+window.findSquadSkillOwner = findSquadSkillOwner;
+
 const curSk = usableSkills.find(function (u) { return u.key === rule.skKey; }) || { type: "active", maxLearned: 1 };
 const DEBUFF_UI_MOBS = new Set([
 "provoke", "decrease_agi", "signum_crucis", "lex_divina", "lex_aeterna", "oratio", "quagmire",
