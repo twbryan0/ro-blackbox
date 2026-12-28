@@ -2966,6 +2966,26 @@ if (isCollapsed) {
 
   const titleSpan = mk("span", "font-size:12px;font-weight:bold;color:" + (rule.enabled !== false ? "#f8fafc" : "#64748b") + ";white-space:nowrap;", "#" + (rIdx + 1) + " " + skMeta.name + " (Lv." + showLv + ")");
   const sumSpan = mk("span", "font-size:11px;color:#93c5fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "｜ " + summaryParts.join(" ｜ "));
+  const upMiniBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#f8fafc;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;flex-shrink:0;", "▲");
+  upMiniBtn.disabled = (rIdx === 0);
+  upMiniBtn.style.opacity = (rIdx === 0) ? "0.4" : "1";
+  upMiniBtn.onclick = function (e) {
+    e.stopPropagation();
+    if (rIdx > 0) {
+      const tmp = c.skillRules[rIdx - 1]; c.skillRules[rIdx - 1] = c.skillRules[rIdx]; c.skillRules[rIdx] = tmp;
+      if (typeof saveAll === "function") saveAll(); syncPage2SkillRulesUI(true);
+    }
+  };
+  const dnMiniBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#f8fafc;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;flex-shrink:0;", "▼");
+  dnMiniBtn.disabled = (rIdx === c.skillRules.length - 1);
+  dnMiniBtn.style.opacity = (rIdx === c.skillRules.length - 1) ? "0.4" : "1";
+  dnMiniBtn.onclick = function (e) {
+    e.stopPropagation();
+    if (rIdx < c.skillRules.length - 1) {
+      const tmp = c.skillRules[rIdx + 1]; c.skillRules[rIdx + 1] = c.skillRules[rIdx]; c.skillRules[rIdx] = tmp;
+      if (typeof saveAll === "function") saveAll(); syncPage2SkillRulesUI(true);
+    }
+  };
   const expBtn = mk("button", "background:#1e3a8a;border:1px solid #3b82f6;color:#93c5fd;border-radius:4px;padding:1px 7px;font-size:11px;cursor:pointer;flex-shrink:0;", "▶ 展開");
   const delMiniBtn = mk("button", "background:#991b1b;border:none;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;flex-shrink:0;", "✖");
 
@@ -2979,21 +2999,58 @@ if (isCollapsed) {
     syncPage2SkillRulesUI(true);
   };
 
-  miniRow.append(mChk, titleSpan, sumSpan, expBtn, delMiniBtn);
+  miniRow.append(mChk, titleSpan, sumSpan, upMiniBtn, dnMiniBtn, expBtn, delMiniBtn);
+
   rulesListWrap.appendChild(miniRow);
   return;
 }
 
-const row = mk("div", "background:#0f172a;border:1px solid #263345;border-radius:5px;padding:6px 8px;margin-bottom:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;");
-
+const card = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:6px;padding:6px 8px;cursor:grab;");
+card.draggable = true;
+card.title = "按住此規則卡片上下拖曳可調整施放順序";
+card.ondragstart = function (e) {
+  window._dragRuleFromIdx = rIdx;
+  card.style.opacity = "0.5";
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(rIdx));
+  }
+};
+card.ondragend = function () {
+  card.style.opacity = "1";
+  card.style.outline = "";
+};
+card.ondragover = function (e) {
+  e.preventDefault();
+  if (typeof window._dragRuleFromIdx === "number" && window._dragRuleFromIdx !== rIdx) {
+    card.style.outline = "2px dashed #38bdf8";
+  }
+};
+card.ondragleave = function () {
+  card.style.outline = "";
+};
+card.ondrop = function (e) {
+  e.preventDefault();
+  card.style.outline = "";
+  const fromR = window._dragRuleFromIdx;
+  window._dragRuleFromIdx = -1;
+  if (typeof fromR === "number" && fromR >= 0 && fromR !== rIdx && Array.isArray(c.skillRules)) {
+    const moved = c.skillRules.splice(fromR, 1)[0];
+    c.skillRules.splice(rIdx, 0, moved);
+    if (typeof saveAll === "function") saveAll();
+    syncPage2SkillRulesUI(true);
+  }
+};
+const row = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
 const chk = document.createElement("input");
 chk.type = "checkbox";
 chk.checked = rule.enabled !== false;
 chk.onchange = function () {
   if (chk.checked && typeof window.findSquadSkillOwner === "function") {
-    const owner = window.findSquadSkillOwner(c, rule.skKey);
+    const owner = window.findSquadSkillOwner(c, rule.skKey, rule);
     if (owner) {
-      alert("⚠️ 防呆提示：同小隊的【" + owner.name + "】已經設定自動施放團隊技能《" + skMeta.name + "》了！\n若要改由本角色施放，請先取消勾選【" + owner.name + "】的該條規則。");
+      const whoMsg = owner === c ? "本角色已有另一條規則" : ("同小隊的【" + owner.name + "】");
+      alert("⚠️ 防呆提示：" + whoMsg + "已經設定自動施放團隊技能《" + skMeta.name + "》了，不可重複啟用！");
       chk.checked = false;
       return;
     }
@@ -3003,14 +3060,14 @@ chk.onchange = function () {
   syncPage2SkillRulesUI(true);
 };
 row.appendChild(chk);
-row.appendChild(mk("span", "color:#fbbf24;font-weight:bold;font-size:11px;", "#" + (rIdx + 1)));
+row.appendChild(mk("span", "color:#fbbf24;font-weight:bold;font-size:11px;", "☰ #" + (rIdx + 1)));
 const skSel = mk("select", "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;padding:2px 4px;font-size:11px;");
 usableSkills.forEach(function (u) {
 const opt = document.createElement("option");
 opt.value = u.key;
-const owner = (typeof window.findSquadSkillOwner === "function") ? window.findSquadSkillOwner(c, u.key) : null;
+const owner = (typeof window.findSquadSkillOwner === "function") ? window.findSquadSkillOwner(c, u.key, rule) : null;
 if (owner) {
-  opt.textContent = "🔒 " + u.name + " (已由" + owner.name + "負責)";
+  opt.textContent = owner === c ? ("🔒 " + u.name + " (本人已重複設定)") : ("🔒 " + u.name + " (已由" + owner.name + "負責)");
   if (u.key !== rule.skKey) opt.disabled = true;
 } else {
   opt.textContent = u.name + " (已學Lv." + u.maxLearned + ")";
@@ -3053,8 +3110,14 @@ const SQUAD_ONLY_UI = new Set([
 "volcano", "deluge", "violent_gale", "land_protector", "wall_of_fog", "warmer", "striking", "spell_enchanting", "increasing_activity",
 "chem_protect_helm", "chem_protect_shield", "chem_protect_armor", "chem_protect_weapon", "full_chem_protect", "total_chem_protect"
 ]);
-function findSquadSkillOwner(charObj, skKey) {
+
+function findSquadSkillOwner(charObj, skKey, excludeRuleObj) {
   if (!charObj || !skKey || !SQUAD_ONLY_UI.has(skKey)) return null;
+  if (Array.isArray(charObj.skillRules) && charObj.skillRules.some(function (r) {
+    return r && r !== excludeRuleObj && r.enabled !== false && r.skKey === skKey;
+  })) {
+    return charObj;
+  }
   if ((charObj.partyId || 0) <= 0 || typeof state === "undefined" || !Array.isArray(state.chars)) return null;
   for (let i = 0; i < state.chars.length; i++) {
     const mate = state.chars[i];
@@ -3065,6 +3128,7 @@ function findSquadSkillOwner(charObj, skKey) {
   }
   return null;
 }
+
 window.findSquadSkillOwner = findSquadSkillOwner;
 
 const curSk = usableSkills.find(function (u) { return u.key === rule.skKey; }) || { type: "active", maxLearned: 1 };
@@ -3260,6 +3324,26 @@ if (typeof saveAll === "function") saveAll();
 syncPage2SkillRulesUI(true);
 };
 const rightCtrlWrap = mk("div", "margin-left:auto;display:flex;align-items:center;gap:4px;");
+const upBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#f8fafc;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;", "▲");
+upBtn.title = "上移一格（提高施放優先度）";
+upBtn.disabled = (rIdx === 0);
+upBtn.style.opacity = (rIdx === 0) ? "0.4" : "1";
+upBtn.onclick = function () {
+  if (rIdx > 0) {
+    const tmp = c.skillRules[rIdx - 1]; c.skillRules[rIdx - 1] = c.skillRules[rIdx]; c.skillRules[rIdx] = tmp;
+    if (typeof saveAll === "function") saveAll(); syncPage2SkillRulesUI(true);
+  }
+};
+const downBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#f8fafc;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;", "▼");
+downBtn.title = "下移一格（降低施放優先度）";
+downBtn.disabled = (rIdx === c.skillRules.length - 1);
+downBtn.style.opacity = (rIdx === c.skillRules.length - 1) ? "0.4" : "1";
+downBtn.onclick = function () {
+  if (rIdx < c.skillRules.length - 1) {
+    const tmp = c.skillRules[rIdx + 1]; c.skillRules[rIdx + 1] = c.skillRules[rIdx]; c.skillRules[rIdx] = tmp;
+    if (typeof saveAll === "function") saveAll(); syncPage2SkillRulesUI(true);
+  }
+};
 const foldBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#e2e8f0;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;", "▲ 收合");
 foldBtn.title = "收合此條規則為單行摘要";
 foldBtn.onclick = function () {
@@ -3273,7 +3357,8 @@ c.skillRules.splice(rIdx, 1);
 if (typeof saveAll === "function") saveAll();
 syncPage2SkillRulesUI(true);
 };
-rightCtrlWrap.append(foldBtn, delBtn);
+rightCtrlWrap.append(upBtn, downBtn, foldBtn, delBtn);
+
 row.appendChild(rightCtrlWrap);
 
 

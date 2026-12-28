@@ -755,15 +755,19 @@
             }
 
               if (c.skills && c.skills.falconry_mastery > 0 && c.skills.blitz_beat > 0) {
-              const falconChance = Math.min(60, 8 + (c.luk || 1) * 0.45);
+              const cLukF = (c.stats && c.stats.LUK) || 1;
+              const cAgiF = (c.stats && c.stats.AGI) || 1;
+              const cIntF = (c.stats && c.stats.INT) || 1;
+              const falconChance = Math.min(60, 8 + cLukF * 0.45);
               if (Math.random() * 100 < falconChance) {
                 const bbLv = c.skills.blitz_beat || 1;
                 const scLv = c.skills.steel_crow || 0;
-                const falconDmg = Math.floor(((c.agi || 1) * 1.5 + (c.int || 1) * 2.5 + scLv * 35) * (1 + bbLv * 0.45));
+                const falconDmg = Math.floor((cAgiF * 1.5 + cIntF * 2.5 + scLv * 35) * (1 + bbLv * 0.45));
                 mob.curHp -= falconDmg;
                 origAddLogCombat(idx, "🦅 老鷹出擊！自動發動 Lv." + bbLv + "《閃電衝擊》追加 " + falconDmg + " 點無視防禦傷害！", "log-skill");
               }
             }
+
             // RG3-A. 馴狼術：普攻依 LUK + 敏銳嗅覺 機率自動觸發戰狼《狼突擊》無視防禦追擊
             if (c.skills && c.skills.warg_mastery > 0) {
               const knLv = c.skills.keen_nose || 0;
@@ -7068,11 +7072,26 @@ setInterval(function () {
     Object.keys(SKILLS).forEach(function (k) {
       const sk = SKILLS[k];
       if (!sk || typeof sk.desc !== "string" || sk.desc.includes("武器需求：")) return;
+      const TRAP_OR_NON_STAFF_MAGIC = new Set([
+        "land_mine", "freezing_trap", "sandman", "shockwave_trap", "blast_mine", "claymore_trap",
+        "firing_trap", "icebound_trap", "deep_blind_trap", "solid_trap", "swift_trap", "flame_trap",
+        "venom_splasher", "poison_smoke", "abyss_square", "abyss_flame", "omega_abyss_strike",
+        "lava_flow", "demonic_fire", "mystery_powder", "acidified_zone",
+        "grand_cross", "genesis_ray", "cross_rain", "judgement_cross",
+        "frost_joke", "tarot_card", "metallic_sound", "reverberation", "dominion_impulse",
+        "reverberation_b", "sound_of_destruction", "sound_blend", "metallic_fury"
+      ]);
       let wReq = WEAPON_REQ_MAP[k];
       if (!wReq) {
-        if (sk.type === "magic" || sk.type === "heal") wReq = "全武器通用（法杖/魔導書效果最佳）";
-        else wReq = "全武器通用";
+        if (TRAP_OR_NON_STAFF_MAGIC.has(k) || /陷阱|炸彈|孢子|火焰|強酸|粉末|音波|樂|舞|夜曲|鎮魂/.test(sk.name || "")) {
+          wReq = "全武器通用";
+        } else if (sk.type === "magic" || sk.type === "heal") {
+          wReq = "全武器通用（法杖/魔導書效果最佳）";
+        } else {
+          wReq = "全武器通用";
+        }
       }
+
       sk.desc = sk.desc + " ｜ 🗡️ 武器需求：" + wReq;
     });
   }
