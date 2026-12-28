@@ -1445,7 +1445,8 @@ function ensureThreeTabsMounted() {
   renderClassicLayout();
 }
 setTimeout(ensureThreeTabsMounted, 100);
-setInterval(ensureThreeTabsMounted, 350);
+setInterval(ensureThreeTabsMounted, 1200);
+
 
 // ==================== 三、角色職業立繪同步（零閃爍降級） ====================
 const FALLBACK_JOB = {
@@ -5241,11 +5242,12 @@ if (typeof renderUI === "function" && !renderUI._bank12Wrapped) {
 }
 setInterval(function () {
   const invBox = document.getElementById("inv-list");
-  if (invBox && (invBox.textContent.includes("norm_") || invBox.textContent.includes("ex_") || invBox.textContent.includes("shop_"))) {
+  if (!invBox || invBox.offsetParent === null) return;
+  const firstTxt = invBox.firstElementChild ? invBox.firstElementChild.textContent : "";
+  if (firstTxt.includes("norm_") || firstTxt.includes("ex_") || firstTxt.includes("shop_")) {
     if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
   }
-}, 250);
-
+}, 1000);
 
 function runAutoSellJunkTick() {
 try {
