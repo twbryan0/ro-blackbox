@@ -731,6 +731,23 @@
         const midTownBox = document.getElementById("ro-mid-town-grid");
         const oldTownBar = document.getElementById("ro-town-facility-bar");
         if (midTownBox) {
+          if (!document.getElementById("btn-open-wiki")) {
+            const wBtnNew = document.createElement("button");
+            wBtnNew.id = "btn-open-wiki";
+            wBtnNew.textContent = "🔍 百科查詢";
+            wBtnNew.style.cssText = "background:#2563eb;border-color:#60a5fa;font-weight:bold;padding:4px 8px;font-size:11px;white-space:nowrap;";
+            wBtnNew.onclick = function () {
+              const wm = document.getElementById("ro-wiki-modal");
+              if (!wm) return;
+              if (wm.style.display === "none") {
+                if (typeof window.renderWikiModal === "function") window.renderWikiModal();
+                wm.style.display = "block";
+              } else {
+                wm.style.display = "none";
+              }
+            };
+            midTownBox.appendChild(wBtnNew);
+          }
           ["btn-open-merchant", "btn-open-alchemylab", "btn-open-orecraft", "btn-open-vauction", "btn-open-wiki"].forEach(function (bid) {
             const b = document.getElementById(bid);
             if (b && b.parentElement !== midTownBox) {
@@ -750,6 +767,7 @@
             oldTownBar.style.display = "none";
           }
         }
+
         const tabsBox = document.getElementById("char-tabs");
         if (tabsBox) {
           tabsBox.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
@@ -807,16 +825,20 @@
 
         const resetAllBtn = document.querySelector("button[onclick='resetAll()']");
         if (resetAllBtn && resetAllBtn.parentElement) {
+          const pickTargetBox = document.getElementById("ro-mid-town-grid") || resetAllBtn.parentElement;
           let pickBtn = document.getElementById("btn-pick-visible-chars");
           if (!pickBtn) {
             pickBtn = document.createElement("button");
             pickBtn.id = "btn-pick-visible-chars";
             pickBtn.title = "重新挑選前台顯示的 1～6 位角色（未顯示角色仍會在背景掛機）";
-            pickBtn.style.cssText = "padding:3px 10px; font-size:11px; background:#0f766e; border-color:#14b8a6; font-weight:bold; white-space:nowrap;";
+            pickBtn.style.cssText = "padding:4px 8px; font-size:11px; background:#0f766e; border-color:#14b8a6; font-weight:bold; white-space:nowrap;";
             pickBtn.onclick = function () { window.openCharDisplaySelector(false); };
-            resetAllBtn.parentElement.appendChild(pickBtn);
+            pickTargetBox.appendChild(pickBtn);
+          } else if (pickBtn.parentElement !== pickTargetBox) {
+            pickTargetBox.appendChild(pickBtn);
           }
           pickBtn.textContent = "🎯 顯示角色(" + visList.length + "/6)";
+
 
           if (!document.getElementById("btn-sort-party-tabs")) {
             const sortBtn = document.createElement("button");
