@@ -539,10 +539,14 @@ const killer = state.chars[idx];
 const myPid = killer.partyId === undefined ? 1 : killer.partyId;
 const activeMembers = myPid === 0 ? [idx] : state.chars.map(function(_, i) { return i; }).filter(function(i) {
 const mate = state.chars[i];
-if (!mate || !running[i] || mate.hp <= 0 || mate._deadUntil) return false;
+if (!mate || mate.hp <= 0 || mate._deadUntil) return false;
+const mateMode = (mate.botCfg && mate.botCfg.combatMode) || mate.combatMode || "solo";
+const isSupportActive = (mateMode === "support") && (!state.autoBotCfg || state.autoBotCfg.enabled !== false);
+if (!running[i] && !isSupportActive) return false;
 const matePid = mate.partyId === undefined ? 1 : mate.partyId;
 return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 1) - (killer.baseLv || 1)) <= 15;
 });
+
 if (state.partyShare && activeMembers.length > 1) {
 const extraCount = activeMembers.length - 1;
 const bonus = 1 + extraCount * 0.10;
