@@ -5197,27 +5197,52 @@ if (typeof addLog === "function") addLog(activeIdx, "🛡️ 精煉失敗！【"
 }
 saveAll(); renderUI();
 window._openRefineWorkshopModal(uid);
-};window._safeSocketCard = function (cardIdx) {
-const cid = state.invCards[cardIdx];
-const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
-if (!cd) return;
-const targetEq = state.invEq.find(function (item) {
-const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
-if (!db) return false;
-const isHeadSlot = (db.slot === "head_top" || db.slot === "head_mid" || db.slot === "head_low");
-const matchType = (cd.target === db.slot) || (cd.target === "head_top" && isHeadSlot);
-return matchType && (item.cards || []).length < db.slots;
-});
+window._safeSocketCardPicker = function (cardIdx) {
+  const cid = state.invCards[cardIdx];
+  const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
+  if (!cd) return;
+  const candidates = (Array.isArray(state.invEq) ? state.invEq : []).filter(function (item) {
+    const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
+    if (!db || (db.slots || 0) <= 0) return false;
+    const isHeadSlot = (db.slot === "head_top" || db.slot === "head_mid" || db.slot === "head_low");
+    const matchType = (cd.target === db.slot) || (cd.target === "head_top" && isHeadSlot);
+    return matchType && (item.cards || []).length < db.slots;
+  });
 
-if (!targetEq) { alert("倉庫中沒有適合【" + cd.name + "】(" + cd.desc + ") 且還有空插槽的裝備！請先將目標裝備卸下至倉庫。"); return; }
-const eqName = EQ_DB.find(function (x) { return x.id === targetEq.dbId; }).name;
-if (!confirm("🃏 第一次確認：確定要將【" + cd.name + "】鑲嵌進【+" + (targetEq.refine || 0) + " " + eqName + "】嗎？")) return;
-if (!confirm("⚠️ 第二次防呆確認：卡片一旦鑲嵌後，未來拔卡（拆卡）需花費 1 億 Zeny（100,000,000z）！\n確定執行鑲嵌嗎？")) return;
-targetEq.cards.push(cid);
-state.invCards.splice(cardIdx, 1);
-if (typeof addLog === "function") addLog(activeIdx, "🃏 成功將【" + cd.name + "】鑲嵌進【" + eqName + "】！", "log-drop");
-saveAll(); renderUI();
+  if (candidates.length === 0) {
+    alert("⚠️ 倉庫中沒有適合【" + cd.name + "】(" + (cd.desc || "") + ") 且還有空插槽的裝備！\n\n💡 請先切換到「👤 角色」分頁，點擊身上的裝備「卸下」放回共用倉庫後再進行鑲嵌。");
+    return;
+  }
+
+  let targetEq = candidates[0];
+  if (candidates.length > 1) {
+    const optLines = candidates.map(function (it, i) {
+      const db = EQ_DB.find(function (x) { return x.id === it.dbId; });
+      const usedC = (it.cards || []).length;
+      const cNames = usedC > 0 ? (" [已插:" + it.cards.map(function (c) { return resolveCardMeta(c).name; }).join(",") + "]") : "";
+      return (i + 1) + ". +" + (it.refine || 0) + " " + (db ? db.name : it.dbId) + " (空槽 " + (db.slots - usedC) + "/" + db.slots + ")" + cNames;
+    });
+    const pickRaw = prompt("🃏 請選擇要鑲嵌【" + cd.name + "】的目標裝備（輸入編號 1 ~ " + candidates.length + "）：\n\n" + optLines.join("\n"), "1");
+    if (pickRaw === null) return;
+    const pickIdx = Math.floor(Number(pickRaw)) - 1;
+    if (!Number.isInteger(pickIdx) || pickIdx < 0 || pickIdx >= candidates.length) {
+      alert("⚠️ 輸入編號無效！");
+      return;
+    }
+    targetEq = candidates[pickIdx];
+  }
+
+  const eqName = EQ_DB.find(function (x) { return x.id === targetEq.dbId; }).name;
+  if (!confirm("🃏 第一次確認：確定要將【" + cd.name + "】鑲嵌進【+" + (targetEq.refine || 0) + " " + eqName + "】嗎？")) return;
+  if (!confirm("⚠️ 第二次防呆確認：卡片一旦鑲嵌後，未來拔卡（拆卡）需花費 1 億 Zeny（100,000,000z）！\n確定執行鑲嵌嗎？")) return;
+  if (!Array.isArray(targetEq.cards)) targetEq.cards = [];
+  targetEq.cards.push(cid);
+  state.invCards.splice(cardIdx, 1);
+  if (typeof addLog === "function") addLog(activeIdx, "🃏 成功將【" + cd.name + "】鑲嵌進【" + eqName + "】！", "log-drop");
+  saveAll();
+  renderUI();
 };
+window._safeSocketCard = window._safeSocketCardPicker;
 window._unsocketCards = function (uid) {
 const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
 if (!item || !Array.isArray(item.cards) || item.cards.length === 0) return;
@@ -6491,9 +6516,13 @@ window.renderBankWith12Cats = function () {
       left.appendChild(mk("div", "font-size:11px;color:#93c5fd;margin-top:2px;", cd.desc || "全部位通用卡片"));
 
       const btnWrap = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
-      const bSock = mk("button", "white-space:nowrap;", "鑲嵌");
-      bSock.onclick = function () { if (typeof socketCard === "function") socketCard(idx); };
+      const bSock = mk("button", "white-space:nowrap;background:#1d4ed8;border-color:#60a5fa;color:#fff;font-weight:bold;", "鑲嵌");
+      bSock.onclick = function () {
+        if (typeof window._safeSocketCardPicker === "function") window._safeSocketCardPicker(idx);
+        else if (typeof window._safeSocketCard === "function") window._safeSocketCard(idx);
+      };
       btnWrap.appendChild(bSock);
+
 
       if (cg.count > 1) {
         const execSellCardStack = function (sellNum) {
