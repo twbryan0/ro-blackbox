@@ -1531,11 +1531,11 @@ const fullMaps = {
       "蝗蟲卡片": { target: "weapon", atk: 4, hit: 1, desc: "武器卡: DEX+1, ATK+3 (原版蝗蟲卡)" },
       "搖滾蝗蟲卡片": { target: "weapon", atk: 7, hit: 1, desc: "武器卡: DEX+1, ATK+5 (原版搖滾蝗蟲卡)" },
       "浮勒盜蟲卡片": { target: "weapon", flee: 2, aspd: 0.01, desc: "武器卡: AGI+1, FLEE+1 (原版浮勒盜蟲卡)" },
-      "青蛇卡片": { target: "weapon", atk: 5, desc: "武器卡: 物理攻擊時機率使敵人中毒, ATK+5 (原版青蛇卡)" },
+      "青蛇卡片": { target: "weapon", atk: 5, statusProc: "poison", desc: "武器卡: 物理攻擊時 5% 機率使敵人中毒, ATK+5 (原版青蛇卡)" },
       "海葵卡片": { target: "weapon", raceDemiHuman: 0.20, desc: "武器卡: 對人形系敵人物理傷害+20% (原版海葵卡)" },
       "螃蟹卡片": { target: "weapon", atk: 5, elemWater: 0.20, desc: "武器卡: 對水屬性敵人物理傷害+20%, ATK+5 (原版螃蟹卡)" },
       "貝殼魔靈卡片": { target: "weapon", atk: 5, elemFire: 0.20, desc: "武器卡: 對火屬性敵人物理傷害+20%, ATK+5 (原版貝殼魔靈卡)" },
-      "邪骸戰士卡片": { target: "weapon", atk: 10, desc: "武器卡: 物理攻擊時機率使敵人暈眩, ATK+10 (原版邪骸戰士卡)" },
+      "邪骸戰士卡片": { target: "weapon", atk: 10, statusProc: "stun", desc: "武器卡: 物理攻擊時 5% 機率使敵人暈眩, ATK+10 (原版邪骸戰士卡)" },
       "邪骸士兵卡片": { target: "weapon", crit: 9, desc: "武器卡: 暴擊率 CRIT+9% (原版邪骸士兵卡)" },
       "邪骸弓箭手卡片": { target: "weapon", rangedPct: 0.10, desc: "武器卡: 遠距離物理攻擊傷害+10% (原版邪骸弓箭手卡)" },
       "邪骸礦工卡片": { target: "weapon", atk: 5, sizeMed: 0.15, desc: "武器卡: ATK+5, 對中型體型魔物物理傷害+15% (原版邪骸礦工卡)" },
@@ -1547,7 +1547,7 @@ const fullMaps = {
       "噬人花卡片": { target: "weapon", atk: 5, raceFish: 0.20, desc: "武器卡: 對魚貝系魔物物理傷害+20%, ATK+5 (原版噬人花卡)" },
       "紅蝙蝠卡片": { target: "weapon", atk: 5, elemWind: 0.20, desc: "武器卡: 對風屬性魔物物理傷害+20%, ATK+5 (原版紅蝙蝠卡)" },
       "吸血蝙蝠卡片": { target: "weapon", atk: 5, elemShadow: 0.20, desc: "武器卡: 對暗屬性魔物物理傷害+20%, ATK+5 (原版吸血蝙蝠卡)" },
-      "水母卡片": { target: "weapon", atk: 5, desc: "武器卡: 物理攻擊時機率凍結敵人, ATK+5 (原版水母卡)" },
+      "水母卡片": { target: "weapon", atk: 5, statusProc: "freeze", desc: "武器卡: 物理攻擊時 5% 機率凍結敵人, ATK+5 (原版水母卡)" },
       "魔鍋蛋卡片": { target: "weapon", atk: 5, elemEarth: 0.20, desc: "武器卡: 對地屬性魔物物理傷害+20%, ATK+5 (原版魔鍋蛋卡)" },
       "三葉蟲卡片": { target: "weapon", atk: 5, elemNeutral: 0.20, desc: "武器卡: 對無屬性魔物物理傷害+20%, ATK+5 (原版三葉蟲卡)" },
       "基爾瑟卡片": { target: "weapon", atk: 5, racePlant: 0.20, desc: "武器卡: 對植物系魔物物理傷害+20%, ATK+5 (原版基爾瑟卡)" },
@@ -1718,7 +1718,7 @@ const fullMaps = {
 "獵蠅卡片": { target: "weapon", lifeSteal: true, atk: 5, desc: "武器卡: 物理攻擊時 3% 機率將 15% 傷害吸收為 HP (原版獵蠅卡)" },
 "森靈卡片": { target: "head_top", hp: 80, def: 2, desc: "頭飾卡: VIT+1 (原版森靈卡)" },
 "艾吉歐蜈蚣卡片": { target: "armor", def: 4, resPoison: 0.25, desc: "鎧甲卡: 賦予鎧甲毒屬性 (毒屬性減傷，原版艾吉歐蜈蚣卡)" },
-"綠蝙蝠卡片": { target: "weapon", atk: 5, desc: "武器卡: 物理攻擊時 5% 機率使敵人陷入黑暗狀態 (原版綠蝙蝠卡)" },
+"綠蝙蝠卡片": { target: "weapon", atk: 5, statusProc: "blind", desc: "武器卡: 物理攻擊時 5% 機率使敵人陷入黑暗狀態 (原版綠蝙蝠卡)" },
 "吸魂怪卡片": { target: "acc", spDrain: true, matk: 8, desc: "飾品卡: 物理攻擊時機率吸收敵人 SP 恢復自身 SP (原版吸魂怪卡)" },
 "畢帝特飛龍卡片": { target: "weapon", atk: 5, raceDragon: 0.20, desc: "武器卡: 對龍族魔物物理傷害+20%, ATK+5 (原版畢帝特飛龍卡)" },
 "畢帝特地龍卡片": { target: "shield", resDragon: 0.30, def: 8, desc: "盾牌卡: 受到龍族魔物傷害減少 30% (原版畢帝特地龍卡)" },
@@ -1858,7 +1858,19 @@ const fullMaps = {
 "耶夢加得卡片": { target: "acc", atk: 360, matk: 360, crit: 42, hpPct: 0.40, desc: "飾品卡: 原初蛇神之力，全傷害+45%, 暴擊+42%, MaxHP+40%" }
 };
 Object.assign(NEW_CARDS, OFFICIAL_RO_CARDS);
+// 將正版卡片部位、數值與說明完整同步覆蓋回 CARD_DB（修復拍賣場與百科顯示舊數值問題）
+CARD_DB.forEach(function (existingCard) {
+  const off = OFFICIAL_RO_CARDS[existingCard.name];
+  if (off) {
+    if (off.target) existingCard.target = off.target;
+    existingCard.atk = off.atk || 0;
+    existingCard.matk = off.matk || 0;
+    existingCard.def = off.def || 0;
+    if (off.desc) existingCard.desc = off.desc;
+  }
+});
 // 同步覆寫 index.html 內建基礎卡片的描述與正版效果
+
 const BASE_CARD_FIX = {
 "波利卡片": { target: "armor", def: 2, crit: 1, desc: "鎧甲卡: LUK+2, 完全迴避+1 (原版波利卡)" },
 "海葵卡片": { target: "weapon", atk: 0, raceDemiHuman: 0.20, desc: "武器卡: 對人形系敵人物理傷害+20% (原版海葵卡)" },
@@ -2347,8 +2359,26 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                       const stSp = typeof getStats === "function" ? getStats(c) : c;
                       c.sp = Math.min(stSp.maxSp || 50, (c.sp || 0) + stealSp);
                     }
+                    if (cd.statusProc && !isMvp && Math.random() < 0.05) {
+                      if (cd.statusProc === "poison") {
+                        mob._poisonUntil = Math.max(mob._poisonUntil || 0, Date.now() + 12000);
+                        mob._poisonDmg = Math.max(mob._poisonDmg || 0, Math.floor(baseD * 0.25));
+                        prevAddLogCard(idx, "🃏 【" + cd._name + "】觸發劇毒效果！【" + mName + "】陷入中毒狀態 (12秒)！", "log-skill");
+                      } else if (cd.statusProc === "freeze") {
+                        mob._stunUntil = Math.max(mob._stunUntil || 0, Date.now() + 3000);
+                        mob._frozenUntil = Date.now() + 3000;
+                        prevAddLogCard(idx, "🃏 【" + cd._name + "】觸發極寒效果！【" + mName + "】陷入冰凍狀態 (3秒)！", "log-skill");
+                      } else if (cd.statusProc === "stun") {
+                        mob._stunUntil = Math.max(mob._stunUntil || 0, Date.now() + 3000);
+                        prevAddLogCard(idx, "🃏 【" + cd._name + "】觸發重擊震盪！【" + mName + "】陷入暈眩狀態 (3秒)！", "log-skill");
+                      } else if (cd.statusProc === "blind") {
+                        mob._blindUntil = Math.max(mob._blindUntil || 0, Date.now() + 8000);
+                        prevAddLogCard(idx, "🃏 【" + cd._name + "】觸發暗影致盲！【" + mName + "】陷入黑暗狀態 (8秒)！", "log-skill");
+                      }
+                    }
                   });
                 }
+
               }
             }
 
