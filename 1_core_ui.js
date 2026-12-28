@@ -556,6 +556,7 @@
     if (!Array.isArray(state.visibleCharIds) || state.visibleCharIds.length === 0) {
       state.visibleCharIds =;
     }
+
     const valid = [];
     state.visibleCharIds.forEach(function (id) {
       const n = Number(id);
