@@ -3279,10 +3279,17 @@ function ensureAllShopEquipsInDB() {
     const eqName = item.eqName;
     if (EQ_DB.some(function (e) { return e.name === eqName || e.id === ("shop_" + eqName); })) return;
     const descStr = item.desc || "";
-    const mAtk = descStr.match(/ATK\s*\+\s*(\d+)/i);
+    const mAtk = descStr.match(/(?:^|[^M])ATK\s*\+\s*(\d+)/i);
     const mMatk = descStr.match(/MATK\s*\+\s*(\d+)/i);
-    const mDef = descStr.match(/DEF\s*\+\s*(\d+)/i);
+    const mDef = descStr.match(/(?:^|[^M])DEF\s*\+\s*(\d+)/i);
+    const mMdef = descStr.match(/MDEF\s*\+\s*(\d+)/i);
+    const mHit = descStr.match(/HIT\s*\+\s*(\d+)/i);
+    const mFlee = descStr.match(/FLEE(?:\([^)]*\))?\s*\+\s*(\d+)/i);
+    const mCrit = descStr.match(/CRIT\s*\+\s*(\d+)/i);
+    const mHp = descStr.match(/HP\s*\+\s*(\d+)/i);
+    const mSp = descStr.match(/SP\s*\+\s*(\d+)/i);
     const mSlot = descStr.match(/(\d+)\s*洞/);
+
     let slotType = "weapon";
     if (item.cat === "shield") slotType = "shield";
     else if (item.cat === "armor") slotType = "armor";
@@ -3302,8 +3309,16 @@ function ensureAllShopEquipsInDB() {
       atk: (roSp && typeof roSp.atk === "number") ? roSp.atk : (mAtk ? parseInt(mAtk[1], 10) : 0),
       matk: (roSp && typeof roSp.matk === "number") ? roSp.matk : (mMatk ? parseInt(mMatk[1], 10) : 0),
       def: (roSp && typeof roSp.def === "number") ? roSp.def : (mDef ? parseInt(mDef[1], 10) : 0),
+      mdef: mMdef ? parseInt(mMdef[1], 10) : 0,
+      hit: mHit ? parseInt(mHit[1], 10) : 0,
+      flee: mFlee ? parseInt(mFlee[1], 10) : 0,
+      crit: mCrit ? parseInt(mCrit[1], 10) : 0,
+      hp: mHp ? parseInt(mHp[1], 10) : 0,
+      sp: mSp ? parseInt(mSp[1], 10) : 0,
+      desc: descStr,
       slots: mSlot ? parseInt(mSlot[1], 10) : 1
     });
+
   });
 }
 
@@ -4362,8 +4377,28 @@ function renderVAuctionModal(onlyBody) {
       const left = mk("div", "font-size:11px;line-height:1.5;");
       const nameColor = it.kind === "card" ? (it.tierTag && it.tierTag.includes("MVP") ? "#f472b6" : "#facc15") : (it.refine >= 21 ? "#fb923c" : "#f8fafc");
       left.appendChild(mk("b", "color:" + nameColor + ";font-size:12px;", it.name + (it.tierTag ? (" [" + it.tierTag + "]") : "") + (it.qty > 1 ? (" ×" + it.qty + "顆") : "")));
-      if (it.kind === "eq") left.appendChild(mk("div", "color:#93c5fd;font-size:11px;margin-top:1px;", getAucEquipFullMeta(it.dbId, it.name).line));
-      left.appendChild(mk("div", "color:#94a3b8;", it.desc));
+      let showDesc = it.desc || "";
+      if (it.kind === "eq") {
+        const meta = getAucEquipFullMeta(it.dbId, it.name);
+        left.appendChild(mk("div", "color:#93c5fd;font-size:11px;margin-top:1px;", meta.line));
+        const shopItem = Array.isArray(SHOP_CATALOG) ? SHOP_CATALOG.find(function (s) { return s.eqName === meta.rawName; }) : null;
+        if (meta.db) {
+          const extraParts = ["ATK:" + (meta.db.atk || 0), "MATK:" + (meta.db.matk || 0), "DEF:" + (meta.db.def || 0)];
+          if (meta.db.mdef) extraParts.push("MDEF:+" + meta.db.mdef);
+          if (meta.db.hit) extraParts.push("HIT:+" + meta.db.hit);
+          if (meta.db.flee) extraParts.push("FLEE:+" + meta.db.flee);
+          if (meta.db.crit) extraParts.push("CRIT:+" + meta.db.crit + "%");
+          if (meta.db.hp) extraParts.push("MaxHP:+" + meta.db.hp);
+          if (meta.db.sp) extraParts.push("MaxSP:+" + meta.db.sp);
+          extraParts.push("洞:" + (meta.db.slots || 0));
+          showDesc = extraParts.join(" ");
+          const fullText = (meta.db.desc || (shopItem && shopItem.desc) || "");
+          if (fullText) showDesc += " ｜ " + fullText.replace(/^【[^】]+】/, "");
+        } else if (shopItem && shopItem.desc) {
+          showDesc += " ｜ " + shopItem.desc.replace(/^【[^】]+】/, "");
+        }
+      }
+      left.appendChild(mk("div", "color:#94a3b8;", showDesc));
       left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
       const right = mk("div", "display:flex;gap:4px;flex-shrink:0;");
       if (it.kind === "ore" && it.qty > 1) {
