@@ -3215,23 +3215,48 @@ if (isOneAlly && choices.length > 0) {
   const validPick = rule.targets.find(function (v) { return choices.some(function (ch) { return ch.val === v; }); });
   rule.targets = [validPick || choices[0].val];
 }
+const devProtectorByVal = {};
+if (isDevotion && (c.partyId || 0) > 0 && Array.isArray(state.chars)) {
+  state.chars.forEach(function (mate, mIdx) {
+    if (!mate || mIdx === idx || (mate.partyId || 0) !== c.partyId || !Array.isArray(mate.skillRules)) return;
+    const mRule = mate.skillRules.find(function (mr) { return mr && mr.enabled !== false && mr.skKey === "devotion"; });
+    if (mRule && Array.isArray(mRule.targets)) {
+      const mCap = Math.max(1, Math.min(5, Number(mRule.lv) || (mate.skills && mate.skills.devotion) || 1));
+      mRule.targets.filter(function (v) { return v !== "SQUAD" && v !== String(mIdx); }).slice(0, mCap).forEach(function (v) {
+        if (!devProtectorByVal[String(v)]) devProtectorByVal[String(v)] = mate.name;
+      });
+    }
+  });
+}
 if (isDevotion && choices.length > 0) {
-  let cleanDev = rule.targets.filter(function (v) { return choices.some(function (ch) { return ch.val === v; }); });
-  if (cleanDev.length === 0) cleanDev = choices.slice(0, maxDevTargets).map(function (ch) { return ch.val; });
+  let cleanDev = rule.targets.filter(function (v) {
+    return choices.some(function (ch) { return ch.val === v; }) && !devProtectorByVal[String(v)];
+  });
+  if (cleanDev.length === 0) {
+    const freeChoices = choices.filter(function (ch) { return !devProtectorByVal[String(ch.val)]; });
+    cleanDev = (freeChoices.length > 0 ? freeChoices : choices).slice(0, maxDevTargets).map(function (ch) { return ch.val; });
+  }
   if (cleanDev.length > maxDevTargets) cleanDev = cleanDev.slice(0, maxDevTargets);
   rule.targets = cleanDev;
 }
 choices.forEach(function (item) {
-const lbl = mk("label", "display:flex;align-items:center;gap:2px;font-size:11px;cursor:pointer;");
+const lockedByGuard = isDevotion ? devProtectorByVal[String(item.val)] : null;
+const lbl = mk("label", "display:flex;align-items:center;gap:2px;font-size:11px;cursor:" + (lockedByGuard ? "not-allowed" : "pointer") + ";opacity:" + (lockedByGuard ? "0.55" : "1") + ";");
 const tChk = document.createElement("input");
 tChk.type = isOneAlly ? "radio" : "checkbox";
 if (isOneAlly) tChk.name = "ro-mc-target-" + idx + "-" + rIdx;
-tChk.checked = rule.targets.includes(item.val);
+tChk.checked = !lockedByGuard && rule.targets.includes(item.val);
+if (lockedByGuard) tChk.disabled = true;
 tChk.onchange = function () {
 if (isOneAlly) {
   rule.targets = [item.val];
 } else if (isDevotion) {
   if (tChk.checked) {
+    if (lockedByGuard) {
+      tChk.checked = false;
+      alert("⚠️ 防呆提示：隊友【" + item.label + "】已由【" + lockedByGuard + "】的《犧牲》守護中，不可重複保護！");
+      return;
+    }
     if (rule.targets.length >= maxDevTargets) {
       tChk.checked = false;
       alert("⚠️ 當前《犧牲》施放等級為 Lv." + maxDevTargets + "，最多只能同時守護 " + maxDevTargets + " 位隊友！");
@@ -3247,6 +3272,7 @@ if (isOneAlly) {
     rule.targets = rule.targets.filter(function (x) { return x !== item.val; });
   }
 } else if (tChk.checked) {
+
 if (item.val === "SQUAD") rule.targets = ["SQUAD"];
 else {
 rule.targets = rule.targets.filter(function (x) { return x !== "SQUAD"; });
@@ -3259,9 +3285,10 @@ if (rule.targets.length === 0) rule.targets = ["SQUAD"];
 if (typeof saveAll === "function") saveAll();
 syncPage2SkillRulesUI(true);
 };
-lbl.append(tChk, mk("span", "", item.label));
+lbl.append(tChk, mk("span", "", lockedByGuard ? ("🔒" + item.label + "(" + lockedByGuard + "守護)") : item.label));
 tWrap.appendChild(lbl);
 });
+
 row.appendChild(tWrap);
 }
 if (curSk.type === "heal") {
