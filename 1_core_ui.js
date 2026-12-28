@@ -4792,39 +4792,194 @@ if (c && c.skills && (c.skills.weapon_refine_sk || 0) > maxLv) maxLv = c.skills.
 });
 return { lv: maxLv, bonus: maxLv * 0.015 };
 }
+let refineBatchState = {
+  mode: "single",
+  strategy: "even",
+  count: 1,
+  targetRef: 10,
+  saveOreBelow10: true,
+  showHelp: false
+};
+
+function getSameStackEquipList(baseItem) {
+  if (!baseItem || typeof state === "undefined" || !Array.isArray(state.invEq)) return [];
+  const baseDb = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === baseItem.dbId; }) : null;
+  const baseName = baseDb ? baseDb.name : String(baseItem.dbId || "");
+  const baseRef = baseItem.refine || 0;
+  const baseCards = Array.isArray(baseItem.cards) ? baseItem.cards.join(",") : "";
+  const matched = state.invEq.filter(function (it) {
+    if (!it) return false;
+    const d = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === it.dbId; }) : null;
+    const nm = d ? d.name : String(it.dbId || "");
+    const cs = Array.isArray(it.cards) ? it.cards.join(",") : "";
+    return nm === baseName && (it.refine || 0) === baseRef && cs === baseCards;
+  });
+  matched.sort(function (a, b) {
+    if (String(a.uid) === String(baseItem.uid)) return -1;
+    if (String(b.uid) === String(baseItem.uid)) return 1;
+    return 0;
+  });
+  return matched;
+}
+
 window._openRefineWorkshopModal = function (uid) {
 const modal = document.getElementById("ro-refine-modal");
 if (!modal || typeof state === "undefined") return;
 const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
 if (!item) return;
-if ((item.refine || 0) >= 99) { alert("此裝備已達精煉上限 +99！"); return; }
+const curRef = item.refine || 0;
+if (curRef >= 99) { alert("此裝備已達精煉上限 +99！"); return; }
 const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
 const isWep = db && db.slot === "weapon";
-const eqName = "+" + (item.refine || 0) + " " + (db ? db.name : item.dbId);
-const baseRate = getBaseRefineRate(item.refine || 0);
+const cleanName = db ? db.name : item.dbId;
+const eqName = "+" + curRef + " " + cleanName;
+const stackList = getSameStackEquipList(item);
+const maxStack = Math.max(1, stackList.length);
+
+if (refineBatchState.count > maxStack) refineBatchState.count = maxStack;
+if (refineBatchState.count < 1) refineBatchState.count = 1;
+if (refineBatchState.targetRef <= curRef) refineBatchState.targetRef = Math.min(99, curRef + 1);
+
+const baseRate = getBaseRefineRate(curRef);
 const smith = getSmithRefineBonus();
-const zCost = ((item.refine || 0) + 1) * 500;
+const zCost = (curRef + 1) * 500;
 const hasCards = Array.isArray(item.cards) && item.cards.length > 0;
 modal.innerHTML = "";
+
 const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d97706;padding-bottom:8px;margin-bottom:10px;");
-head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🔨 鐵匠精煉工坊（上限 +99）"));
+head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🔨 鐵匠精煉工坊（支援批次 / 齊頭平推）"));
+const headRight = mk("div", "display:flex;align-items:center;gap:6px;");
+const helpBtn = mk("button", "background:#1e3a8a;border:1px solid #60a5fa;color:#dbeafe;font-size:11px;font-weight:bold;padding:3px 8px;", refineBatchState.showHelp ? "▲ 收起說明" : "❓ 規則說明");
+helpBtn.onclick = function () {
+  refineBatchState.showHelp = !refineBatchState.showHelp;
+  window._openRefineWorkshopModal(uid);
+};
 const cBtn = mk("button", "background:#c0392b;", "✖ 關閉");
 cBtn.onclick = function () { modal.style.display = "none"; };
-head.appendChild(cBtn);
+headRight.append(helpBtn, cBtn);
+head.appendChild(headRight);
 modal.appendChild(head);
-const info = mk("div", "background:#1f2937;padding:8px;border-radius:5px;margin-bottom:8px;font-size:12px;line-height:1.6;");
-info.appendChild(mk("div", "color:#f8fafc;font-weight:bold;", "目標裝備：" + eqName + " ➔ 衝刺 +" + ((item.refine || 0) + 1)));
-info.appendChild(mk("div", "color:#93c5fd;", "區間基礎機率：" + Math.round(baseRate * 100) + "% ｜ 鐵匠《武器精煉》加成：+" + (smith.bonus * 100).toFixed(1) + "% (Lv." + smith.lv + ")"));
-info.appendChild(mk("div", "color:#facc15;", "單次精煉費：" + zCost.toLocaleString() + " Zeny（每次限用一種礦石）"));
+
+if (refineBatchState.showHelp) {
+  const helpBox = mk("div", "background:#0f172a;border:1px solid #38bdf8;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:11px;line-height:1.6;color:#cbd5e1;");
+  helpBox.innerHTML =
+    "<b style='color:#38bdf8;font-size:12px;'>📖 鐵匠批量精煉模式與策略說明：</b><br>" +
+    "1️⃣ <b>單件精煉（敲 1 下）</b>：只針對目前這 1 件裝備進行單次精煉（+1 嘗試）。<br>" +
+    "2️⃣ <b>模式 A：批量衝刺（N 件一起衝到 +XX）</b>：從倉庫同規格堆疊中取出 <b>N 件</b>，全部衝到目標 <b>+XX</b>（或碎裂 / 礦石與 Zeny 用盡）為止。<br>" +
+    "3️⃣ <b>模式 B：保底停手（不管幾件，出 1 件 +XX 就停）</b>：投入最多 <b>N 件</b> 作為備品，只要場上<b>有任意 1 件率先成功衝上 +XX</b>，立刻停手並保留剩餘未爆的裝備與礦石！<br>" +
+    "4️⃣ <b>推進順序策略（批次時可選）</b>：<br>" +
+    "　• <b>⚖️ 齊頭式平推（最低先衝，推薦）</b>：系統永遠挑場上目前<b>精煉值最低</b>的那一件先敲（例如先把整批都拉到 +10，接著拿第一把 +10 點 +11；若成功變 +11 就改點下一把 +10，若失敗掉級也會優先補回同起跑線，全體站上 +11 後才統一往 +12 推進）。<br>" +
+    "　• <b>🎯 單件死磕到底</b>：專心只敲第 1 件直到達標 +XX 或爆掉，才換下一件。<br>" +
+    "5️⃣ <b>省礦策略</b>：因 +0 ➔ +10 基礎成功率本來就是 100%，勾選後在 +10 前會自動優先消耗一般神金／鋁，達 +10 以上才動用你點擊的高階濃縮礦石。";
+  modal.appendChild(helpBox);
+}
+
+const info = mk("div", "background:#1f2937;padding:8px;border-radius:5px;margin-bottom:8px;font-size:12px;line-height:1.55;");
+const topLine = mk("div", "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;");
+topLine.appendChild(mk("span", "color:#f8fafc;font-weight:bold;", "目標裝備：" + eqName));
+topLine.appendChild(mk("span", "background:#0f766e;color:#ccfbf1;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:bold;", "倉庫同規格庫存：" + maxStack + " 件"));
+info.appendChild(topLine);
+info.appendChild(mk("div", "color:#93c5fd;", "當前單次機率：" + Math.round(baseRate * 100) + "% ｜ 鐵匠《武器精煉》加成：+" + (smith.bonus * 100).toFixed(1) + "% (Lv." + smith.lv + ")"));
+info.appendChild(mk("div", "color:#facc15;", "持有 Zeny：" + (state.zeny || 0).toLocaleString() + " z（當前單次費：" + zCost.toLocaleString() + " z）"));
 if (hasCards) {
 info.appendChild(mk("div", "color:#f87171;font-weight:bold;", "⚠️ 警告：此裝備已鑲嵌卡片，若失敗碎裂卡片將一併消失！"));
 }
 modal.appendChild(info);
+
+// 批次精煉設定面板
+const batchBox = mk("div", "background:#172033;border:1px solid #3b82f6;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;display:flex;flex-direction:column;gap:6px;");
+const modeRow = mk("div", "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;");
+modeRow.appendChild(mk("span", "color:#93c5fd;font-weight:bold;", "🎯 精煉模式："));
+const modeSel = mk("select", "flex:1;min-width:190px;background:#0f172a;color:#facc15;border:1px solid #60a5fa;border-radius:4px;padding:3px 6px;font-size:12px;font-weight:bold;cursor:pointer;");
+[
+  ["single", "單件精煉（敲 1 下 ➔ +" + (curRef + 1) + "）"],
+  ["batch_all", "模式A：N 件一起衝到 +XX"],
+  ["stop_one", "模式B：不管幾件，衝出 1 件 +XX 就停"]
+].forEach(function (pair) {
+  const o = document.createElement("option");
+  o.value = pair[0];
+  o.textContent = pair[1];
+  if (refineBatchState.mode === pair[0]) o.selected = true;
+  modeSel.appendChild(o);
+});
+modeSel.onchange = function () {
+  refineBatchState.mode = modeSel.value;
+  if (refineBatchState.mode !== "single" && refineBatchState.count === 1 && maxStack > 1) {
+    refineBatchState.count = maxStack;
+  }
+  window._openRefineWorkshopModal(uid);
+};
+modeRow.appendChild(modeSel);
+batchBox.appendChild(modeRow);
+
+if (refineBatchState.mode !== "single") {
+  const paramRow = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+  paramRow.appendChild(mk("span", "color:#e2e8f0;", refineBatchState.mode === "stop_one" ? "投入備品上限：" : "投入件數 N："));
+  const cntInp = mk("input", "width:54px;background:#0f172a;color:#4ade80;border:1px solid #475569;border-radius:4px;padding:2px 4px;text-align:center;font-weight:bold;");
+  cntInp.type = "number";
+  cntInp.min = 1;
+  cntInp.max = maxStack;
+  cntInp.value = refineBatchState.count;
+  cntInp.onchange = function () {
+    refineBatchState.count = Math.max(1, Math.min(maxStack, Math.floor(Number(cntInp.value) || 1)));
+    cntInp.value = refineBatchState.count;
+  };
+  const allCntBtn = mk("button", "background:#0f766e;border-color:#14b8a6;font-size:11px;padding:2px 6px;", "全部(" + maxStack + ")");
+  allCntBtn.onclick = function () {
+    refineBatchState.count = maxStack;
+    cntInp.value = maxStack;
+  };
+
+  paramRow.append(cntInp, allCntBtn, mk("span", "color:#e2e8f0;margin-left:4px;", "目標精煉：+"));
+  const tarInp = mk("input", "width:50px;background:#0f172a;color:#fbbf24;border:1px solid #f59e0b;border-radius:4px;padding:2px 4px;text-align:center;font-weight:bold;");
+  tarInp.type = "number";
+  tarInp.min = curRef + 1;
+  tarInp.max = 99;
+  tarInp.value = refineBatchState.targetRef;
+  tarInp.onchange = function () {
+    refineBatchState.targetRef = Math.max(curRef + 1, Math.min(99, Math.floor(Number(tarInp.value) || (curRef + 1))));
+    tarInp.value = refineBatchState.targetRef;
+  };
+  paramRow.appendChild(tarInp);
+  batchBox.appendChild(paramRow);
+
+  const stratRow = mk("div", "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;");
+  stratRow.appendChild(mk("span", "color:#93c5fd;font-weight:bold;", "⚖️ 推進策略："));
+  const stratSel = mk("select", "flex:1;min-width:190px;background:#0f172a;color:#38bdf8;border:1px solid #475569;border-radius:4px;padding:3px 6px;font-size:11px;font-weight:bold;cursor:pointer;");
+  [
+    ["even", "⚖️ 齊頭式平推（最低先衝，全部升完再衝下一級）"],
+    ["seq", "🎯 單件死磕到底（1件衝到頂或爆掉再換下1件）"]
+  ].forEach(function (pair) {
+    const o = document.createElement("option");
+    o.value = pair[0];
+    o.textContent = pair[1];
+    if (refineBatchState.strategy === pair[0]) o.selected = true;
+    stratSel.appendChild(o);
+  });
+  stratSel.onchange = function () {
+    refineBatchState.strategy = stratSel.value;
+  };
+  stratRow.appendChild(stratSel);
+  batchBox.appendChild(stratRow);
+
+  const saveOreLbl = mk("label", "display:flex;align-items:center;gap:5px;font-size:11px;color:#a7f3d0;cursor:pointer;");
+  const saveOreChk = document.createElement("input");
+  saveOreChk.type = "checkbox";
+  saveOreChk.checked = !!refineBatchState.saveOreBelow10;
+  saveOreChk.onchange = function () {
+    refineBatchState.saveOreBelow10 = saveOreChk.checked;
+  };
+  saveOreLbl.append(saveOreChk, mk("span", "", "💡 +10 前自動優先使用一般礦石（100%必過不浪費濃縮礦）"));
+  batchBox.appendChild(saveOreLbl);
+}
+modal.appendChild(batchBox);
+
 const oreChoices = [
 { tier: 0, key: isWep ? "ori" : "elu", name: isWep ? "一般神之金屬" : "一般鋁", bonus: 0, brk: 0.50, dwn: 0.30, kep: 0.20 }
 ].concat(ORE_TIERS.map(function (t) {
 return { tier: t.tier, key: isWep ? t.wKey : t.aKey, name: isWep ? t.wName : t.aName, bonus: t.refBonus, brk: t.breakRate, dwn: t.downRate, kep: t.keepRate };
 }));
+
 oreChoices.forEach(function (oc) {
 const finalRate = Math.min(1.0, baseRate + smith.bonus + oc.bonus);
 const stock = state[oc.key] || 0;
@@ -4835,13 +4990,144 @@ const failDesc = oc.brk > 0
 ? ("失敗：" + Math.round(oc.brk * 100) + "%碎裂 / " + Math.round(oc.dwn * 100) + "%扣1~3級 / " + Math.round(oc.kep * 100) + "%保持")
 : ("失敗：0%碎裂(不碎) / " + Math.round(oc.dwn * 100) + "%扣1~3級 / " + Math.round(oc.kep * 100) + "%保持");
 left.appendChild(mk("div", "color:#94a3b8;", failDesc));
-const goBtn = mk("button", finalRate >= 1 ? "background:#15803d;border-color:#22c55e;font-weight:bold;" : "background:#b45309;border-color:#f59e0b;font-weight:bold;", "精煉 (" + Math.round(finalRate * 100) + "%)");
-goBtn.disabled = stock <= 0 || (state.zeny || 0) < zCost;
-goBtn.onclick = function () { window._execRefineWithOre(uid, oc.tier); };
+const isBatch = refineBatchState.mode !== "single";
+const canUseBaseBelow10 = isBatch && refineBatchState.saveOreBelow10 && curRef < 10 && (state[isWep ? "ori" : "elu"] || 0) > 0;
+const noStock = stock <= 0 && !canUseBaseBelow10;
+const noZeny = (state.zeny || 0) < zCost;
+const isDisabled = noStock || noZeny;
+const btnLabel = isBatch
+? (refineBatchState.mode === "stop_one" ? ("出1件+" + refineBatchState.targetRef + "停") : ("批量衝+" + refineBatchState.targetRef))
+: ("精煉 (" + Math.round(finalRate * 100) + "%)");
+const goBtn = mk("button", isDisabled
+? "background:#334155;border-color:#475569;color:#94a3b8;font-weight:bold;min-width:96px;"
+: (finalRate >= 1 ? "background:#15803d;border-color:#22c55e;color:#fff;font-weight:bold;min-width:96px;" : "background:#b45309;border-color:#f59e0b;color:#fff;font-weight:bold;min-width:96px;"),
+btnLabel);
+goBtn.disabled = isDisabled;
+goBtn.onclick = function () {
+if (refineBatchState.mode === "single") {
+window._execRefineWithOre(uid, oc.tier);
+} else {
+window._execBatchRefine(uid, oc.tier);
+}
+};
 row.append(left, goBtn);
 modal.appendChild(row);
 });
 modal.style.display = "block";
+};
+window._execBatchRefine = function (uid, tier) {
+const baseItem = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
+if (!baseItem) return;
+const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === baseItem.dbId; }) : null;
+const isWep = db && db.slot === "weapon";
+const cleanName = db ? db.name : baseItem.dbId;
+const startRef = baseItem.refine || 0;
+const targetRef = Math.max(startRef + 1, Math.min(99, refineBatchState.targetRef));
+const stackAll = getSameStackEquipList(baseItem);
+const takeN = Math.max(1, Math.min(stackAll.length, refineBatchState.count));
+let candidates = stackAll.slice(0, takeN);
+const tObj = tier === 0 ? null : ORE_TIERS[tier - 1];
+const mainOreKey = tier === 0 ? (isWep ? "ori" : "elu") : (isWep ? tObj.wKey : tObj.aKey);
+const mainOreName = tier === 0 ? (isWep ? "一般神之金屬" : "一般鋁") : (isWep ? tObj.wName : tObj.aName);
+const baseOreKey = isWep ? "ori" : "elu";
+if (Array.isArray(baseItem.cards) && baseItem.cards.length > 0) {
+if (!confirm("⚠️ 批量防誤爆確認：\n這批【" + cleanName + "】已鑲嵌卡片，若精煉失敗碎裂卡片將一併消失！\n確定要執行批量精煉嗎？")) return;
+}
+const smith = getSmithRefineBonus();
+let totalTries = 0;
+let brokenCnt = 0;
+let reachedCnt = 0;
+let spentZeny = 0;
+const spentOres = {};
+let stopReason = "";
+const MAX_SAFETY_STEPS = 20000;
+while (totalTries < MAX_SAFETY_STEPS) {
+const aliveUnfinished = candidates.filter(function (it) {
+return state.invEq.includes(it) && (it.refine || 0) < targetRef;
+});
+if (aliveUnfinished.length === 0) {
+stopReason = "投入的備品已全數達標或碎裂";
+break;
+}
+if (refineBatchState.strategy === "even") {
+aliveUnfinished.sort(function (a, b) { return (a.refine || 0) - (b.refine || 0); });
+}
+const curIt = aliveUnfinished[0];
+const curLv = curIt.refine || 0;
+const zCost = (curLv + 1) * 500;
+if ((state.zeny || 0) < zCost) {
+stopReason = "Zeny 不足，自動停手";
+break;
+}
+let useTier = tier;
+let useKey = mainOreKey;
+let useName = mainOreName;
+if (refineBatchState.saveOreBelow10 && curLv < 10 && tier > 0 && (state[baseOreKey] || 0) > 0) {
+useTier = 0;
+useKey = baseOreKey;
+useName = isWep ? "一般神之金屬" : "一般鋁";
+}
+if ((state[useKey] || 0) <= 0) {
+stopReason = "【" + useName + "】已耗盡，自動停手";
+break;
+}
+const useTObj = useTier === 0 ? null : ORE_TIERS[useTier - 1];
+const refBonus = useTier === 0 ? 0 : useTObj.refBonus;
+const brkRate = useTier === 0 ? 0.50 : useTObj.breakRate;
+const dwnRate = useTier === 0 ? 0.30 : useTObj.downRate;
+const finalRate = Math.min(1.0, getBaseRefineRate(curLv) + smith.bonus + refBonus);
+state[useKey] -= 1;
+state.zeny -= zCost;
+spentZeny += zCost;
+spentOres[useName] = (spentOres[useName] || 0) + 1;
+totalTries++;
+if (Math.random() < finalRate) {
+curIt.refine = curLv + 1;
+if (curIt.refine >= targetRef) {
+reachedCnt++;
+if (refineBatchState.mode === "stop_one") {
+stopReason = "🎯 已成功衝出第 1 件 +" + targetRef + "，保底停手";
+break;
+}
+}
+} else {
+const fRoll = Math.random();
+if (fRoll < brkRate) {
+const rmIdx = state.invEq.indexOf(curIt);
+if (rmIdx !== -1) state.invEq.splice(rmIdx, 1);
+brokenCnt++;
+} else if (fRoll < brkRate + dwnRate) {
+const dropLv = 1 + Math.floor(Math.random() * 3);
+curIt.refine = Math.max(0, curLv - dropLv);
+}
+}
+}
+let bestRef = 0;
+candidates.forEach(function (it) {
+if (state.invEq.includes(it) && (it.refine || 0) > bestRef) bestRef = it.refine || 0;
+});
+const oreSummary = Object.keys(spentOres).map(function (k) { return k + "×" + spentOres[k]; }).join("、") || "無";
+const stratTag = refineBatchState.strategy === "even" ? "齊頭式平推" : "單件死磕";
+if (typeof addLog === "function") {
+addLog(
+activeIdx,
+"🔨 【批量精煉：" + cleanName + "】(" + stratTag + "｜目標 +" + targetRef + ") 共敲 " + totalTries + " 錘：達標 +" + targetRef + " 共 " + reachedCnt + " 件、碎裂 " + brokenCnt + " 件（場上最高 +" + bestRef + "）｜消耗 " + oreSummary + " 與 " + spentZeny.toLocaleString() + "z（" + stopReason + "）",
+reachedCnt > 0 ? "log-sys" : "log-dmg"
+);
+}
+saveAll();
+renderUI();
+const nextAlive = candidates.find(function (it) { return state.invEq.includes(it) && (it.refine || 0) < 99; }) ||
+state.invEq.find(function (it) {
+const d = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === it.dbId; }) : null;
+return (d ? d.name : it.dbId) === cleanName && (it.refine || 0) < 99;
+});
+if (nextAlive) {
+window._openRefineWorkshopModal(nextAlive.uid);
+} else {
+const modal = document.getElementById("ro-refine-modal");
+if (modal) modal.style.display = "none";
+}
 };
 window._execRefineWithOre = function (uid, tier) {
 const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
@@ -4887,8 +5173,7 @@ if (typeof addLog === "function") addLog(activeIdx, "🛡️ 精煉失敗！【"
 }
 saveAll(); renderUI();
 window._openRefineWorkshopModal(uid);
-};
-window._safeSocketCard = function (cardIdx) {
+};window._safeSocketCard = function (cardIdx) {
 const cid = state.invCards[cardIdx];
 const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
 if (!cd) return;
