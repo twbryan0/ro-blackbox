@@ -4624,10 +4624,11 @@ const btns = Array.from(invBox.querySelectorAll("button[onclick^='refineEq(']"))
 btns.forEach(function (refBtn) {
 const parent = refBtn.parentElement;
 if (!parent || parent.querySelector(".ro-sell-one-btn")) return;
-const m = (refBtn.getAttribute("onclick") || "").match(/refineEq\(([^)]+)\)/);
+const m = (refBtn.getAttribute("onclick") || "").match(/refineEq\(['"]?([^'")]+)['"]?\)/);
 if (!m) return;
 const uid = m[1];
 const itObj = (typeof state !== "undefined" && Array.isArray(state.invEq)) ? state.invEq.find(function (x) { return String(x.uid) === String(uid); }) : null;
+
 if (itObj && Array.isArray(itObj.cards) && itObj.cards.length > 0 && !parent.querySelector(".ro-uncard-btn")) {
 const uBtn = document.createElement("button");
 uBtn.className = "ro-uncard-btn";
@@ -6230,10 +6231,12 @@ window.renderBankWith12Cats = function () {
       const bRef = mk("button", "white-space:nowrap;", "精煉");
       bRef.setAttribute("onclick", "refineEq('" + item.uid + "')");
       btns.append(bEq, bRef);
-      if (stackCnt > 1 && (item.refine || 0) === 0 && (!item.cards || item.cards.length === 0)) {
+      if (stackCnt > 1 && (!item.cards || item.cards.length === 0)) {
+        const isRefinedStack = (item.refine || 0) > 0;
         const bSellAll = mk("button", "white-space:nowrap;background:#991b1b;border-color:#f87171;color:#fecaca;font-size:11px;", "全賣(" + stackCnt + ")");
-        bSellAll.title = "一鍵賣出這堆全部 " + stackCnt + " 件未強化白裝";
+        bSellAll.title = "一鍵賣出這堆全部 " + stackCnt + " 件裝備";
         bSellAll.onclick = function () {
+          if (isRefinedStack && !confirm("⚠️ 確定要一鍵賣出全部 " + stackCnt + " 件【+" + item.refine + " " + db.name + "】嗎？")) return;
           let gain = 0;
           const uidSet = new Set(grp.items.map(function (x) { return String(x.uid); }));
           for (let i = state.invEq.length - 1; i >= 0; i--) {
@@ -6243,12 +6246,13 @@ window.renderBankWith12Cats = function () {
             }
           }
           state.zeny = (state.zeny || 0) + gain;
-          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【" + db.name + " ×" + stackCnt + "】獲得 +" + gain.toLocaleString() + " Zeny！", "log-sys");
+          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【+" + (item.refine || 0) + " " + db.name + " ×" + stackCnt + "】獲得 +" + gain.toLocaleString() + " Zeny！", "log-sys");
           if (typeof saveAll === "function") saveAll();
           if (typeof renderUI === "function") renderUI();
         };
         btns.appendChild(bSellAll);
       }
+
       row.append(leftInfo, btns);
       invBox.appendChild(row);
     });
