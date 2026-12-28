@@ -3013,9 +3013,16 @@ if (isCollapsed) {
     const maxC = (rule.maxCastsPerMob !== undefined) ? Number(rule.maxCastsPerMob) : 1;
     summaryParts.push(maxC > 0 ? ("單怪" + maxC + "次") : "不限次");
   }
-  if (rule.comboCond && rule.comboCond !== "none" && rule.comboNextSk) {
-    summaryParts.push("🔗連技");
+  const activeChainSummary = (Array.isArray(rule.comboChain) && rule.comboChain.length > 0)
+    ? rule.comboChain.filter(function (st) { return st && st.cond && st.cond !== "none" && st.skKey; })
+    : ((rule.comboCond && rule.comboCond !== "none" && rule.comboNextSk) ? [{ cond: rule.comboCond, skKey: rule.comboNextSk }] : []);
+  if (activeChainSummary.length > 0) {
+    const chainNames = activeChainSummary.map(function (st) {
+      return (typeof SKILLS !== "undefined" && SKILLS[st.skKey]) ? SKILLS[st.skKey].name : st.skKey;
+    });
+    summaryParts.push("🔗連技(" + chainNames.length + "段): " + chainNames.join("➔"));
   }
+
 
   const titleSpan = mk("span", "font-size:12px;font-weight:bold;color:" + (rule.enabled !== false ? "#f8fafc" : "#64748b") + ";white-space:nowrap;", "☰ #" + (rIdx + 1) + " " + skMeta.name + " (Lv." + showLv + ")");
   const sumSpan = mk("span", "font-size:11px;color:#93c5fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "｜ " + summaryParts.join(" ｜ "));
@@ -3466,12 +3473,16 @@ rightCtrlWrap.append(upBtn, downBtn, foldBtn, delBtn);
 row.appendChild(rightCtrlWrap);
 
 
-// 🔗 條件連續技設定列
-const comboWrap = mk("div", "width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:5px;margin-top:2px;border-top:1px dashed #334155;");
-comboWrap.appendChild(mk("span", "color:#e879f9;font-weight:bold;font-size:11px;", "🔗 連續技：放完後若"));
+// 🔗 多段條件連續技設定列（支援無限段串接：如 六合 ➔ 連環 ➔ 猛龍 ➔ 阿修羅）
+if (!Array.isArray(rule.comboChain)) {
+  if (rule.comboCond && rule.comboCond !== "none" && rule.comboNextSk) {
+    rule.comboChain = [{ cond: rule.comboCond, skKey: rule.comboNextSk, repeat: !!rule.comboRepeatWhileCond }];
+  } else {
+    rule.comboChain = [];
+  }
+}
 
-const condSel = mk("select", "background:#1e1b4b;color:#facc15;border:1px solid #818cf8;border-radius:4px;padding:2px 5px;font-size:11px;font-weight:bold;cursor:pointer;");
-[
+const COMBO_COND_OPTS = [
   ["none", "（不接連續技）"],
   ["always", "無條件（放完直接接）"],
   ["petrified", "目標處於【石化】狀態"],
@@ -3486,72 +3497,130 @@ const condSel = mk("select", "background:#1e1b4b;color:#facc15;border:1px solid 
   ["debuffed", "目標帶有【破防/烙印/任意異常】狀態"],
   ["mob_low_hp", "目標 HP 低於 50%"],
   ["self_low_hp", "自身 HP 低於 60%"]
-].forEach(function (pair) {
+];
 
-  const o = document.createElement("option");
-  o.value = pair[0];
-  o.textContent = pair[1];
-  if ((rule.comboCond || "none") === pair[0]) o.selected = true;
-  condSel.appendChild(o);
-});
+const comboWrap = mk("div", "width:100%;display:flex;flex-direction:column;gap:4px;padding-top:5px;margin-top:2px;border-top:1px dashed #334155;");
+const displaySteps = rule.comboChain.length > 0 ? rule.comboChain : [{ cond: "none", skKey: "", repeat: false }];
 
-const nextSkSel = mk("select", "background:#1e1b4b;color:#38bdf8;border:1px solid #818cf8;border-radius:4px;padding:2px 5px;font-size:11px;font-weight:bold;cursor:pointer;");
-const optEmptyNext = document.createElement("option");
-optEmptyNext.value = "";
-optEmptyNext.textContent = "-- 選擇接續施放技能 --";
-nextSkSel.appendChild(optEmptyNext);
-usableSkills.forEach(function (u) {
-  const o = document.createElement("option");
-  o.value = u.key;
-  o.textContent = u.name + " (Lv." + u.maxLearned + ")";
-  if ((rule.comboNextSk || "") === u.key) o.selected = true;
-  nextSkSel.appendChild(o);
-});
+displaySteps.forEach(function (stepObj, sIdx) {
+  const stepRow = mk("div", "display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-left:" + (sIdx * 10) + "px;");
+  const badgeTxt = sIdx === 0 ? "🔗 連續技：放完後若" : ("↳ 第 " + (sIdx + 1) + " 段連招：若");
+  stepRow.appendChild(mk("span", "color:#e879f9;font-weight:bold;font-size:11px;", badgeTxt));
 
-nextSkSel.style.display = (rule.comboCond && rule.comboCond !== "none") ? "inline-block" : "none";
-const thenTxt = mk("span", "color:#e879f9;font-size:11px;display:" + ((rule.comboCond && rule.comboCond !== "none") ? "inline" : "none") + ";", "➔ 緊接著施放：");
+  const condSel = mk("select", "background:#1e1b4b;color:#facc15;border:1px solid #818cf8;border-radius:4px;padding:2px 5px;font-size:11px;font-weight:bold;cursor:pointer;");
+  COMBO_COND_OPTS.forEach(function (pair) {
+    const o = document.createElement("option");
+    o.value = pair[0];
+    o.textContent = pair[1];
+    if ((stepObj.cond || "none") === pair[0]) o.selected = true;
+    condSel.appendChild(o);
+  });
 
-condSel.onchange = function () {
-  rule.comboCond = condSel.value;
-  const active = rule.comboCond !== "none";
-  nextSkSel.style.display = active ? "inline-block" : "none";
-  thenTxt.style.display = active ? "inline" : "none";
-  if (active && !rule.comboNextSk && usableSkills.length > 0) {
-    const autoPick = usableSkills.find(function (u) { return u.key !== rule.skKey; }) || usableSkills[0];
-    rule.comboNextSk = autoPick.key;
-    nextSkSel.value = autoPick.key;
+  const isActive = stepObj.cond && stepObj.cond !== "none";
+  const thenTxt = mk("span", "color:#e879f9;font-size:11px;display:" + (isActive ? "inline" : "none") + ";", "➔ 緊接著施放：");
+
+  const nextSkSel = mk("select", "background:#1e1b4b;color:#38bdf8;border:1px solid #818cf8;border-radius:4px;padding:2px 5px;font-size:11px;font-weight:bold;cursor:pointer;display:" + (isActive ? "inline-block" : "none") + ";");
+  const optEmptyNext = document.createElement("option");
+  optEmptyNext.value = "";
+  optEmptyNext.textContent = "-- 選擇接續施放技能 --";
+  nextSkSel.appendChild(optEmptyNext);
+
+  const usedInChain = new Set([rule.skKey]);
+  for (let prevI = 0; prevI < sIdx; prevI++) {
+    if (rule.comboChain[prevI] && rule.comboChain[prevI].skKey) usedInChain.add(rule.comboChain[prevI].skKey);
   }
-  if (typeof saveAll === "function") saveAll();
-};
+  usableSkills.forEach(function (u) {
+    const o = document.createElement("option");
+    o.value = u.key;
+    o.textContent = u.name + " (Lv." + u.maxLearned + ")";
+    if ((stepObj.skKey || "") === u.key) o.selected = true;
+    nextSkSel.appendChild(o);
+  });
 
-nextSkSel.onchange = function () {
-  rule.comboNextSk = nextSkSel.value;
-  if (typeof saveAll === "function") saveAll();
-};
+  const showRepInit = isActive && stepObj.cond !== "always";
+  const repeatLbl = mk("label", "display:" + (showRepInit ? "inline-flex" : "none") + ";align-items:center;gap:3px;font-size:11px;color:#4ade80;cursor:pointer;font-weight:bold;background:#0f291e;padding:2px 6px;border-radius:4px;border:1px solid #166534;");
+  const repeatChk = document.createElement("input");
+  repeatChk.type = "checkbox";
+  repeatChk.checked = !!stepObj.repeat;
+  repeatChk.onchange = function () {
+    stepObj.repeat = repeatChk.checked;
+    if (sIdx === 0) rule.comboRepeatWhileCond = stepObj.repeat;
+    if (typeof saveAll === "function") saveAll();
+  };
+  repeatLbl.append(repeatChk, mk("span", "", "🔁 狀態未除持續連放"));
 
-const repeatLbl = mk("label", "display:" + ((rule.comboCond && rule.comboCond !== "none" && rule.comboCond !== "always") ? "inline-flex" : "none") + ";align-items:center;gap:3px;font-size:11px;color:#4ade80;cursor:pointer;font-weight:bold;background:#0f291e;padding:2px 6px;border-radius:4px;border:1px solid #166534;");
-const repeatChk = document.createElement("input");
-repeatChk.type = "checkbox";
-repeatChk.checked = !!rule.comboRepeatWhileCond;
-repeatChk.onchange = function () {
-  rule.comboRepeatWhileCond = repeatChk.checked;
-  if (typeof saveAll === "function") saveAll();
-};
-repeatLbl.append(repeatChk, mk("span", "", "🔁 狀態未除持續連放"));
+  condSel.onchange = function () {
+    const val = condSel.value;
+    if (val === "none") {
+      if (rule.comboChain.length > 0) {
+        rule.comboChain.splice(sIdx, 1);
+      }
+      if (rule.comboChain.length === 0) {
+        rule.comboCond = "none";
+        rule.comboNextSk = "";
+        rule.comboRepeatWhileCond = false;
+      }
+      if (typeof saveAll === "function") saveAll();
+      syncPage2SkillRulesUI(true);
+      return;
+    }
+    if (rule.comboChain.length === 0) {
+      rule.comboChain.push(stepObj);
+    }
+    stepObj.cond = val;
+    if (!stepObj.skKey && usableSkills.length > 0) {
+      const autoPick = usableSkills.find(function (u) { return !usedInChain.has(u.key); }) || usableSkills[0];
+      stepObj.skKey = autoPick.key;
+    }
+    if (val === "always") stepObj.repeat = false;
+    if (sIdx === 0) {
+      rule.comboCond = stepObj.cond;
+      rule.comboNextSk = stepObj.skKey;
+      rule.comboRepeatWhileCond = !!stepObj.repeat;
+    }
+    if (typeof saveAll === "function") saveAll();
+    syncPage2SkillRulesUI(true);
+  };
 
-const origCondChange = condSel.onchange;
-condSel.onchange = function () {
-  if (origCondChange) origCondChange();
-  const showRep = rule.comboCond && rule.comboCond !== "none" && rule.comboCond !== "always";
-  repeatLbl.style.display = showRep ? "inline-flex" : "none";
-  if (!showRep) {
-    rule.comboRepeatWhileCond = false;
-    repeatChk.checked = false;
+  nextSkSel.onchange = function () {
+    stepObj.skKey = nextSkSel.value;
+    if (sIdx === 0) rule.comboNextSk = stepObj.skKey;
+    if (typeof saveAll === "function") saveAll();
+  };
+
+  stepRow.append(condSel, thenTxt, nextSkSel, repeatLbl);
+
+  if (sIdx > 0) {
+    const delStepBtn = mk("button", "background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;", "✖ 刪除此段");
+    delStepBtn.onclick = function () {
+      rule.comboChain.splice(sIdx, 1);
+      if (typeof saveAll === "function") saveAll();
+      syncPage2SkillRulesUI(true);
+    };
+    stepRow.appendChild(delStepBtn);
   }
-};
 
-comboWrap.append(condSel, thenTxt, nextSkSel, repeatLbl);
+  if (isActive && sIdx === rule.comboChain.length - 1 && rule.comboChain.length < 8) {
+    const addNextBtn = mk("button", "background:#312e81;border:1px solid #818cf8;color:#e0e7ff;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:bold;cursor:pointer;", "➕ 串接下一招");
+    addNextBtn.onclick = function () {
+      const nextUsed = new Set(usedInChain);
+      if (stepObj.skKey) nextUsed.add(stepObj.skKey);
+      const nextAuto = usableSkills.find(function (u) { return !nextUsed.has(u.key); }) || usableSkills[0];
+      rule.comboChain.push({
+        cond: "always",
+        skKey: nextAuto ? nextAuto.key : "",
+        repeat: false
+      });
+      if (typeof saveAll === "function") saveAll();
+      syncPage2SkillRulesUI(true);
+    };
+    stepRow.appendChild(addNextBtn);
+  }
+
+  comboWrap.appendChild(stepRow);
+});
 row.appendChild(comboWrap);
+
 
 
 rulesListWrap.appendChild(row);
@@ -6209,30 +6278,41 @@ function attachNoFlickerObserver() {
         if (typeof msg === "string" && msg.includes("施放") && msg.includes("《") && !msg.includes("🔗【條件連續技】")) {
           const c = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
           const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
-          if (c && Array.isArray(c.skillRules) && typeof SKILLS !== "undefined") {
+           if (c && Array.isArray(c.skillRules) && typeof SKILLS !== "undefined") {
             const matchedRule = c.skillRules.find(function (r) {
-              if (!r || !r.enabled || !r.skKey || !r.comboCond || r.comboCond === "none" || !r.comboNextSk) return false;
+              if (!r || !r.enabled || !r.skKey) return false;
+              const hasChain = (Array.isArray(r.comboChain) && r.comboChain.some(function (st) { return st && st.cond && st.cond !== "none" && st.skKey; })) ||
+                (r.comboCond && r.comboCond !== "none" && r.comboNextSk);
+              if (!hasChain) return false;
               const skObj = SKILLS[r.skKey];
               return skObj && msg.includes("《" + skObj.name);
             });
             if (matchedRule && !c._inComboChain) {
+              const chainList = (Array.isArray(matchedRule.comboChain) && matchedRule.comboChain.length > 0)
+                ? matchedRule.comboChain
+                : [{ cond: matchedRule.comboCond, skKey: matchedRule.comboNextSk, repeat: !!matchedRule.comboRepeatWhileCond }];
               const stNow = typeof getStats === "function" ? getStats(c) : c;
-              if (checkComboConditionMet(matchedRule.comboCond, c, stNow, mob)) {
-                c._inComboChain = true;
-                try {
-                  const maxChain = (matchedRule.comboRepeatWhileCond && matchedRule.comboCond !== "always") ? 5 : 1;
-                  const stopSpPct = (matchedRule.stopSpPct !== undefined) ? Number(matchedRule.stopSpPct) : 10;
-                  for (let step = 0; step < maxChain; step++) {
-                    if (step > 0) {
-                      if (!checkComboConditionMet(matchedRule.comboCond, c, stNow, mob)) break;
+              const stopSpPct = (matchedRule.stopSpPct !== undefined) ? Number(matchedRule.stopSpPct) : 10;
+              c._inComboChain = true;
+              try {
+                for (let cIdx = 0; cIdx < chainList.length; cIdx++) {
+                  const stepCfg = chainList[cIdx];
+                  if (!stepCfg || !stepCfg.cond || stepCfg.cond === "none" || !stepCfg.skKey) break;
+                  if (((c.sp || 0) / Math.max(1, stNow.maxSp || 50)) * 100 < stopSpPct) break;
+                  if (!checkComboConditionMet(stepCfg.cond, c, stNow, mob)) break;
+                  const maxRepeat = (stepCfg.repeat && stepCfg.cond !== "always") ? 5 : 1;
+                  for (let rep = 0; rep < maxRepeat; rep++) {
+                    if (rep > 0) {
+                      if (!checkComboConditionMet(stepCfg.cond, c, stNow, mob)) break;
                       if (((c.sp || 0) / Math.max(1, stNow.maxSp || 50)) * 100 < stopSpPct) break;
                     }
-                    executeFollowupComboSkill(idx, c, mob, matchedRule.comboCond, matchedRule.comboNextSk);
+                    executeFollowupComboSkill(idx, c, mob, stepCfg.cond, stepCfg.skKey);
                     if (mob && mob.curHp <= 0) break;
                   }
-                } finally {
-                  c._inComboChain = false;
+                  if (mob && mob.curHp <= 0) break;
                 }
+              } finally {
+                c._inComboChain = false;
               }
             }
           }
