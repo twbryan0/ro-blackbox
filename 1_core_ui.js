@@ -5197,7 +5197,9 @@ if (typeof addLog === "function") addLog(activeIdx, "🛡️ 精煉失敗！【"
 }
 saveAll(); renderUI();
 window._openRefineWorkshopModal(uid);
+};
 window._safeSocketCardPicker = function (cardIdx) {
+
   const cid = state.invCards[cardIdx];
   const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
   if (!cd) return;
