@@ -5685,4 +5685,3 @@ setInterval(renderPlagiarismSelector, 400);
   }, 500);
 })();
 
-
