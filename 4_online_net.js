@@ -566,11 +566,16 @@ const idx = parseInt(val.slice(3), 10);
 const eq = state.invEq[idx];
 if (!eq) return;
 state.invEq.splice(idx, 1);
+const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eq.dbId; }) : null;
+const cleanEqName = eq.name || (dbObj ? dbObj.name : String(eq.dbId || "").replace(/^(ex_|norm_|shop_)/, ""));
 const ref = eq.refine ? ("+" + eq.refine + " ") : "";
+const safeEqData = JSON.parse(JSON.stringify(eq));
+safeEqData.uid = Date.now() + Math.floor(Math.random() * 100000);
+safeEqData._unequipped = true;
 const payload = {
 kind: "equip",
-title: ref + eq.name,
-eqData: JSON.parse(JSON.stringify(eq)),
+title: ref + cleanEqName,
+eqData: safeEqData,
 cards: Array.isArray(eq.cards) ? eq.cards.slice() : [],
 qty: 1,
 price: price,
@@ -578,6 +583,7 @@ sellerUid: NET.uid,
 sellerNick: getPlayerNick(),
 ts: firebase.database.ServerValue.TIMESTAMP
 };
+
 db.ref("real_market").push(payload);
 window.sendWorldBroadcast("🏛️ 【" + getPlayerNick() + "】在真人拍賣行上架了《" + payload.title + "》，售價 " + fmtZ(price) + "！");
 } else if (val.startsWith("inv:")) {

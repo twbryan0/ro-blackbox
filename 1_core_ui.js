@@ -3220,9 +3220,17 @@ function cleanInvalidInvEq() {
   ensureAllShopEquipsInDB();
   if (typeof state === "undefined" || !Array.isArray(state.invEq)) return;
   if (typeof EQ_DB === "undefined" || !Array.isArray(EQ_DB)) return;
+  const usedUids = new Set();
   const fixedList = [];
   state.invEq.forEach(function (it) {
     if (!it || !it.dbId) return;
+    if (!it.uid || usedUids.has(String(it.uid))) {
+      window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
+      it.uid = Date.now() + "_" + window._roEqUidSeq;
+    }
+
+    usedUids.add(String(it.uid));
+
     if (EQ_DB.some(function (e) { return e.id === it.dbId; })) {
       fixedList.push(it);
       return;
@@ -3234,11 +3242,12 @@ function cleanInvalidInvEq() {
       let found = EQ_DB.find(function (e) { return e.name === cleanName || e.id === cleanName; });
       if (!found) {
         const roSp = (typeof window.getROEquipSpecByName === "function") ? window.getROEquipSpecByName(cleanName) : null;
+        const guessSlot = /盾/.test(cleanName) ? "shield" : (/甲|袍|襯衣|衣/.test(cleanName) ? "armor" : (/披|斗篷|圍巾/.test(cleanName) ? "garment" : (/靴/.test(cleanName) ? "shoes" : (/戒|髮夾|別針|徽章/.test(cleanName) ? "acc" : (/帽|頭|冠|鏡|罩|耳飾|翅膀|卷軸|咬花/.test(cleanName) ? "head_top" : "weapon")))));
         found = {
-          id: "shop_" + cleanName,
-          name: cleanName,
-          slot: "weapon",
-          hand: "1h",
+          id: it.dbId,
+          name: cleanName || "未知裝備",
+          slot: guessSlot,
+          hand: /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(cleanName) ? "2h" : "1h",
           atk: (roSp && roSp.atk) || 20,
           matk: (roSp && roSp.matk) || 0,
           def: (roSp && roSp.def) || 0,
@@ -3246,6 +3255,7 @@ function cleanInvalidInvEq() {
         };
         EQ_DB.push(found);
       }
+
       fixedList.push({
         uid: it.uid || (Date.now() + Math.random()),
         dbId: found.id,
@@ -5145,7 +5155,6 @@ window._wpnObserverAttached = true;
 
   setInterval(hookComboOnAddLog, 300);
 
-
 try { ensureAllShopEquipsInDB(); } catch (e) {}
 setTimeout(function () {
 cleanInvalidInvEq();
@@ -5502,12 +5511,23 @@ setInterval(renderPlagiarismSelector, 400);
           if (c && c.equip && c.equip[slotKey]) {
             c.equip[slotKey]._unequipped = true;
           }
+          if (slotKey === "r_hand" || slotKey === "l_hand") {
+            const wWin = document.getElementById("ro-classic-mid-win");
+            if (wWin) wWin.dataset.lastSig = "";
+          }
         }
       } catch (e) {}
-      return origUnequipSlot.apply(this, arguments);
+      const res = origUnequipSlot.apply(this, arguments);
+      try {
+        cleanInvalidInvEq();
+        if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
+      } catch (e) {}
+
+      return res;
     };
     unequipSlot._protectWrapped = true;
   }
+
   wrapEquipItem();
   wrapUnequipSlot();
   setInterval(function () {

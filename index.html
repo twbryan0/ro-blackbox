@@ -616,48 +616,63 @@ if (idx === activeIdx) renderUI();
 }
 function equipItem(uid) {
 const c = state.chars[activeIdx];
-const invIdx = state.invEq.findIndex(function(x) { return x.uid === uid; });
+if (!c || !Array.isArray(state.invEq)) return;
+const invIdx = state.invEq.findIndex(function(x) { return String(x.uid) === String(uid); });
 if (invIdx === -1) return;
 const item = state.invEq[invIdx];
-const db = EQ_DB.find(function(x) { return x.id === item.dbId; });
-let targetSlot = db.slot;
-if (db.slot === "weapon") {
+const db = EQ_DB.find(function(x) { return x.id === item.dbId; }) || {
+  id: item.dbId,
+  name: String(item.dbId || "").replace(/^(ex_|norm_|shop_)/, ""),
+  slot: "weapon",
+  hand: /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(item.dbId || "")) ? "2h" : "1h"
+};
+let targetSlot = db.slot || "weapon";
+if (targetSlot === "weapon") {
 if (db.hand === "2h") {
 unequipSlot("r_hand", true);
 unequipSlot("l_hand", true);
 targetSlot = "r_hand";
 } else {
 const rItem = c.equip.r_hand ? EQ_DB.find(function(x) { return x.id === c.equip.r_hand.dbId; }) : null;
-if (rItem && rItem.hand === "2h") {
+const rIs2h = (rItem && rItem.hand === "2h") || (c.equip.r_hand && /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(c.equip.r_hand.dbId || "")));
+if (rIs2h) {
 unequipSlot("r_hand", true);
 targetSlot = "r_hand";
-} else if (c.equip.r_hand && !c.equip.l_hand && JOBS[c.job].dual) {
+} else if (c.equip.r_hand && !c.equip.l_hand && JOBS[c.job] && JOBS[c.job].dual) {
 targetSlot = "l_hand";
 } else {
 unequipSlot("r_hand", true);
 targetSlot = "r_hand";
 }
 }
-} else if (db.slot === "shield") {
+} else if (targetSlot === "shield") {
 const rItem = c.equip.r_hand ? EQ_DB.find(function(x) { return x.id === c.equip.r_hand.dbId; }) : null;
-if (rItem && rItem.hand === "2h") unequipSlot("r_hand", true);
+const rIs2h = (rItem && rItem.hand === "2h") || (c.equip.r_hand && /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(c.equip.r_hand.dbId || "")));
+if (rIs2h) unequipSlot("r_hand", true);
 unequipSlot("l_hand", true);
 targetSlot = "l_hand";
-} else if (db.slot === "acc") {
+} else if (targetSlot === "acc") {
 targetSlot = !c.equip.acc1 ? "acc1" : (!c.equip.acc2 ? "acc2" : "acc1");
 unequipSlot(targetSlot, true);
 } else {
 unequipSlot(targetSlot, true);
 }
-state.invEq.splice(invIdx, 1);
+const realIdx = state.invEq.indexOf(item);
+if (realIdx !== -1) state.invEq.splice(realIdx, 1);
 c.equip[targetSlot] = item;
-addLog(activeIdx, "裝備了【+" + item.refine + " " + db.name + "】於 [" + SLOTS.find(function(s) { return s.key === targetSlot; }).name + "]", "log-sys");
+addLog(activeIdx, "裝備了【+" + (item.refine || 0) + " " + db.name + "】於 [" + (SLOTS.find(function(s) { return s.key === targetSlot; }) || { name: targetSlot }).name + "]", "log-sys");
 saveAll(); renderUI();
 }
 function unequipSlot(slotKey, silent) {
 const c = state.chars[activeIdx];
-if (!c.equip[slotKey]) return;
-const item = c.equip[slotKey];
+if (!c || !c.equip || !c.equip[slotKey]) return;
+const item = Object.assign({}, c.equip[slotKey]);
+if (!item.uid || state.invEq.some(function(x) { return String(x.uid) === String(item.uid); })) {
+  window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
+  item.uid = Date.now() + "_" + window._roEqUidSeq;
+}
+
+item._unequipped = true;
 state.invEq.push(item);
 c.equip[slotKey] = null;
 if (!silent) { saveAll(); renderUI(); }
