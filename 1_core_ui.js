@@ -1024,23 +1024,50 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
   };
   chkLbl.append(chk, mk("span", "", "⚙️ 升級依序自動配點"));
 
-  const presetWrap = mk("div", "display:flex;align-items:center;gap:4px;");
-  const pSel = mk("select", "background:#1e293b;color:#facc15;border:1px solid #475569;border-radius:3px;padding:2px 4px;font-size:11px;max-width:165px;");
-  const presets = window.STAT_BUILD_PRESETS || {};
-  Object.keys(presets).forEach(function (pk) {
+  if (typeof state !== "undefined" && (!state.customStatPresets || typeof state.customStatPresets !== "object")) {
+    state.customStatPresets = {};
+  }
+  const customPresets = (typeof state !== "undefined" && state.customStatPresets) ? state.customStatPresets : {};
+  const builtinPresets = window.STAT_BUILD_PRESETS || {};
+  const allPresets = Object.assign({}, builtinPresets, customPresets);
+
+  const presetWrap = mk("div", "display:flex;align-items:center;gap:4px;flex-wrap:wrap;");
+  const pSel = mk("select", "background:#1e293b;color:#facc15;border:1px solid #475569;border-radius:3px;padding:2px 4px;font-size:11px;max-width:155px;");
+
+  if (Object.keys(customPresets).length > 0) {
+    const grpCustom = document.createElement("optgroup");
+    grpCustom.label = "⭐ 我的自訂保存方案 (可跨角複製)";
+    Object.keys(customPresets).forEach(function (ck) {
+      const opt = document.createElement("option");
+      opt.value = ck;
+      opt.textContent = customPresets[ck].name;
+      if (aCfg.preset === ck) opt.selected = true;
+      grpCustom.appendChild(opt);
+    });
+    pSel.appendChild(grpCustom);
+  }
+
+  const grpBuilt = document.createElement("optgroup");
+  grpBuilt.label = "📚 內建流派預設";
+  Object.keys(builtinPresets).forEach(function (pk) {
     const opt = document.createElement("option");
     opt.value = pk;
-    opt.textContent = presets[pk].name;
+    opt.textContent = builtinPresets[pk].name;
     if (aCfg.preset === pk) opt.selected = true;
-    pSel.appendChild(opt);
+    grpBuilt.appendChild(opt);
   });
+  pSel.appendChild(grpBuilt);
+
   pSel.onchange = function () {
-    const chosen = presets[pSel.value];
+    const chosen = allPresets[pSel.value];
     aCfg.preset = pSel.value;
     if (chosen) {
       aCfg.steps = chosen.steps.map(function (s) { return { stat: s.stat, target: s.target }; });
       if (aCfg.enabled && typeof window.runAutoAllocateStats === "function") {
         window.runAutoAllocateStats(activeIdx, false);
+      }
+      if (typeof addLog === "function") {
+        addLog(activeIdx, "📋 已複製套用配點方案：【" + chosen.name + "】！", "log-sys");
       }
     }
     if (typeof saveAll === "function") saveAll();
@@ -1048,9 +1075,10 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
     renderClassicLayout();
   };
 
-  const applyBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;padding:2px 6px;font-size:11px;border-radius:3px;font-weight:bold;", "重置序列");
+  const applyBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;padding:2px 6px;font-size:11px;border-radius:3px;font-weight:bold;", "套用");
+  applyBtn.title = "將選單中的方案複製覆蓋到目前角色";
   applyBtn.onclick = function () {
-    const chosen = presets[pSel.value];
+    const chosen = allPresets[pSel.value];
     if (!chosen) return;
     aCfg.preset = pSel.value;
     aCfg.steps = chosen.steps.map(function (s) { return { stat: s.stat, target: s.target }; });
@@ -1064,9 +1092,56 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
     win.dataset.lastSig = "";
     renderClassicLayout();
   };
-  presetWrap.append(pSel, applyBtn);
+
+  const savePresetBtn = mk("button", "background:#059669;border:1px solid #34d399;color:#fff;padding:2px 6px;font-size:11px;border-radius:3px;font-weight:bold;", "💾 保存方案");
+  savePresetBtn.title = "將目前角色的配點步驟存成共用方案，方便複製給其他角色";
+  savePresetBtn.onclick = function () {
+    if (!Array.isArray(aCfg.steps) || aCfg.steps.length === 0) {
+      alert("目前配點序列是空的，請先新增至少 1 個目標再保存！");
+      return;
+    }
+    const defaultName = (c.name || "自訂") + "配點方案";
+    const inputName = prompt("請輸入要保存的配點方案名稱（保存後可於所有角色下拉複製套用）：", defaultName);
+    if (!inputName || !inputName.trim()) return;
+    const cleanName = inputName.trim().slice(0, 18);
+    let targetKey = Object.keys(customPresets).find(function (k) {
+      return customPresets[k] && customPresets[k].name === ("⭐ " + cleanName);
+    });
+    if (targetKey && !confirm("已存在同名方案【" + cleanName + "】，確定要覆蓋更新嗎？")) return;
+    if (!targetKey) targetKey = "custom_" + Date.now();
+    customPresets[targetKey] = {
+      name: "⭐ " + cleanName,
+      steps: aCfg.steps.map(function (s) { return { stat: s.stat, target: s.target }; })
+    };
+    aCfg.preset = targetKey;
+    if (typeof saveAll === "function") saveAll();
+    if (typeof addLog === "function") {
+      addLog(activeIdx, "💾 已保存共用配點方案【" + cleanName + "】（共 " + aCfg.steps.length + " 階段），其他角色可直接下拉選取複製！", "log-sys");
+    }
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+  };
+
+  presetWrap.append(pSel, applyBtn, savePresetBtn);
+
+  if (customPresets[pSel.value]) {
+    const delPresetBtn = mk("button", "background:#991b1b;border:1px solid #ef4444;color:#fff;padding:2px 5px;font-size:11px;border-radius:3px;", "🗑️");
+    delPresetBtn.title = "刪除目前選取的自訂方案";
+    delPresetBtn.onclick = function () {
+      const target = customPresets[pSel.value];
+      if (!target || !confirm("確定要刪除自訂方案【" + target.name + "】嗎？")) return;
+      delete customPresets[pSel.value];
+      aCfg.preset = "phys_agi";
+      if (typeof saveAll === "function") saveAll();
+      win.dataset.lastSig = "";
+      renderClassicLayout();
+    };
+    presetWrap.appendChild(delPresetBtn);
+  }
+
   topBar.append(chkLbl, presetWrap);
   autoWrap.appendChild(topBar);
+
 
   // 階段目標隊列清單
   const queueBox = mk("div", "display:flex;flex-direction:column;gap:3px;max-height:145px;overflow-y:auto;padding:4px;background:#141b29;border:1px solid #263345;border-radius:4px;margin-bottom:5px;");
