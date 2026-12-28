@@ -5679,20 +5679,32 @@ function renderVAuctionModal(onlyBody) {
     body.appendChild(banner);
     if (!info.hasStore) return;
 
-    let sellEntries = [];
+       let sellEntries = [];
     if (curAucFilter === "all" || curAucFilter === "eq") {
+      const eqGrpMap = new Map();
       (Array.isArray(state.invEq) ? state.invEq : []).forEach(function (it) {
         const meta = getAucEquipFullMeta(it.dbId, "");
         if (!matchAucSlotFilter(meta.slotKey, curAucSlotFilter) || !matchAucJobFam(meta, curAucJobFilter)) return;
         if (curAucOnlyWearable && curChar && typeof window.checkCharCanEquip === "function" && !window.checkCharCanEquip(curChar, it.dbId).ok) return;
         const baseP = getNpcEquipBasePrice(meta.db);
         const sellP = Math.floor(((it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP) * info.mult);
-        const title = "+" + (it.refine || 0) + " " + meta.rawName;
+        const cardSig = Array.isArray(it.cards) ? it.cards.join(",") : "";
+        const title = "+" + (it.refine || 0) + " " + meta.rawName + (cardSig ? " [已插卡]" : "");
         if (kw && !(title + " " + meta.line).toLowerCase().includes(kw)) return;
-        sellEntries.push({ kind: "eq", uid: it.uid, refine: it.refine || 0, price: sellP, title: title, sub: meta.line, badge: "⚔️ 裝備" });
+        const gKey = meta.rawName + "|" + (it.refine || 0) + "|" + cardSig;
+        if (!eqGrpMap.has(gKey)) {
+          const ent = { kind: "eq", uids: [it.uid], hasCards: cardSig.length > 0, refine: it.refine || 0, price: sellP, title: title, sub: meta.line, badge: "⚔️ 裝備", count: 1 };
+          eqGrpMap.set(gKey, ent);
+          sellEntries.push(ent);
+        } else {
+          const exist = eqGrpMap.get(gKey);
+          exist.uids.push(it.uid);
+          exist.count++;
+        }
       });
     }
     if ((curAucFilter === "all" || curAucFilter === "card") && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable) {
+      const cardGrpMap = new Map();
       (Array.isArray(state.invCards) ? state.invCards : []).forEach(function (cid, cIdx) {
         const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
         if (!cd) return;
@@ -5700,14 +5712,23 @@ function renderVAuctionModal(onlyBody) {
         const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
         const sellP = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
         if (kw && !(cd.name + " " + (cd.desc || "")).toLowerCase().includes(kw)) return;
-        sellEntries.push({ kind: "card", cIdx: cIdx, refine: 0, price: sellP, title: cd.name, sub: cd.desc || "卡片", badge: "🃏 卡片" });
+        const cKey = cd.name;
+        if (!cardGrpMap.has(cKey)) {
+          const ent = { kind: "card", cIdxs: [cIdx], cardName: cd.name, refine: 0, price: sellP, title: cd.name, sub: cd.desc || "卡片", badge: "🃏 卡片", count: 1 };
+          cardGrpMap.set(cKey, ent);
+          sellEntries.push(ent);
+        } else {
+          const exist = cardGrpMap.get(cKey);
+          exist.cIdxs.push(cIdx);
+          exist.count++;
+        }
       });
     }
     if ((curAucFilter === "all" || curAucFilter === "ore") && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable) {
       [{ k: "ori", n: "神之金屬", b: 75000 }, { k: "elu", n: "鋁", b: 60000 }, { k: "concOri1", n: "1階 濃縮神之金屬", b: 350000 }, { k: "concElu1", n: "1階 濃縮鋁", b: 290000 }, { k: "concOri2", n: "2階 濃縮強神之金屬", b: 1600000 }, { k: "concElu2", n: "2階 濃縮強鋁", b: 1360000 }, { k: "concOri3", n: "3階 濃縮神之金屬", b: 7200000 }, { k: "concElu3", n: "3階 濃縮鋁", b: 6240000 }, { k: "concOri4", n: "4階 濃縮神之金屬", b: 39000000 }, { k: "concElu4", n: "4階 濃縮鋁", b: 34200000 }, { k: "concOri5", n: "5階 濃縮神之金屬", b: 244000000 }, { k: "concElu5", n: "5階 濃縮鋁", b: 215200000 }].forEach(function (om) {
         const cnt = state[om.k] || 0;
         if (cnt <= 0 || (kw && !om.n.toLowerCase().includes(kw))) return;
-        sellEntries.push({ kind: "ore", oreKey: om.k, refine: 0, price: Math.floor(om.b * 1.45), title: om.n + "（持有 " + cnt + " 顆）", sub: "稀有礦石高價收購（溢價 +45%）", badge: "💎 礦石" });
+        sellEntries.push({ kind: "ore", oreKey: om.k, oreName: om.n, refine: 0, price: Math.floor(om.b * 1.45), title: om.n, sub: "稀有礦石高價收購（溢價 +45%）", badge: "💎 礦石", count: cnt });
       });
     }
     if (curAucSort === "price_asc") sellEntries.sort(function (a, b) { return a.price - b.price; });
@@ -5717,18 +5738,65 @@ function renderVAuctionModal(onlyBody) {
 
     sellEntries.forEach(function (ent) {
       const r = mk("div", "background:#1e293b;border:1px solid #334155;padding:6px 8px;border-radius:5px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;");
-      const left = mk("div", "line-height:1.45;");
-      left.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "[" + ent.badge + "] " + ent.title));
+      const left = mk("div", "line-height:1.45;min-width:0;flex:1;");
+      const tLine = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+      tLine.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "[" + ent.badge + "] " + ent.title));
+      if (ent.count > 1) {
+        const unitLabel = ent.kind === "eq" ? "件" : (ent.kind === "card" ? "張" : "顆");
+        tLine.appendChild(mk("span", "background:#0f766e;color:#ccfbf1;border:1px solid #14b8a6;font-size:11px;font-weight:bold;padding:0 6px;border-radius:10px;", "× " + ent.count + " " + unitLabel));
+      }
+      left.appendChild(tLine);
       left.appendChild(mk("div", "color:#93c5fd;", ent.sub));
-      left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "收購價：" + ent.price.toLocaleString() + " Zeny"));
-      const sb = mk("button", "background:#059669;font-size:11px;flex-shrink:0;", ent.kind === "ore" ? "賣1顆" : "賣給玩家");
+      left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單件收購價：" + ent.price.toLocaleString() + " Zeny" + (ent.count > 1 ? ("（全賣總計：" + (ent.price * ent.count).toLocaleString() + " Zeny）") : "")));
+
+      const execBatchSellAuc = function (sellNum) {
+        const totGain = ent.price * sellNum;
+        if (!confirm("💰 確定要將 " + sellNum + " 個【" + ent.title + "】賣給虛擬玩家，換取 " + totGain.toLocaleString() + " Zeny 嗎？")) return;
+        if (ent.kind === "eq") {
+          const uidSet = new Set(ent.uids.slice(0, sellNum).map(String));
+          for (let i = state.invEq.length - 1; i >= 0; i--) {
+            if (uidSet.has(String(state.invEq[i].uid))) state.invEq.splice(i, 1);
+          }
+        } else if (ent.kind === "card") {
+          const sortedIdxs = ent.cIdxs.slice(0, sellNum).sort(function (a, b) { return b - a; });
+          sortedIdxs.forEach(function (ci) { state.invCards.splice(ci, 1); });
+        } else if (ent.kind === "ore") {
+          state[ent.oreKey] = Math.max(0, (state[ent.oreKey] || 0) - sellNum);
+        }
+        state.zeny = (state.zeny || 0) + totGain;
+        if (typeof addLog === "function") addLog(activeIdx, "💰 透過《開設採購商店》批量將【" + ent.title + " ×" + sellNum + "】高價賣給虛擬玩家，獲得 +" + totGain.toLocaleString() + " Zeny！", "log-drop");
+        if (typeof saveAll === "function") saveAll();
+        if (typeof renderUI === "function") renderUI();
+        renderVAuctionModal(true);
+      };
+
+      const btnWrap = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
+      if (ent.count > 1 && !ent.hasCards) {
+        const sbCustom = mk("button", "background:#0369a1;border-color:#38bdf8;color:#fff;font-size:11px;font-weight:bold;white-space:nowrap;", "賣N個");
+        sbCustom.title = "自填要賣給虛擬玩家的數量（1 ~ " + ent.count + "）";
+        sbCustom.onclick = function () {
+          const raw = prompt("請輸入要賣給虛擬玩家的【" + ent.title + "】數量（1 ~ " + ent.count + "，單價 " + ent.price.toLocaleString() + "z）：", String(ent.count - 1));
+          if (raw === null) return;
+          const n = Math.floor(Number(raw));
+          if (!Number.isInteger(n) || n < 1 || n > ent.count) { alert("⚠️ 請輸入 1 到 " + ent.count + " 之間的有效整數！"); return; }
+          execBatchSellAuc(n);
+        };
+        const sbAll = mk("button", "background:#b45309;border-color:#f59e0b;color:#fff;font-size:11px;font-weight:bold;white-space:nowrap;", "全賣(" + ent.count + ")");
+        sbAll.onclick = function () { execBatchSellAuc(ent.count); };
+        btnWrap.append(sbCustom, sbAll);
+      }
+
+
+      const sb = mk("button", "background:#059669;font-size:11px;white-space:nowrap;", ent.kind === "ore" ? "賣1顆" : "賣給玩家");
       sb.onclick = function () {
-        if (ent.kind === "eq") window._sellToVirtualPlayer("eq", ent.uid, 1);
-        else if (ent.kind === "card") window._sellToVirtualPlayer("card", ent.cIdx, 1);
+        if (ent.kind === "eq") window._sellToVirtualPlayer("eq", ent.uids[0], 1);
+        else if (ent.kind === "card") window._sellToVirtualPlayer("card", ent.cIdxs[0], 1);
         else if (ent.kind === "ore") window._sellToVirtualPlayer("ore", ent.oreKey, 1);
       };
-      r.append(left, sb); body.appendChild(r);
+      btnWrap.appendChild(sb);
+      r.append(left, btnWrap); body.appendChild(r);
     });
+
   }
 }
 
@@ -6233,12 +6301,10 @@ window.renderBankWith12Cats = function () {
       btns.append(bEq, bRef);
       if (stackCnt > 1 && (!item.cards || item.cards.length === 0)) {
         const isRefinedStack = (item.refine || 0) > 0;
-        const bSellAll = mk("button", "white-space:nowrap;background:#991b1b;border-color:#f87171;color:#fecaca;font-size:11px;", "全賣(" + stackCnt + ")");
-        bSellAll.title = "一鍵賣出這堆全部 " + stackCnt + " 件裝備";
-        bSellAll.onclick = function () {
-          if (isRefinedStack && !confirm("⚠️ 確定要一鍵賣出全部 " + stackCnt + " 件【+" + item.refine + " " + db.name + "】嗎？")) return;
+        const execSellEqStack = function (sellNum) {
+          if (isRefinedStack && !confirm("⚠️ 確定要賣出 " + sellNum + " 件【+" + item.refine + " " + db.name + "】嗎？")) return;
           let gain = 0;
-          const uidSet = new Set(grp.items.map(function (x) { return String(x.uid); }));
+          const uidSet = new Set(grp.items.slice(0, sellNum).map(function (x) { return String(x.uid); }));
           for (let i = state.invEq.length - 1; i >= 0; i--) {
             if (uidSet.has(String(state.invEq[i].uid))) {
               gain += calcEquipSellPrice(state.invEq[i]);
@@ -6246,12 +6312,25 @@ window.renderBankWith12Cats = function () {
             }
           }
           state.zeny = (state.zeny || 0) + gain;
-          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【+" + (item.refine || 0) + " " + db.name + " ×" + stackCnt + "】獲得 +" + gain.toLocaleString() + " Zeny！", "log-sys");
+          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【+" + (item.refine || 0) + " " + db.name + " ×" + sellNum + "】獲得 +" + gain.toLocaleString() + " Zeny！", "log-sys");
           if (typeof saveAll === "function") saveAll();
           if (typeof renderUI === "function") renderUI();
         };
-        btns.appendChild(bSellAll);
+        const bSellCustom = mk("button", "white-space:nowrap;background:#0369a1;border-color:#38bdf8;color:#fff;font-size:11px;", "賣N件");
+        bSellCustom.title = "自填要賣出的裝備件數（1 ~ " + stackCnt + "）";
+        bSellCustom.onclick = function () {
+          const raw = prompt("請輸入要賣出的【+" + (item.refine || 0) + " " + db.name + "】件數（1 ~ " + stackCnt + "）：", String(stackCnt - 1));
+          if (raw === null) return;
+          const n = Math.floor(Number(raw));
+          if (!Number.isInteger(n) || n < 1 || n > stackCnt) { alert("⚠️ 請輸入 1 到 " + stackCnt + " 之間的有效整數！"); return; }
+          execSellEqStack(n);
+        };
+        const bSellAll = mk("button", "white-space:nowrap;background:#991b1b;border-color:#f87171;color:#fecaca;font-size:11px;", "全賣(" + stackCnt + ")");
+        bSellAll.title = "一鍵賣出這堆全部 " + stackCnt + " 件裝備";
+        bSellAll.onclick = function () { execSellEqStack(stackCnt); };
+        btns.append(bSellCustom, bSellAll);
       }
+
 
       row.append(leftInfo, btns);
       invBox.appendChild(row);
@@ -6265,21 +6344,29 @@ window.renderBankWith12Cats = function () {
     } else if (curBankSort === "asc") {
       cardDisplayList.sort(function (a, b) { return getBankCardSortScore(a.cid) - getBankCardSortScore(b.cid); });
     }
-    const cardGroups = [];
+       const cardGroups = [];
     const cardGroupMap = new Map();
     cardDisplayList.forEach(function (entry) {
       const cd = resolveCardMeta(entry.cid);
       const cKey = cd.name || entry.cid;
       if (!cardGroupMap.has(cKey)) {
-        const cg = { cd: cd, firstIdx: entry.idx, count: 1 };
+        const cg = { cd: cd, firstIdx: entry.idx, idxs: [entry.idx], count: 1 };
         cardGroupMap.set(cKey, cg);
         cardGroups.push(cg);
       } else {
-        cardGroupMap.get(cKey).count++;
+        const existCg = cardGroupMap.get(cKey);
+        existCg.idxs.push(entry.idx);
+        existCg.count++;
       }
     });
+    const calcCardNpcSellPrice = function (cd) {
+      const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+      const baseVal = (cd.name || "").includes("MVP") || sumStat >= 160 ? 2500000 : ((typeof SET_CORE_CARDS !== "undefined" && SET_CORE_CARDS.has(cd.name)) || sumStat >= 55 ? 250000 : 15000);
+      return hasMerchantDiscount() ? Math.floor(baseVal * 1.24) : baseVal;
+    };
     cardGroups.forEach(function (cg) {
       const cd = cg.cd, idx = cg.firstIdx;
+      const unitSell = calcCardNpcSellPrice(cd);
       renderedCnt++;
       const row = mk("div", "", "");
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
@@ -6292,11 +6379,54 @@ window.renderBankWith12Cats = function () {
       left.appendChild(cTitle);
       left.appendChild(mk("div", "font-size:11px;color:#93c5fd;margin-top:2px;", cd.desc || "全部位通用卡片"));
 
-      const bSock = mk("button", "white-space:nowrap;flex-shrink:0;", "鑲嵌");
+      const btnWrap = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
+      const bSock = mk("button", "white-space:nowrap;", "鑲嵌");
       bSock.onclick = function () { if (typeof socketCard === "function") socketCard(idx); };
-      row.append(left, bSock);
+      btnWrap.appendChild(bSock);
+
+      if (cg.count > 1) {
+        const execSellCardStack = function (sellNum) {
+          const totalGain = unitSell * sellNum;
+          if (!confirm("🃏 確定要賣出 " + sellNum + " 張【" + cd.name + "】換取 " + totalGain.toLocaleString() + " Zeny 嗎？")) return;
+          const sortedIdxs = cg.idxs.slice(0, sellNum).sort(function (a, b) { return b - a; });
+          sortedIdxs.forEach(function (ci) { state.invCards.splice(ci, 1); });
+          state.zeny = (state.zeny || 0) + totalGain;
+          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【" + cd.name + " ×" + sellNum + "】獲得 +" + totalGain.toLocaleString() + " Zeny！", "log-sys");
+          if (typeof saveAll === "function") saveAll();
+          if (typeof renderUI === "function") renderUI();
+        };
+        const bSellCustomCard = mk("button", "white-space:nowrap;background:#0369a1;border-color:#38bdf8;color:#fff;font-size:11px;", "賣N張");
+        bSellCustomCard.title = "自填要賣出的卡片張數（1 ~ " + cg.count + "）";
+        bSellCustomCard.onclick = function () {
+          const raw = prompt("請輸入要賣出的【" + cd.name + "】張數（1 ~ " + cg.count + "，單張 " + unitSell.toLocaleString() + "z）：", String(cg.count - 1));
+          if (raw === null) return;
+          const n = Math.floor(Number(raw));
+          if (!Number.isInteger(n) || n < 1 || n > cg.count) { alert("⚠️ 請輸入 1 到 " + cg.count + " 之間的有效整數！"); return; }
+          execSellCardStack(n);
+        };
+        const bSellAllCard = mk("button", "white-space:nowrap;background:#991b1b;border-color:#f87171;color:#fecaca;font-size:11px;", "全賣(" + cg.count + ")");
+        bSellAllCard.title = "一鍵賣出全部 " + cg.count + " 張【" + cd.name + "】換取 " + (unitSell * cg.count).toLocaleString() + " Zeny";
+        bSellAllCard.onclick = function () { execSellCardStack(cg.count); };
+        btnWrap.append(bSellCustomCard, bSellAllCard);
+      }
+
+
+      const bSellCard = mk("button", "white-space:nowrap;background:#b91c1c;border-color:#ef4444;color:#fff;", "賣出");
+      bSellCard.title = "賣出 1 張【" + cd.name + "】換取 " + unitSell.toLocaleString() + " Zeny";
+      bSellCard.onclick = function () {
+        if (!confirm("🃏 確定要賣出 1 張【" + cd.name + "】換取 " + unitSell.toLocaleString() + " Zeny 嗎？")) return;
+        state.invCards.splice(idx, 1);
+        state.zeny = (state.zeny || 0) + unitSell;
+        if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 賣出【" + cd.name + "】獲得 +" + unitSell.toLocaleString() + " Zeny！", "log-sys");
+        if (typeof saveAll === "function") saveAll();
+        if (typeof renderUI === "function") renderUI();
+      };
+      btnWrap.appendChild(bSellCard);
+
+      row.append(left, btnWrap);
       invBox.appendChild(row);
     });
+
   }
 
 
