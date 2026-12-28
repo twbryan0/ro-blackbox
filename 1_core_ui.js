@@ -5207,7 +5207,8 @@ potBtnForAuto.parentNode.insertBefore(autoBtn, potBtnForAuto.nextSibling);
 }
 if (autoBtn) updateAutoSellBtnStyle(autoBtn);
 
-const facilityParent = townBar || (potBtnForAuto && potBtnForAuto.parentNode);
+const facilityParent = document.getElementById("ro-mid-town-grid") || townBar || (potBtnForAuto && potBtnForAuto.parentNode);
+
 const guideBtn = document.getElementById("btn-open-dropguide");
 if (guideBtn && facilityParent && guideBtn.parentElement !== facilityParent) {
 guideBtn.style.cssText = "background:#16a085;border-color:#1abc9c;font-weight:bold;padding:4px 8px;white-space:nowrap;";
@@ -5237,11 +5238,29 @@ aucBtn.style.cssText = "background:#b45309;border-color:#f59e0b;font-weight:bold
 aucBtn.onclick = window.toggleVAuctionModal;
 facilityParent.appendChild(aucBtn);
 }
-const wikiBtn = document.getElementById("btn-open-wiki");
-if (wikiBtn && facilityParent && wikiBtn.parentElement !== facilityParent) {
-wikiBtn.style.cssText = "background:#2563eb;border-color:#60a5fa;font-weight:bold;padding:4px 8px;white-space:nowrap;";
-facilityParent.appendChild(wikiBtn);
+let wikiBtn = document.getElementById("btn-open-wiki");
+if (!wikiBtn && facilityParent) {
+  wikiBtn = document.createElement("button");
+  wikiBtn.id = "btn-open-wiki";
+  wikiBtn.textContent = "🔍 百科查詢";
+  wikiBtn.onclick = function () {
+    const wm = document.getElementById("ro-wiki-modal");
+    if (!wm) return;
+    if (wm.style.display === "none") {
+      if (typeof window.renderWikiModal === "function") window.renderWikiModal();
+      wm.style.display = "block";
+    } else {
+      wm.style.display = "none";
+    }
+  };
 }
+if (wikiBtn && facilityParent) {
+  wikiBtn.style.cssText = "background:#2563eb;border-color:#60a5fa;font-weight:bold;padding:4px 8px;font-size:11px;white-space:nowrap;";
+  if (wikiBtn.parentElement !== facilityParent) facilityParent.appendChild(wikiBtn);
+  const pBtn = document.getElementById("btn-pick-visible-chars");
+  if (pBtn && pBtn.parentElement === facilityParent) facilityParent.appendChild(pBtn);
+}
+
 if (townBar && typeof state !== "undefined") {
 let statusRight = document.getElementById("ro-town-right-status");
 if (!statusRight) {
