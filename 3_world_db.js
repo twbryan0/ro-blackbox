@@ -1690,7 +1690,153 @@ const fullMaps = {
 "虎人卡片": { target: "shoes", atk: 18, crit: 5, desc: "鞋子卡: STR+2, 暴擊傷害+5% (原版虎人卡)" },
 "舞獅卡片": { target: "armor", atk: 15, def: 8, desc: "鎧甲卡: 攻擊時機率使敵人陷入混亂/暈眩, ATK+15 (原版舞獅卡)" },
 "假面鬼卡片": { target: "head_top", matk: 20, crit: 5, desc: "頭飾卡: INT+1, LUK+1, 攻擊機率發動《沉默之術》 (原版假面鬼卡)" },
-"無頭騎士卡片": { target: "weapon", atk: 25, raceDemon: 0.20, desc: "武器卡: 對惡魔系魔物物理傷害+20%, ATK+25 (原版無頭騎士卡)" }
+"無頭騎士卡片": { target: "weapon", atk: 25, raceDemon: 0.20, desc: "武器卡: 對惡魔系魔物物理傷害+20%, ATK+25 (原版無頭騎士卡)" },
+
+// --- 補齊經典／副本／三轉與四轉全系列正版卡片 ---
+"狼卡片": { target: "weapon", atk: 15, crit: 1, desc: "武器卡: ATK+15, CRIT+1 (原版狼卡)" },
+"波波利卡片": { target: "shield", resPoison: 0.20, def: 3, desc: "盾牌卡: 毒屬性攻擊耐性+20%, DEF+3 (原版波波利卡)" },
+"蒼蠅卡片": { target: "garment", flee: 6, aspd: 0.01, desc: "披肩卡: AGI+3 (FLEE+3, 攻速提升，原版蒼蠅卡)" },
+"獵蠅卡片": { target: "weapon", lifeSteal: true, atk: 5, desc: "武器卡: 物理攻擊時 3% 機率將 15% 傷害吸收為 HP (原版獵蠅卡)" },
+"森靈卡片": { target: "head_top", hp: 80, def: 2, desc: "頭飾卡: VIT+1 (原版森靈卡)" },
+"艾吉歐蜈蚣卡片": { target: "armor", def: 4, resPoison: 0.25, desc: "鎧甲卡: 賦予鎧甲毒屬性 (毒屬性減傷，原版艾吉歐蜈蚣卡)" },
+"綠蝙蝠卡片": { target: "weapon", atk: 5, desc: "武器卡: 物理攻擊時 5% 機率使敵人陷入黑暗狀態 (原版綠蝙蝠卡)" },
+"吸魂怪卡片": { target: "acc", spDrain: true, matk: 8, desc: "飾品卡: 物理攻擊時機率吸收敵人 SP 恢復自身 SP (原版吸魂怪卡)" },
+"畢帝特飛龍卡片": { target: "weapon", atk: 5, raceDragon: 0.20, desc: "武器卡: 對龍族魔物物理傷害+20%, ATK+5 (原版畢帝特飛龍卡)" },
+"畢帝特地龍卡片": { target: "shield", resDragon: 0.30, def: 8, desc: "盾牌卡: 受到龍族魔物傷害減少 30% (原版畢帝特地龍卡)" },
+"蛇女伊絲卡片": { target: "garment", resShadow: 0.30, flee: 5, desc: "披肩卡: 暗屬性攻擊耐性+30%, FLEE+5 (原版蛇女伊絲卡)" },
+"狂暴木乃伊卡片": { target: "garment", flee: 8, def: 5, desc: "披肩卡: 受到物理傷害時機率使敵人陷入睡眠狀態 (原版狂暴木乃伊卡)" },
+"幽靈弓箭手卡片": { target: "weapon", atk: 5, raceDemon: 0.20, desc: "武器卡: 對惡魔系魔物物理傷害+20%, ATK+5 (原版幽靈弓箭手卡)" },
+"獸人戰士長卡片": { target: "shield", reflectPct: 0.05, def: 10, desc: "盾牌卡: 反射 5% 受到的近距離物理傷害 (原版獸人戰士長卡)" },
+"獸人酋長卡片": { target: "head_top", atk: 25, def: 12, hp: 600, desc: "頭飾卡: STR+3, 擊倒敵人機率掉落恢復道具 (原版獸人酋長卡)" },
+"狂暴邪骸士兵卡片": { target: "weapon", crit: 12, atk: 10, desc: "武器卡: 暴擊傷害+15%, 搭配邪骸士兵卡暴擊率大幅提升 (原版狂暴邪骸士兵卡)" },
+"土精卡片": { target: "shoes", atk: 10, raceFormless: 0.10, desc: "鞋子卡: 對無形系魔物物理傷害+10% (原版土精卡)" },
+"邪惡向日葵卡片": { target: "head_top", def: 4, resEarth: 0.10, desc: "頭飾卡: 地屬性攻擊耐性+10%, DEF+4 (原版邪惡向日葵卡)" },
+"羊羹卡片": { target: "armor", def: 8, mdef: 8, desc: "鎧甲卡: 受到魔法傷害時機率自動念咒《暗之障壁》 (原版羊羹卡)" },
+"諾博斯卡片": { target: "shoes", aspd: 0.03, flee: 5, desc: "鞋子卡: 移動速度與攻擊速度微幅提升 (原版諾博斯卡)" },
+"溫古力安特卡片": { target: "head_top", def: 6, hp: 200, desc: "頭飾卡: 絕對不會陷入出血狀態, HP自然恢復+10% (原版溫古力安特卡)" },
+"迪靡克卡片": { target: "armor", def: 22, hp: 300, desc: "鎧甲卡: VIT-5, 鎧甲精煉度越高 DEF 提升越多 (原版迪靡克卡)" },
+"小雪獸卡片": { target: "acc", matk: 12, desc: "飾品卡: 《冰箭術》傷害+25%, 詠唱時間-25% (原版小雪獸卡)" },
+"凡貝爾克卡片": { target: "head_top", atk: 8, crit: 8, desc: "頭飾卡: STR+2, 物理攻擊時機率使暴擊率大幅提升 (原版凡貝爾克卡)" },
+"伊希拉卡片": { target: "head_top", matk: 12, castReduce: 0.15, desc: "頭飾卡: INT+2, 魔法攻擊時機率縮短變動詠唱 50% (原版伊希拉卡)" },
+"霍德雷姆林卡片": { target: "shield", resAllSize: 0.15, def: 12, desc: "盾牌卡: 受到大/中/小型魔物傷害全部減少 15% (原版霍德雷姆林卡)" },
+"貝勒斯卡片": { target: "weapon", crit: 8, raceDragon: 0.15, desc: "武器卡: 對龍族魔物暴擊傷害+15%, CRIT+8 (原版貝勒斯卡)" },
+"黃金貝勒斯卡片": { target: "weapon", crit: 12, raceDragon: 0.20, atk: 15, desc: "武器卡: 對龍族魔物暴擊傷害+20%, CRIT+12 (原版黃金貝勒斯卡)" },
+"礦工魔卡片": { target: "shoes", atk: 10, hit: 5, desc: "鞋子卡: 對無形系魔物經驗值+10%, ATK+10 (原版礦工魔卡)" },
+"瑞比歐卡片": { target: "armor", def: 12, hp: 350, desc: "鎧甲卡: DEX 77以上時受到物理攻擊機率使敵人暈眩 (原版瑞比歐卡)" },
+"海神卡片": { target: "weapon", atk: 15, raceFish: 0.20, desc: "武器卡: 對魚貝系魔物物理傷害+20%, ATK+15 (原版海神卡)" },
+"七彩地龍卡片": { target: "armor", def: 15, hp: 500, spRegen: 5, desc: "鎧甲卡: 擊倒敵人時恢復 HP 100 / SP 10, DEF+15 (原版七彩地龍卡)" },
+"烈焰魔卡片": { target: "shoes", matk: 18, hp: 300, desc: "鞋子卡: 對無形系魔物魔法傷害+10%, MATK+18 (原版烈焰魔卡)" },
+"火蜥蜴卡片": { target: "garment", matk: 25, def: 8, desc: "披肩卡: 《火球術》《隕石術》傷害+40%, MATK+25 (原版火蜥蜴卡)" },
+"弓箭手監護人卡片": { target: "weapon", rangedPct: 0.15, hit: 15, crit: 5, desc: "武器卡: 遠距離物理攻擊傷害+15%, HIT+15, CRIT+5 (原版弓箭手監護人卡)" },
+"劍士監護人卡片": { target: "weapon", atk: 35, crit: 10, desc: "武器卡: 《怪物互擊》傷害+25%, CRIT+10, HIT+5 (原版劍士監護人卡)" },
+"艾勒梅斯卡片": { target: "weapon", crit: 12, raceDemiHuman: 0.15, desc: "武器卡: 對人形系敵人暴擊傷害+15%, CRIT+12 (原版艾勒梅斯卡)" },
+"迪文卡片": { target: "garment", resRanged: 0.30, flee: 10, desc: "披肩卡: 受到遠距離物理攻擊傷害減少 30%, FLEE+10 (原版迪文卡)" },
+"哈沃得卡片": { target: "weapon", hit: 30, atk: 20, desc: "武器卡: 命中率 HIT+30, ATK+20 (原版哈沃得卡)" },
+"薑餅人卡片": { target: "shoes", hp: 150, crit: 4, desc: "鞋子卡: 對天使系魔物經驗值+10%, MaxHP+150 (原版薑餅人卡)" },
+"禮物箱卡片": { target: "acc", crit: 5, hit: 5, desc: "飾品卡: 擊倒敵人時有機率掉落禮物箱, CRIT+5 (原版禮物箱卡)" },
+"冰波利卡片": { target: "armor", def: 5, resWater: 0.20, desc: "鎧甲卡: 受到水屬性攻擊傷害減少 20%, DEF+5 (原版冰波利卡)" },
+"玩具士兵卡片": { target: "shoes", atk: 12, crit: 4, desc: "鞋子卡: 對動物系魔物經驗值+10%, ATK+12 (原版玩具士兵卡)" },
+"波利之王卡片": { target: "acc", atk: 10, matk: 10, flee: 5, desc: "飾品卡: 全素質+1, 完全迴避+2 (原版波利之王卡)" },
+"安東尼卡片": { target: "garment", flee: 15, crit: 5, desc: "披肩卡: 受到物理傷害時自動發動《瞬間移動》, FLEE+15 (原版安東尼卡)" },
+"甜餅人卡片": { target: "shoes", matk: 12, crit: 4, desc: "鞋子卡: 對天使系魔法傷害+10%, MATK+12 (原版甜餅人卡)" },
+"邪惡禮盒卡片": { target: "acc", atk: 10, matk: 10, desc: "飾品卡: 擊倒敵人時機率掉落神秘箱子, ATK/MATK+10 (原版邪惡禮盒卡)" },
+"海豹寶寶卡片": { target: "weapon", hit: 10, flee: 3, desc: "武器卡: HIT+10, FLEE+3 (服事系裝備對惡魔/不死暴擊+9，原版海豹寶寶卡)" },
+"霧林女妖卡片": { target: "head_top", matk: 12, sp: 50, desc: "頭飾卡: INT+1, MaxSP+50 (原版霧林女妖卡)" },
+"金屬波利卡片": { target: "weapon", atk: 10, hit: 5, desc: "武器卡: 攻擊時機率破壞敵人武器, ATK+10 (原版金屬波利卡)" },
+"魔羌卡片": { target: "shoes", hp: 150, sp: 30, desc: "鞋子卡: MaxHP+150, MaxSP+30 (原版魔羌卡)" },
+"微風卡片": { target: "weapon", atk: 10, flee: 5, desc: "武器卡: 物理攻擊時 5% 機率使敵人陷入出血狀態, ATK+10 (原版微風卡)" },
+"岩石龜卡片": { target: "armor", def: 12, mdef: 5, desc: "鎧甲卡: DEF+12, MDEF+5 (原版岩石龜卡)" },
+"風靈龜卡片": { target: "weapon", crit: 6, atk: 12, desc: "武器卡: 對無屬性魔物暴擊傷害+15%, CRIT+6 (原版風靈龜卡)" },
+"伍坦彈弓手卡片": { target: "head_top", def: 4, hit: 6, desc: "頭飾卡: 混亂抗性+20%, HIT+6 (原版伍坦彈弓手卡)" },
+"伍坦戰士卡片": { target: "head_top", def: 5, atk: 6, desc: "頭飾卡: 暈眩抗性+20%, ATK+6 (原版伍坦戰士卡)" },
+"森林妖精卡片": { target: "head_top", matk: 10, flee: 5, desc: "頭飾卡: 睡眠抗性+20%, FLEE+5 (原版森林妖精卡)" },
+"機械人卡片": { target: "shoes", atk: 15, def: 6, desc: "鞋子卡: 對無形系魔物物理傷害+10%, DEF+6 (原版機械人卡)" },
+"豹貓卡片": { target: "shoes", atk: 12, crit: 6, desc: "鞋子卡: 對動物系魔物暴擊傷害+15%, CRIT+6 (原版豹貓卡)" },
+"巡禮者卡片": { target: "shoes", atk: 12, hit: 8, desc: "鞋子卡: 對魚貝系魔物物理傷害+10%, HIT+8 (原版巡禮者卡)" },
+"妖仙女卡片": { target: "head_top", matk: 15, sp: 80, desc: "頭飾卡: INT+1, MaxSP+80 (原版妖仙女卡)" },
+"忍蜥卡片": { target: "garment", flee: 12, crit: 5, desc: "披肩卡: AGI+1, 精煉+9以上時暴擊傷害+10% (原版忍蜥卡)" },
+"武士火槍兵卡片": { target: "shoes", atk: 15, hpPct: 0.10, spPct: 0.10, desc: "鞋子卡: STR+2 (精煉+9以上時 MaxHP+10%, MaxSP+10%，原版武士火槍兵卡)" },
+"小丑卡片": { target: "acc", atk: 12, matk: 12, flee: 6, desc: "飾品卡: LUK+2, 完全迴避+2 (原版小丑卡)" },
+"芭芭雅卡卡片": { target: "shield", resBrute: 0.25, mdef: 8, desc: "盾牌卡: 受到動物系魔物傷害減少 25%, MDEF+8 (原版芭芭雅卡卡)" },
+"烏賊魔卡片": { target: "armor", def: 15, hp: 400, desc: "鎧甲卡: 水屬性攻撃減傷 20%, MaxHP+400 (原版烏賊魔卡)" },
+"波伊塔塔卡片": { target: "armor", atk: 45, raceInsect: 0.40, desc: "鎧甲卡: 對動物與昆蟲系物理傷害+40%, ATK+45 (原版波伊塔塔卡)" },
+"博依塔塔卡片": { target: "armor", atk: 55, raceBrute: 0.40, desc: "鎧甲卡: 對動物與昆蟲系物理傷害+40%, ATK+55 (原版博依塔塔卡)" },
+"食人魚卡片": { target: "weapon", atk: 15, raceFish: 0.20, desc: "武器卡: 對魚貝系魔物暴擊傷害+15%, ATK+15 (原版食人魚卡)" },
+"無頭騾卡片": { target: "acc", matk: 20, flee: 8, desc: "飾品卡: 水屬性與聖屬性魔法傷害+20%, MATK+20 (原版無頭騾卡)" },
+"庫拉卡卡片": { target: "acc", atk: 20, hit: 12, desc: "飾品卡: 遠距離物理傷害+10%, HIT+12 (原版庫拉卡卡)" },
+"小雪獸卡片": { target: "acc", matk: 15, castReduce: 0.10, desc: "飾品卡: 冰屬性魔法傷害+20%, MATK+15 (原版小雪獸卡)" },
+"熔岩巨石怪卡片": { target: "shield", resFormless: 0.30, def: 15, desc: "盾牌卡: 受到無形系魔物傷害減少 30%, DEF+15 (原版熔岩巨石怪卡)" },
+
+// --- 奧丁神殿・達納托斯・無名島・蟲洞・迷宮・幻影與四轉終極卡片 ---
+"惡魔之眼卡片": { target: "head_top", matk: 35, hit: 15, desc: "頭飾卡: 魔法攻擊時無視一般魔物 20% 魔法防禦力, MATK+35 (原版惡魔之眼卡)" },
+"慰勞者卡片": { target: "weapon", matk: 35, spDrain: true, desc: "武器卡: 魔法攻擊時機率發動《十字驅魔攻擊》, MATK+35 (原版慰勞者卡)" },
+"執行者卡片": { target: "weapon", atk: 45, raceDemiHuman: 0.25, desc: "武器卡: 對人形系敵人物理傷害+25%, ATK+45 (原版執行者卡)" },
+"天怒天使卡片": { target: "armor", def: 25, mdef: 25, resHoly: 0.30, desc: "鎧甲卡: 賦予鎧甲聖屬性 (聖/暗屬性減傷 30%，原版天怒天使卡)" },
+"悲哀的阿爾基奧佩卡片": { target: "armor", matk: 40, def: 15, desc: "鎧甲卡: MATK+40, 搭配達納托斯套裝全能力大幅強化 (原版悲哀天使卡)" },
+"絕望的阿爾基奧佩卡片": { target: "garment", atk: 45, flee: 18, desc: "披肩卡: ATK+45, FLEE+18, 迴避與暴擊強化 (原版絕望天使卡)" },
+"苦惱的阿爾基奧佩卡片": { target: "head_top", matk: 45, spCostReduce: 0.15, desc: "頭飾卡: MATK+45, 技能 SP 消耗減少 15% (原版苦惱天使卡)" },
+"憎恨的阿爾基奧佩卡片": { target: "shoes", atk: 50, crit: 12, hpPct: 0.12, desc: "鞋子卡: ATK+50, CRIT+12, MaxHP+12% (原版憎恨天使卡)" },
+"殭屍屠夫卡片": { target: "shoes", atk: 45, hp: 800, desc: "鞋子卡: 對不死與惡魔系物理傷害+20%, MaxHP+800 (原版殭屍屠夫卡)" },
+"女妖卡片": { target: "head_top", matk: 45, spPct: 0.15, desc: "頭飾卡: MaxSP+15%, 念屬性魔法傷害+20% (原版女妖卡)" },
+"死靈法師卡片": { target: "weapon", matk: 55, ignoreMdef: true, desc: "武器卡: INT+1, 無視一般魔物 20% 魔法防禦力, MATK+55 (原版死靈法師卡)" },
+"地獄貴賓犬卡片": { target: "shoes", atk: 55, crit: 15, hpRegen: 20, desc: "鞋子卡: 肉類恢復力+100%, HIT+15, CRIT+15 (原版地獄貴賓犬卡)" },
+"小花園蟲卡片": { target: "acc", atk: 45, crit: 12, desc: "飾品卡: 暴擊傷害+15%, CRIT+12 (原版小花園蟲卡)" },
+"安格拉螳螂卡片": { target: "head_top", atk: 50, crit: 15, desc: "頭飾卡: 暴擊傷害+15%, CRIT+15 (原版安格拉螳螂卡)" },
+"失落之龍卡片": { target: "weapon", atk: 95, matk: 95, bossDmgPct: 0.25, desc: "武器卡: 對 BOSS 級魔物全傷害+25%, ATK/MATK+95 (原版失落之龍卡)" },
+"獨角甲蟲卡片": { target: "shield", def: 30, resInsect: 0.35, hp: 1200, desc: "盾牌卡: 受到昆蟲系魔物傷害減少 35%, DEF+30 (原版獨角甲蟲卡)" },
+"鹿角甲蟲卡片": { target: "armor", atk: 60, def: 25, desc: "鎧甲卡: ATK+60, DEF+25, 物理攻擊力大幅強化 (原版鹿角甲蟲卡)" },
+"女王甲蟲卡片": { target: "weapon", atk: 115, def: 30, hp: 3500, desc: "武器卡: ATK+115, 攻擊時機率觸發大範圍石化/破甲 (原版女王甲蟲卡)" },
+"憤怒妖道卡片": { target: "acc", matk: 65, crit: 12, desc: "飾品卡: 魔法攻擊時自動發動高階念咒, MATK+65 (原版幻影妖道卡)" },
+"憤怒鬼女卡片": { target: "shoes", matk: 70, spPct: 0.25, hpPct: 0.15, desc: "鞋子卡: MaxSP+25%, MaxHP+15%, MATK+70 (原版幻影鬼女卡)" },
+"憤怒九尾狐卡片": { target: "garment", flee: 30, crit: 18, aspd: 0.06, desc: "披肩卡: AGI+3, FLEE+30, 暴擊傷害+18% (原版幻影九尾狐卡)" },
+"憤怒月夜貓卡片": { target: "shoes", flee: 45, aspd: 0.12, hpPct: 0.20, desc: "鞋子卡: 攻速與迴避極限強化, MaxHP+20% (原版幻影月夜貓卡)" },
+"憤怒雪怪卡片": { target: "acc", matk: 75, healPct: 0.25, desc: "飾品卡: 水屬性魔法傷害+25%, MATK+75 (原版幻影雪怪卡)" },
+"憤怒冰泰坦卡片": { target: "shoes", def: 40, hpPct: 0.22, hp: 2500, desc: "鞋子卡: VIT+4, MaxHP+22%, DEF+40 (原版幻影冰泰坦卡)" },
+"覺醒冰暴騎士卡片": { target: "weapon", autoStormGust: true, atk: 130, matk: 130, desc: "武器卡: 攻擊時高機率自動念咒高階《暴風雪》, ATK/MATK+130" },
+"邪惡泰迪熊卡片": { target: "shoes", atk: 65, crit: 15, spPct: 0.15, desc: "鞋子卡: 暴擊傷害+15%, MaxSP+15%, ATK+65 (原版邪惡泰迪熊卡)" },
+"閃亮泰迪熊卡片": { target: "shoes", atk: 120, crit: 22, hpPct: 0.25, desc: "鞋子卡: ATK+120, CRIT+22, MaxHP+25% (原版閃亮泰迪熊卡)" },
+"德古拉伯爵卡片": { target: "weapon", spDrain: true, atk: 135, matk: 135, desc: "武器卡: 攻擊時高機率吸收大量 SP, ATK/MATK+135 (原版幻影德古拉卡)" },
+"毀滅夢羅克幼體卡片": { target: "armor", atk: 165, matk: 165, crit: 25, hpPct: 0.25, desc: "鎧甲卡: ATK/MATK+165, 暴擊傷害+25%, MaxHP+25%" },
+"次元的物質型卡片": { target: "shield", def: 35, resAllSize: 0.20, hp: 2200, desc: "盾牌卡: 全體型減傷 20%, DEF+35, MaxHP+2200" },
+"次元的精神型卡片": { target: "acc", matk: 85, castReduce: 0.20, desc: "飾品卡: 變動詠唱時間-20%, MATK+85" },
+"次元的人間型卡片": { target: "acc", atk: 85, crit: 15, desc: "飾品卡: 暴擊傷害+15%, ATK+85" },
+"次元的天使型卡片": { target: "armor", atk: 90, matk: 90, hpPct: 0.18, desc: "鎧甲卡: ATK/MATK+90, MaxHP+18%" },
+"幻影岩石龜卡片": { target: "shield", def: 40, resBoss: 0.25, hp: 2600, desc: "盾牌卡: BOSS減傷 25%, DEF+40, MaxHP+2600" },
+"幻影風靈龜卡片": { target: "shoes", flee: 35, aspd: 0.08, crit: 15, desc: "鞋子卡: FLEE+35, CRIT+15, 攻速提升" },
+"幻影水靈龜卡片": { target: "armor", matk: 95, def: 30, hpPct: 0.18, desc: "鎧甲卡: MATK+95, DEF+30, MaxHP+18%" },
+"幻影火焰龜卡片": { target: "weapon", atk: 105, crit: 18, desc: "武器卡: 暴擊傷害+18%, ATK+105" },
+"幻影烏龜將軍卡片": { target: "weapon", allDmgPct: 0.30, autoMagnum: true, atk: 140, desc: "武器卡: 全物理傷害+30%, 攻擊自動發動《怒爆》, ATK+140" },
+"幻影獵蠅卡片": { target: "garment", lifeSteal: true, flee: 35, desc: "披肩卡: FLEE+35, 攻擊時機率將傷害吸收為 HP" },
+"幻影螳螂卡片": { target: "acc", atk: 95, crit: 16, desc: "飾品卡: STR+6, 暴擊傷害+16%, ATK+95" },
+"幻影狂暴野豬卡片": { target: "shoes", atk: 100, hpPct: 0.22, hp: 3000, desc: "鞋子卡: VIT+5, MaxHP+22%, ATK+100" },
+"幻影小巴風特卡片": { target: "garment", flee: 30, crit: 20, aspd: 0.08, desc: "披肩卡: AGI+5, CRIT+20, FLEE+30" },
+"混沌巴風特卡片": { target: "head_top", splashAoe: true, atk: 180, crit: 25, hpPct: 0.25, desc: "頭飾卡: 普攻附帶範圍擴散傷害, ATK+180, CRIT+25, MaxHP+25%" },
+"戰死者神官卡片": { target: "armor", matk: 120, healPct: 0.40, def: 38, desc: "鎧甲卡: 治療量+40%, MATK+120, DEF+38" },
+"戰死者超魔導卡片": { target: "head_top", matk: 135, castReduce: 0.25, desc: "頭飾卡: 變動詠唱時間-25%, 全屬性魔法傷害+20%, MATK+135" },
+"戰死者神射手卡片": { target: "shoes", rangedPct: 0.25, atk: 130, crit: 22, desc: "鞋子卡: 遠距離物理傷害+25%, CRIT+22, ATK+130" },
+"戰死者十字刺客卡片": { target: "acc", atk: 135, crit: 28, flee: 30, desc: "飾品卡: 暴擊傷害+28%, FLEE+30, ATK+135" },
+"戰死者騎士領主卡片": { target: "armor", atk: 145, hpPct: 0.25, hp: 3800, desc: "鎧甲卡: 近戰物理傷害+25%, MaxHP+25%, ATK+145" },
+"無名劍士賽依連卡片": { target: "head_top", atk: 210, crit: 25, hpPct: 0.30, desc: "頭飾卡: STR+20, 全物理傷害+25%, MaxHP+30%" },
+"古代監視者卡片": { target: "shield", def: 45, mdef: 35, resBoss: 0.30, desc: "盾牌卡: BOSS減傷 30%, 雙防大幅提升" },
+"古代慰勞者卡片": { target: "weapon", matk: 145, spDrain: true, desc: "武器卡: 全魔法傷害+25%, 攻擊機率吸收 SP, MATK+145" },
+"古代執行者卡片": { target: "weapon", atk: 155, raceDemiHuman: 0.35, desc: "武器卡: 對人形與天使系物理傷害+35%, ATK+155" },
+"古代天怒天使卡片": { target: "armor", atk: 150, matk: 150, hpPct: 0.25, desc: "鎧甲卡: 賦予聖屬性, ATK/MATK+150, MaxHP+25%" },
+"墮落蘭特克力斯卡片": { target: "weapon", allDmgPct: 0.35, autoDispel: true, atk: 220, desc: "武器卡: 全物理傷害+35%, 攻擊自動解除敵方增益, ATK+220" },
+"汚染幽靈弓箭手卡片": { target: "weapon", rangedPct: 0.30, atk: 165, hit: 40, desc: "武器卡: 遠距離物理傷害+30%, HIT+40, ATK+165" },
+"深淵幽靈劍士卡片": { target: "garment", resNeutral: 0.35, atk: 175, crit: 22, desc: "披肩卡: 無屬性減傷 35%, 暴擊傷害+22%, ATK+175" },
+"深淵卡利斯格卡片": { target: "shield", resDemon: 0.40, resUndead: 0.40, def: 52, desc: "盾牌卡: 惡魔與不死系減傷 40%, DEF+52" },
+"汚染深淵騎士卡片": { target: "weapon", bossDmgPct: 0.40, atk: 185, desc: "武器卡: 對 BOSS 級魔物物理傷害+40%, ATK+185" },
+"汚染黑暗之王卡片": { target: "shoes", matk: 240, hpPct: 0.30, spPct: 0.30, autoMeteor: true, desc: "鞋子卡: MaxHP/SP+30%, 受擊自動念咒高階《隕石術》, MATK+240" },
+"亡靈演奏家卡片": { target: "shoes", atk: 185, matk: 185, aspd: 0.12, desc: "鞋子卡: 攻速大幅提升, 技能傷害+25%, ATK/MATK+185" },
+"慘叫的妖精卡片": { target: "garment", matk: 195, flee: 40, castReduce: 0.25, desc: "披肩卡: 變動詠唱時間-25%, FLEE+40, MATK+195" },
+"血腥暗殺者卡片": { target: "weapon", atk: 205, crit: 30, desc: "武器卡: 暴擊傷害+35%, CRIT+30, ATK+205" },
+"死神之影卡片": { target: "garment", atk: 210, matk: 210, resNeutral: 0.30, desc: "披肩卡: 無屬性減傷 30%, ATK/MATK+210" },
+"亡者之主迪斯卡片": { target: "acc", atk: 280, matk: 280, crit: 32, hpPct: 0.30, desc: "飾品卡: 全傷害+35%, 暴擊傷害+32%, MaxHP+30%, ATK/MATK+280" },
+"魔神使徒卡片": { target: "armor", atk: 195, matk: 195, hpPct: 0.25, desc: "鎧甲卡: ATK/MATK+195, MaxHP+25%, 全異常抗性提升" },
+"星界魔導士卡片": { target: "head_top", matk: 220, castReduce: 0.30, desc: "頭飾卡: 變動詠唱-30%, 全魔法傷害+30%, MATK+220" },
+"星界劍士卡片": { target: "weapon", atk: 225, crit: 30, allDmgPct: 0.25, desc: "武器卡: 全物理傷害+25%, 暴擊傷害+30%, ATK+225" },
+"星界之王納格法爾卡片": { target: "acc", atk: 320, matk: 320, crit: 38, hpPct: 0.35, desc: "飾品卡: 全傷害+40%, 暴擊+38%, MaxHP+35%, ATK/MATK+320" },
+"耶夢加得卡片": { target: "acc", atk: 360, matk: 360, crit: 42, hpPct: 0.40, desc: "飾品卡: 原初蛇神之力，全傷害+45%, 暴擊+42%, MaxHP+40%" }
 };
 Object.assign(NEW_CARDS, OFFICIAL_RO_CARDS);
 // 同步覆寫 index.html 內建基礎卡片的描述與正版效果
@@ -2080,12 +2226,22 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                       mob._debuffs.lex_aeterna = Date.now() + 15000;
                       prevAddLogCard(idx, "🃏 【鴞裊男爵卡片】自動念咒《天使之怒 Lv.1》！目標下次受傷翻倍！", "log-skill");
                     }
+                    if (cd.lifeSteal && Math.random() < 0.04) {
+                      const stealHp = Math.max(10, Math.floor(baseD * 0.15));
+                      const stHeal = typeof getStats === "function" ? getStats(c) : c;
+                      c.hp = Math.min(stHeal.maxHp || 100, c.hp + stealHp);
+                    }
+                    if (cd.spDrain && Math.random() < 0.05) {
+                      const stealSp = Math.max(5, Math.floor(baseD * 0.05));
+                      const stSp = typeof getStats === "function" ? getStats(c) : c;
+                      c.sp = Math.min(stSp.maxSp || 50, (c.sp || 0) + stealSp);
+                    }
                   });
                 }
               }
             }
 
-            // 2. 受擊時卡片種族／BOSS減傷與自動念咒（古鐘魔/虎蜥人/卡崙）
+            // 2. 受擊時卡片種族／BOSS減傷、近戰反傷與自動念咒（古鐘魔/虎蜥人/卡崙/獸人戰士長/霍德雷姆林）
             if ((msg.includes("受到【") || msg.includes("攻擊了")) && msg.includes("傷害") && !msg.includes("造成")) {
               const mHit = msg.match(/(\d+)/);
               if (mHit) {
@@ -2096,6 +2252,10 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   if (cd.resDemiHuman && isDemiHuman) redMult += cd.resDemiHuman;
                   if (cd.resDemon && isDemon) redMult += cd.resDemon;
                   if (cd.resNeutral) redMult += cd.resNeutral;
+                  if (cd.resAllSize) redMult += cd.resAllSize;
+                  if (cd.reflectPct && rawHit > 0) {
+                    mob.curHp -= Math.max(1, Math.floor(rawHit * cd.reflectPct));
+                  }
                   if (cd.autoGuardProc && Math.random() < 0.06) {
                     if (!c.activeBuffs) c.activeBuffs = {};
                     c.activeBuffs.auto_guard = Date.now() + 30000;
