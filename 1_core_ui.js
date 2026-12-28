@@ -182,7 +182,146 @@
       if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
     } catch (e) {}
   };
+
+  function getResetWashCost(c) {
+    const tier = (c && typeof JOBS !== "undefined" && JOBS[c.job]) ? (JOBS[c.job].tier || 0) : 0;
+    let base = 100000;
+    if (tier === 2) base = 1000000;
+    else if (tier === 3) base = 10000000;
+    else if (tier >= 4) base = 50000000;
+    const disc = (typeof hasMerchantDiscount === "function" && hasMerchantDiscount()) ? 0.8 : 1.0;
+    return Math.floor(base * disc);
+  }
+
+  window._resetCharStatsOnly = function () {
+    try {
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      const c = state.chars[idx];
+      if (!c) return;
+      const stats = c.stats || { STR: 1, AGI: 1, VIT: 1, INT: 1, DEX: 1, LUK: 1 };
+      let refundPts = 0;
+      const cap = typeof window.getMaxStatCap === "function" ? window.getMaxStatCap(c) : 130;
+      ["STR", "AGI", "VIT", "INT", "DEX", "LUK"].forEach(function (k) {
+        const cur = stats[k] || 1;
+        for (let v = 1; v < cur; v++) {
+          refundPts += typeof window.getStatCost === "function" ? window.getStatCost(v, cap) : (Math.floor((v - 1) / 10) + 2);
+        }
+      });
+      if (refundPts <= 0) {
+        alert("目前所有素質皆為初始值 1，無需重置！");
+        return;
+      }
+      const cost = getResetWashCost(c);
+      if ((state.zeny || 0) < cost) {
+        alert("Zeny 不足！目前階級點數重置需要 " + cost.toLocaleString() + " Zeny（持有 " + (state.zeny || 0).toLocaleString() + "z）。");
+        return;
+      }
+      if (!confirm("🔄 【點數重置】確認：\n確定花費 " + cost.toLocaleString() + " Zeny 將【" + c.name + "】的所有素質歸 1 嗎？\n（將完整退還 " + refundPts + " 點素質點，並自動暫停「升級依序自動配點」以便重新規劃）")) return;
+
+      state.zeny -= cost;
+      c.stats = { STR: 1, AGI: 1, VIT: 1, INT: 1, DEX: 1, LUK: 1 };
+      c.statPts = (c.statPts || 0) + refundPts;
+      if (c.autoStatCfg) c.autoStatCfg.enabled = false;
+      if (typeof window._cancelStats === "function") window._cancelStats();
+      const st = typeof getStats === "function" ? getStats(c) : c;
+      c.hp = Math.min(c.hp || st.maxHp, st.maxHp || 100);
+      c.sp = Math.min(c.sp || st.maxSp, st.maxSp || 50);
+
+      const win = document.getElementById("ro-classic-mid-win");
+      if (win) win.dataset.lastSig = "";
+      if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】花費 " + cost.toLocaleString() + "z 完成點數重置，退還 " + refundPts + " 點素質點！", "log-sys");
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+    } catch (e) {}
+  };
+
+  window._resetCharSkillsOnly = function () {
+    try {
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      const c = state.chars[idx];
+      if (!c) return;
+      const skMap = c.skills || {};
+      let refundSk = 0;
+      const keepSkills = {};
+      Object.keys(skMap).forEach(function (k) {
+        const lv = skMap[k] || 0;
+        if (lv <= 0) return;
+        const skDef = (typeof SKILLS !== "undefined") ? SKILLS[k] : null;
+        if (skDef && skDef.isQuest) {
+          keepSkills[k] = lv;
+        } else if (k !== "plagiarized_cast" && k !== "plagiarized_cast2" && k !== "reproduced_cast") {
+          refundSk += lv;
+        }
+      });
+      if (refundSk <= 0) {
+        alert("目前沒有已分配的可重置技能點數（任務技不會被重置）！");
+        return;
+      }
+      const cost = getResetWashCost(c);
+      if ((state.zeny || 0) < cost) {
+        alert("Zeny 不足！目前階級技能重置需要 " + cost.toLocaleString() + " Zeny（持有 " + (state.zeny || 0).toLocaleString() + "z）。");
+        return;
+      }
+      if (!confirm("🔄 【技能重置】確認：\n確定花費 " + cost.toLocaleString() + " Zeny 將【" + c.name + "】的已學技能全部歸零嗎？\n（將完整退還 " + refundSk + " 點技能點，任務習得技能與抄襲記憶會完整保留）")) return;
+
+      state.zeny -= cost;
+      c.skills = keepSkills;
+      c.skillPts = (c.skillPts || 0) + refundSk;
+      c.activeBuffs = {};
+      if (typeof window._cancelSkills === "function") window._cancelSkills();
+      if (typeof window.checkAutoQuestSkills === "function") window.checkAutoQuestSkills(c, idx, true);
+
+      if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】花費 " + cost.toLocaleString() + "z 完成技能重置，退還 " + refundSk + " 點技能點！", "log-sys");
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+    } catch (e) {}
+  };
   window._changeCharParty = function (newPid) {
+    try {
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      const c = state.chars[idx];
+      if (!c) return;
+      const skMap = c.skills || {};
+      let refundSk = 0;
+      const keepSkills = {};
+      Object.keys(skMap).forEach(function (k) {
+        const lv = skMap[k] || 0;
+        if (lv <= 0) return;
+        const skDef = (typeof SKILLS !== "undefined") ? SKILLS[k] : null;
+        if (skDef && skDef.isQuest) {
+          keepSkills[k] = lv;
+        } else if (k !== "plagiarized_cast" && k !== "plagiarized_cast2" && k !== "reproduced_cast") {
+          refundSk += lv;
+        }
+      });
+      if (refundSk <= 0) {
+        alert("目前沒有已分配的可重置技能點數（任務技不會被重置）！");
+        return;
+      }
+      const cost = getResetWashCost(c);
+      if ((state.zeny || 0) < cost) {
+        alert("Zeny 不足！目前階級重置技能需要 " + cost.toLocaleString() + " Zeny（持有 " + (state.zeny || 0).toLocaleString() + "z）。");
+        return;
+      }
+      if (!confirm("📖 【技能重置（催眠術）】確認：\n確定花費 " + cost.toLocaleString() + " Zeny 將【" + c.name + "】的已學技能全部歸零嗎？\n（將完整退還 " + refundSk + " 點技能點，任務習得技能與抄襲記憶會完整保留）")) return;
+
+      state.zeny -= cost;
+      c.skills = keepSkills;
+      c.skillPts = (c.skillPts || 0) + refundSk;
+      c.activeBuffs = {};
+      if (typeof window._cancelSkills === "function") window._cancelSkills();
+      if (typeof window.checkAutoQuestSkills === "function") window.checkAutoQuestSkills(c, idx, true);
+
+      if (typeof addLog === "function") addLog(idx, "📖 【" + c.name + "】花費 " + cost.toLocaleString() + "z 完成技能重置，退還 " + refundSk + " 點技能點！", "log-sys");
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+    } catch (e) {}
+  };
+
+  window._changeCharParty = function (newPid) {
+
 
     try {
       ensurePartyData();
@@ -532,8 +671,13 @@ applySkillTierFilter();
 };
 titleLeft.appendChild(tierSel);
 topHeaderRow.appendChild(titleLeft);
+const washSkBtn = mk("button", "background:#7c2d12;border:1px solid #f97316;color:#ffedd5;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:bold;cursor:pointer;margin-left:auto;", "🔄 技能重置");
+washSkBtn.title = "花費 Zeny 完整退還所有已分配技能點數（依轉職階級收費）";
+washSkBtn.onclick = window._resetCharSkillsOnly;
+topHeaderRow.appendChild(washSkBtn);
 const topBtnWrap = mk("span", "display:none;gap:6px;align-items:center;");
 topBtnWrap.id = "ro-top-sk-btns";
+
 const okSk = mk("button", "background:#27ae60;border:1px solid #2ecc71;color:#fff;border-radius:4px;padding:3px 10px;font-size:12px;font-weight:bold;cursor:pointer;", "✔ 確認配點");
 const noSk = mk("button", "background:#c0392b;border:1px solid #e74c3c;color:#fff;border-radius:4px;padding:3px 10px;font-size:12px;cursor:pointer;", "✖ 取消");
 okSk.onclick = function () { if (window._confirmSkills) window._confirmSkills(); };
@@ -867,9 +1011,17 @@ box.appendChild(eqSubPane);
 
 // 子分頁 2：人物能力屬性狀態欄 + 升級自動配點容器
 const statSubPane = mk("div", "display:" + (curCharSubTab === "stat" ? "block" : "none") + ";");
-const t2 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;border-bottom:1px solid #45688a;");
-t2.append(mk("span", "", "📊 人物能力屬性狀態欄 (Alt+A)"), mk("small", "color:#f1c40f;", "剩餘點數: " + remPts));
+const t2 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #45688a;");
+const t2Right = mk("div", "display:flex;align-items:center;gap:6px;");
+t2Right.appendChild(mk("small", "color:#f1c40f;", "剩餘點數: " + remPts));
+const washStatCost = getResetWashCost(c);
+const washStatBtn = mk("button", "padding:1px 6px;font-size:10px;background:#7c2d12;border:1px solid #f97316;color:#ffedd5;border-radius:3px;cursor:pointer;font-weight:bold;", "🔄 點數重置(" + (washStatCost >= 10000 ? (washStatCost / 10000) + "萬z" : washStatCost + "z") + ")");
+washStatBtn.title = "花費 " + washStatCost.toLocaleString() + " Zeny 完整退還所有素質點數";
+washStatBtn.onclick = window._resetCharStatsOnly;
+t2Right.appendChild(washStatBtn);
+t2.append(mk("span", "", "📊 人物能力屬性狀態欄 (Alt+A)"), t2Right);
 statSubPane.appendChild(t2);
+
 const tbl = mk("table", "width:100%;border-collapse:collapse;background:#141920;font-size:11px;table-layout:fixed;");
 const hasPend = pMap && Object.keys(pMap).some(function (k) { return (pMap[k] || 0) > 0; });
 let pvSt = st;
