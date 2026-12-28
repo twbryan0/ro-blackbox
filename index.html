@@ -803,11 +803,29 @@ function stopChar(i) {
 }
 function startAll() { for (let i = 0; i < state.chars.length; i++) { try { startChar(i); } catch (e) {} } renderUI(); }
 function stopAll() { for (let i = 0; i < state.chars.length; i++) { try { stopChar(i); } catch (e) {} } renderUI(); }
-function saveAll() {
-  state.partyShare = document.getElementById("party-share").checked;
-  state.lastSave = Date.now();
-  localStorage.setItem("ro_idle_v4", JSON.stringify(state));
+let _saveTimer = null;
+function _flushSaveNow() {
+  try {
+    const ps = document.getElementById("party-share");
+    if (ps) state.partyShare = ps.checked;
+    state.lastSave = Date.now();
+    localStorage.setItem("ro_idle_v4", JSON.stringify(state));
+  } catch (e) {}
 }
+function saveAll(immediate) {
+  if (immediate) {
+    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+    _flushSaveNow();
+    return;
+  }
+  if (_saveTimer) return;
+  _saveTimer = setTimeout(function () {
+    _saveTimer = null;
+    _flushSaveNow();
+  }, 5000);
+}
+window.addEventListener("beforeunload", _flushSaveNow);
+
 function resetAll() { if (confirm("確定重置全部 12 隻角色與倉庫存檔？")) { localStorage.removeItem("ro_idle_v4"); localStorage.removeItem("ro_idle_v3"); location.reload(); } }
 
 renderUI(); renderLog();
