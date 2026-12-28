@@ -1768,9 +1768,8 @@ const fullMaps = {
     const isMVP = mobName.includes("MVP");
     if (cardName && Math.random() * 100 < (isMVP ? 5 : 0.4)) {
     state.invCards.push("card_" + cardName.replace(/^card_?/, ""));
-    msg += " ｜ 🃏 獲得稀有【" + cardName + "】（已入庫）！";
+    origLogWorld(idx, "🃏 獲得稀有【" + cardName + "】（已存入倉庫）！", "log-drop");
     }
-
 
     if (dropName && !dropName.includes("卡片")) {
     const roll = Math.random() * 100;
@@ -2408,8 +2407,8 @@ window.ARROW_DB = [
 "次元裂縫魔戒":{ def: 10, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
 "亡者之主冥戒":{ def: 15, reqLv: 180, reqTier: 4, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業專屬" },
 "達納托斯記憶徽章":{ def: 12, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" }
-if (cardName && Math.random() * 100 < (isMVP ? 5 : 0.4)) {
 };
+
 // 同步修正 EQ_DB 中的原版 ATK / MATK / DEF 數值
 if (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) {
 EQ_DB.forEach(function (eq) {

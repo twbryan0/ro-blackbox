@@ -1477,12 +1477,36 @@ let logFilterCfg = {
   skill: true,
   buff: true,
   loot: true,
-  grind: true
+  grind: true,
+  death: true,
+  sys: true
 };
 let logAutoScroll = true;
 
 function classifyLogCategory(txt, cls) {
-  if (!txt) return "grind";
+  if (!txt) return "sys";
+  if (txt.includes("力竭倒地") || txt.includes("撤退") || txt.includes("待援") || txt.includes("送回儲存點")) {
+    return "death";
+  }
+  if (
+    txt.includes("Base 升級") || txt.includes("Job 升級") || txt.includes("轉職為") ||
+    txt.includes("華爾基里") || txt.includes("完成轉生") || txt.includes("重置回初心者") ||
+    txt.includes("領悟任務白金技能") || txt.includes("成功記憶了") || txt.includes("階段自動配點") ||
+    txt.includes("精煉成功") || txt.includes("精煉失敗") || txt.includes("鑲嵌進") || txt.includes("拆回倉庫") ||
+    txt.includes("向商人購買") || txt.includes("賣出了") || txt.includes("賣出【") || txt.includes("自動清包") ||
+    txt.includes("黑名單自動賣") || txt.includes("拍賣") || txt.includes("離線 ") ||
+    txt.includes("開始自動掛機") || txt.includes("已暫停掛機") || txt.includes("系統就緒") ||
+    txt.includes("傳送至：") || txt.includes("跟隨隊長") || txt.includes("隊伍方針") || txt.includes("配點方案")
+  ) {
+    return "sys";
+  }
+  if (
+    txt.includes("獲得稀有【") || txt.includes("掉落裝備") || txt.includes("專屬神裝") ||
+    txt.includes("獲得裝備") || txt.includes("神之金屬") || txt.includes("獲得【鋁】") ||
+    txt.includes("獲得精煉礦石") || txt.includes("摸走了") || cls === "log-drop"
+  ) {
+    return "loot";
+  }
   if (
     txt.includes("恢復") || txt.includes("復活") || txt.includes("飲用") ||
     txt.includes("加護") || txt.includes("光環") || txt.includes("Buff") ||
@@ -1492,28 +1516,19 @@ function classifyLogCategory(txt, cls) {
   ) {
     return "buff";
   }
-
-  if (txt.includes("施放") || cls === "log-skill") return "skill";
-  if (
-    txt.includes("升級") || txt.includes("卡片") || txt.includes("掉落") ||
-    txt.includes("神裝") || txt.includes("戰利品") || txt.includes("神之金屬") ||
-    txt.includes("獲得【鋁】") || txt.includes("領悟") || txt.includes("轉生") ||
-    txt.includes("轉職") || txt.includes("力竭倒地") || txt.includes("撤退") ||
-    txt.includes("MVP") || cls === "log-drop"
-  ) {
-    return "loot";
+  if (txt.includes("施放") || txt.includes("暴擊") || txt.includes("出擊") || cls === "log-skill") {
+    return "skill";
   }
   if (
     txt.includes("擊倒") || txt.includes("均分經驗") || txt.includes("遭遇魔物") ||
     txt.includes("怪群補位") || txt.includes("遭遇怪群") || txt.includes("百怪魔物") ||
-    txt.includes("拾取【") || txt.includes("Base+") || txt.includes("系統") ||
-    txt.includes("掛機") || txt.includes("離線") || txt.includes("跟隨") ||
-    txt.includes("購買") || txt.includes("賣出") || cls === "log-sys"
+    txt.includes("撿取【") || txt.includes("自動售出") || txt.includes("Base+")
   ) {
     return "grind";
   }
   return "combat";
 }
+
 
 function applyLogFilters() {
   const logBox = document.getElementById("console-log");
@@ -1689,9 +1704,12 @@ function mountLogFilterBar() {
     { key: "combat", label: "⚔️ 攻防",     activeBg: "#b45309", activeBd: "#f59e0b" },
     { key: "skill",  label: "✨ 技能",     activeBg: "#6d28d9", activeBd: "#a855f7" },
     { key: "buff",   label: "💚 補血Buff", activeBg: "#15803d", activeBd: "#22c55e" },
-    { key: "loot",   label: "💎 掉寶升級", activeBg: "#be185d", activeBd: "#f472b6" },
-    { key: "grind",  label: "📜 刷怪經驗", activeBg: "#0369a1", activeBd: "#38bdf8" }
+    { key: "loot",   label: "💎 掉寶",     activeBg: "#be185d", activeBd: "#f472b6" },
+    { key: "grind",  label: "📜 刷怪經驗", activeBg: "#0369a1", activeBd: "#38bdf8" },
+    { key: "death",  label: "💀 陣亡",     activeBg: "#991b1b", activeBd: "#ef4444" },
+    { key: "sys",    label: "⚙️ 系統訊息", activeBg: "#a16207", activeBd: "#facc15" }
   ];
+  const syncFns = [];
 
   defs.forEach(function (d) {
     const btn = mk("button", "padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#fff;transition:all 0.15s;");
@@ -1703,6 +1721,7 @@ function mountLogFilterBar() {
       btn.style.opacity = on ? "1" : "0.55";
     };
     syncBtn();
+    syncFns.push(syncBtn);
     btn.onclick = function () {
       logFilterCfg[d.key] = !logFilterCfg[d.key];
       syncBtn();
@@ -1710,6 +1729,33 @@ function mountLogFilterBar() {
     };
     bar.appendChild(btn);
   });
+
+  const onlyLootBtn = mk("button", "padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#fdf2f8;background:#831843;border:1px solid #f472b6;", "🎯只看掉寶");
+  onlyLootBtn.title = "一鍵隱藏其他雜訊，只保留純掉寶通知";
+  onlyLootBtn.onclick = function () {
+    Object.keys(logFilterCfg).forEach(function (k) { logFilterCfg[k] = (k === "loot"); });
+    syncFns.forEach(function (fn) { fn(); });
+    applyLogFilters();
+  };
+
+  const allOnBtn = mk("button", "padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#e2e8f0;background:#334155;border:1px solid #64748b;", "👁️全開");
+  allOnBtn.onclick = function () {
+    Object.keys(logFilterCfg).forEach(function (k) { logFilterCfg[k] = true; });
+    syncFns.forEach(function (fn) { fn(); });
+    applyLogFilters();
+  };
+
+  const clearLogBtn = mk("button", "padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#fecaca;background:#7f1d1d;border:1px solid #ef4444;", "🧹清空");
+  clearLogBtn.onclick = function () {
+    if (typeof logs !== "undefined" && typeof activeIdx !== "undefined" && Array.isArray(logs[activeIdx])) {
+      logs[activeIdx] = [];
+    }
+    logBox.innerHTML = "";
+  };
+
+  bar.append(onlyLootBtn, allOnBtn, clearLogBtn);
+
+
 
   const rightWrap = mk("div", "margin-left:auto;display:flex;align-items:center;gap:6px;");
   const shareWrap = document.getElementById("party-share-wrap");
