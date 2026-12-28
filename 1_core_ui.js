@@ -708,13 +708,9 @@
 
           const midTownBox = document.createElement("div");
           midTownBox.id = "ro-mid-town-grid";
-          midTownBox.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;align-content:center;padding:0 5px;border-left:1px solid #2c313a;border-right:1px solid #2c313a;flex-shrink:0;";
-          topBarEl.insertBefore(midTownBox, topBarEl.children[1]);
-
-          const midTownBox = document.createElement("div");
-          midTownBox.id = "ro-mid-town-grid";
           midTownBox.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(108px,1fr));gap:4px;align-content:center;padding:0 8px;border-left:1px solid #2c313a;border-right:1px solid #2c313a;flex-shrink:0;";
           topBarEl.insertBefore(midTownBox, topBarEl.children[1]);
+
 
           const ctrlCol = topBarEl.lastElementChild;
           if (ctrlCol) {
