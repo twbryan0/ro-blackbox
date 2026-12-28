@@ -277,51 +277,7 @@
       if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
     } catch (e) {}
   };
-  window._changeCharParty = function (newPid) {
-    try {
-      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
-      const c = state.chars[idx];
-      if (!c) return;
-      const skMap = c.skills || {};
-      let refundSk = 0;
-      const keepSkills = {};
-      Object.keys(skMap).forEach(function (k) {
-        const lv = skMap[k] || 0;
-        if (lv <= 0) return;
-        const skDef = (typeof SKILLS !== "undefined") ? SKILLS[k] : null;
-        if (skDef && skDef.isQuest) {
-          keepSkills[k] = lv;
-        } else if (k !== "plagiarized_cast" && k !== "plagiarized_cast2" && k !== "reproduced_cast") {
-          refundSk += lv;
-        }
-      });
-      if (refundSk <= 0) {
-        alert("目前沒有已分配的可重置技能點數（任務技不會被重置）！");
-        return;
-      }
-      const cost = getResetWashCost(c);
-      if ((state.zeny || 0) < cost) {
-        alert("Zeny 不足！目前階級重置技能需要 " + cost.toLocaleString() + " Zeny（持有 " + (state.zeny || 0).toLocaleString() + "z）。");
-        return;
-      }
-      if (!confirm("📖 【技能重置（催眠術）】確認：\n確定花費 " + cost.toLocaleString() + " Zeny 將【" + c.name + "】的已學技能全部歸零嗎？\n（將完整退還 " + refundSk + " 點技能點，任務習得技能與抄襲記憶會完整保留）")) return;
-
-      state.zeny -= cost;
-      c.skills = keepSkills;
-      c.skillPts = (c.skillPts || 0) + refundSk;
-      c.activeBuffs = {};
-      if (typeof window._cancelSkills === "function") window._cancelSkills();
-      if (typeof window.checkAutoQuestSkills === "function") window.checkAutoQuestSkills(c, idx, true);
-
-      if (typeof addLog === "function") addLog(idx, "📖 【" + c.name + "】花費 " + cost.toLocaleString() + "z 完成技能重置，退還 " + refundSk + " 點技能點！", "log-sys");
-      if (typeof saveAll === "function") saveAll();
-      if (typeof renderUI === "function") renderUI();
-      if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
-    } catch (e) {}
-  };
-
-  window._changeCharParty = function (newPid) {
-
+   window._changeCharParty = function (newPid) {
 
     try {
       ensurePartyData();
@@ -2575,9 +2531,77 @@ if (typeof saveAll === "function") saveAll();
 syncPage2SkillRulesUI(true);
 };
 row.appendChild(delBtn);
+
+// 🔗 條件連續技設定列
+const comboWrap = mk("div", "width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:5px;margin-top:2px;border-top:1px dashed #334155;");
+comboWrap.appendChild(mk("span", "color:#e879f9;font-weight:bold;font-size:11px;", "🔗 連續技：放完後若"));
+
+const condSel = mk("select", "background:#1e1b4b;color:#facc15;border:1px solid #818cf8;border-radius:4px;padding:2px 5px;font-size:11px;font-weight:bold;cursor:pointer;");
+[
+  ["none", "（不接連續技）"],
+  ["always", "無條件（放完直接接）"],
+  ["petrified", "目標處於【石化】狀態"],
+  ["frozen", "目標處於【冰凍/冰結】狀態"],
+  ["stunned", "目標處於【暈眩/定身/沉默】狀態"],
+  ["blinded", "目標處於【黑暗致盲】狀態"],
+  ["poisoned", "目標處於【中毒】狀態"],
+  ["bleeding", "目標處於【灼燒/出血】狀態"],
+  ["lex_aeterna", "目標帶有【天使之怒(雙倍)】狀態"],
+  ["white_imprison", "目標被關入【白色監獄】狀態"],
+  ["spider_web", "目標被【蜘蛛絲】束縛狀態"],
+  ["debuffed", "目標帶有【破防/烙印/任意異常】狀態"],
+  ["mob_low_hp", "目標 HP 低於 50%"],
+  ["self_low_hp", "自身 HP 低於 60%"]
+].forEach(function (pair) {
+
+  const o = document.createElement("option");
+  o.value = pair[0];
+  o.textContent = pair[1];
+  if ((rule.comboCond || "none") === pair[0]) o.selected = true;
+  condSel.appendChild(o);
+});
+
+const nextSkSel = mk("select", "background:#1e1b4b;color:#38bdf8;border:1px solid #818cf8;border-radius:4px;padding:2px 5px;font-size:11px;font-weight:bold;cursor:pointer;");
+const optEmptyNext = document.createElement("option");
+optEmptyNext.value = "";
+optEmptyNext.textContent = "-- 選擇接續施放技能 --";
+nextSkSel.appendChild(optEmptyNext);
+usableSkills.forEach(function (u) {
+  const o = document.createElement("option");
+  o.value = u.key;
+  o.textContent = u.name + " (Lv." + u.maxLearned + ")";
+  if ((rule.comboNextSk || "") === u.key) o.selected = true;
+  nextSkSel.appendChild(o);
+});
+
+nextSkSel.style.display = (rule.comboCond && rule.comboCond !== "none") ? "inline-block" : "none";
+const thenTxt = mk("span", "color:#e879f9;font-size:11px;display:" + ((rule.comboCond && rule.comboCond !== "none") ? "inline" : "none") + ";", "➔ 緊接著施放：");
+
+condSel.onchange = function () {
+  rule.comboCond = condSel.value;
+  const active = rule.comboCond !== "none";
+  nextSkSel.style.display = active ? "inline-block" : "none";
+  thenTxt.style.display = active ? "inline" : "none";
+  if (active && !rule.comboNextSk && usableSkills.length > 0) {
+    const autoPick = usableSkills.find(function (u) { return u.key !== rule.skKey; }) || usableSkills[0];
+    rule.comboNextSk = autoPick.key;
+    nextSkSel.value = autoPick.key;
+  }
+  if (typeof saveAll === "function") saveAll();
+};
+
+nextSkSel.onchange = function () {
+  rule.comboNextSk = nextSkSel.value;
+  if (typeof saveAll === "function") saveAll();
+};
+
+comboWrap.append(condSel, thenTxt, nextSkSel);
+row.appendChild(comboWrap);
+
 rulesListWrap.appendChild(row);
 });
 }
+
 let lastBotPanelIdx = -1;
 let stagedBotDraft = null;
 function makeBotDraft(c) {
@@ -4990,6 +5014,138 @@ window._wpnObserverAttached = true;
   });
 })();
 
+// ==================== 條件連續技自動執行引擎 ====================
+  const COND_LABELS = {
+    always: "無條件連擊",
+    petrified: "目標石化中",
+    frozen: "目標冰凍/冰結中",
+    stunned: "目標暈眩/定身/沉默中",
+    blinded: "目標黑暗致盲中",
+    poisoned: "目標中毒中",
+    bleeding: "目標灼燒/出血中",
+    lex_aeterna: "目標天使之怒(雙倍)中",
+    white_imprison: "目標白色監獄中",
+    spider_web: "目標蜘蛛絲束縛中",
+    debuffed: "目標帶有異常/烙印",
+    mob_low_hp: "目標HP低於50%",
+    self_low_hp: "自身HP低於60%"
+  };
+
+  function checkComboConditionMet(cond, c, st, mob) {
+    const now = Date.now();
+    if (!cond || cond === "none") return false;
+    if (cond === "always") return true;
+    if (cond === "self_low_hp") {
+      return (c.hp || 0) > 0 && (c.hp / Math.max(1, st.maxHp || 100)) < 0.60;
+    }
+    if (!mob || mob.curHp <= 0) return false;
+    if (cond === "petrified") return (mob._petrifiedUntil || 0) > now;
+    if (cond === "frozen") return (mob._frozenUntil || 0) > now || (mob._frostMistyUntil || 0) > now;
+    if (cond === "stunned") {
+      return (mob._stunUntil || 0) > now || (mob._stasisUntil || 0) > now || (mob._quietPointUntil || 0) > now ||
+        (mob._debuffs && ((mob._debuffs.lex_divina || 0) > now || (mob._debuffs.silentium || 0) > now || (mob._debuffs.loki_veil || 0) > now || (mob._debuffs.man_hole || 0) > now || (mob._debuffs.siren_voice || 0) > now || (mob._debuffs.deep_sleep_lullaby || 0) > now));
+    }
+    if (cond === "blinded") {
+      return (mob._blindUntil || 0) > now || (mob._debuffs && ((mob._debuffs.chaos_panic || 0) > now || (mob._debuffs.wink_charm || 0) > now || (mob._debuffs.pang_voice || 0) > now));
+    }
+    if (cond === "poisoned") return (mob._poisonUntil || 0) > now;
+    if (cond === "bleeding") return (mob._bleedUntil || 0) > now;
+    if (cond === "lex_aeterna") return !!(mob._debuffs && (mob._debuffs.lex_aeterna || 0) > now);
+    if (cond === "white_imprison") return (mob._whiteImprisonUntil || 0) > now;
+    if (cond === "spider_web") return (mob._spiderWebUntil || 0) > now;
+    if (cond === "mob_low_hp") return (mob.maxHp || 0) > 0 && (mob.curHp / mob.maxHp) < 0.50;
+    if (cond === "debuffed") {
+      const hasTimed = (mob._petrifiedUntil || 0) > now || (mob._frozenUntil || 0) > now || (mob._frostMistyUntil || 0) > now ||
+        (mob._stunUntil || 0) > now || (mob._blindUntil || 0) > now || (mob._poisonUntil || 0) > now ||
+        (mob._bleedUntil || 0) > now || (mob._spiderWebUntil || 0) > now || (mob._oleoOilUntil || 0) > now ||
+        (mob._inqBrandUntil || 0) > now || (mob._inqJudgeBrandUntil || 0) > now || (mob._galeMarkUntil || 0) > now ||
+        (mob._soundBlendUntil || 0) > now || (mob._reverbFieldUntil || 0) > now || (mob._acidZoneUntil || 0) > now ||
+        (mob._armorDestroyedUntil || 0) > now || (mob._meltdownUntil || 0) > now || (mob._whiteImprisonUntil || 0) > now ||
+        (mob._weaponBrokenUntil || 0) > now || (mob._cometVulnUntil || 0) > now || (mob._deadlyProjUntil || 0) > now ||
+        (mob._arrulloUntil || 0) > now || (mob._pressureUntil || 0) > now || (mob._tarotWeakAtkUntil || 0) > now ||
+        (mob._tarotVulnUntil || 0) > now || (mob._unluckyUntil || 0) > now || (mob._stasisUntil || 0) > now || (mob._quietPointUntil || 0) > now;
+      const hasDebuffObj = mob._debuffs && Object.keys(mob._debuffs).some(function (dk) { return (mob._debuffs[dk] || 0) > now; });
+      return hasTimed || !!hasDebuffObj;
+    }
+    return false;
+  }
+
+  function executeFollowupComboSkill(idx, c, mob, cond, nextSkKey) {
+    if (!c || c.hp <= 0 || c._deadUntil || !nextSkKey || typeof SKILLS === "undefined") return;
+    const sk = SKILLS[nextSkKey];
+    const learnedLv = (c.skills && c.skills[nextSkKey]) || 0;
+    if (!sk || learnedLv <= 0) return;
+    if (c.activeBuffs && (c.activeBuffs.berserk || 0) > Date.now()) return;
+
+    const st = typeof getStats === "function" ? getStats(c) : c;
+    const manaSaveMult = 1 - ((c.skills && c.skills.mana_recharge) || 0) * 0.04;
+    const spNeed = Math.max(5, Math.floor((sk.sp || 15) * (0.4 + learnedLv * 0.08) * manaSaveMult));
+    if ((c.sp || 0) < spNeed) return;
+
+    const condLabel = COND_LABELS[cond] || cond;
+
+    if (sk.type === "heal") {
+      c.sp -= spNeed;
+      const cInt = (c.stats && c.stats.INT) || 10;
+      const healAmt = Math.max(50, Math.floor(((c.baseLv || 10) + cInt) * (1.2 + learnedLv * 0.55)));
+      c.hp = Math.min(st.maxHp || 100, c.hp + healAmt);
+      addLog(idx, "🔗【條件連續技】(" + condLabel + ") ➔ 緊接著施放《" + sk.name + " Lv." + learnedLv + "》恢復 +" + healAmt + " HP！", "log-heal");
+      return;
+    }
+
+    if (sk.type === "buff") {
+      c.sp -= spNeed;
+      if (!c.activeBuffs) c.activeBuffs = {};
+      const durSec = 60 + learnedLv * 18;
+      c.activeBuffs[nextSkKey] = Date.now() + durSec * 1000;
+      addLog(idx, "🔗【條件連續技】(" + condLabel + ") ➔ 緊接著施放《" + sk.name + " Lv." + learnedLv + "》(" + durSec + "秒)！", "log-sys");
+      return;
+    }
+
+    if (!mob || mob.curHp <= 0) return;
+    c.sp -= spNeed;
+    const dmg = Math.floor((sk.type === "magic" ? st.matk : st.atk) * ((sk.mult || 2.0) + learnedLv * 0.25));
+    mob.curHp -= dmg;
+    addLog(idx, "🔗【條件連續技】(" + condLabel + ") ➔ 緊接著施放《" + sk.name + " Lv." + learnedLv + "》對【" + mob.name + "】造成 " + dmg + " 傷害！", "log-skill");
+  }
+
+  function hookComboOnAddLog() {
+    if (typeof addLog !== "function" || addLog._comboHooked) return;
+    const prevLog = addLog;
+    addLog = function (idx, msg, cls) {
+      const res = prevLog.apply(this, arguments);
+      try {
+        if (typeof msg === "string" && msg.includes("施放") && msg.includes("《") && !msg.includes("🔗【條件連續技】")) {
+          const c = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
+          const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
+          if (c && Array.isArray(c.skillRules) && typeof SKILLS !== "undefined") {
+            const matchedRule = c.skillRules.find(function (r) {
+              if (!r || !r.enabled || !r.skKey || !r.comboCond || r.comboCond === "none" || !r.comboNextSk) return false;
+              const skObj = SKILLS[r.skKey];
+              return skObj && msg.includes("《" + skObj.name);
+            });
+            if (matchedRule && !c._inComboChain) {
+              if (checkComboConditionMet(matchedRule.comboCond, c, typeof getStats === "function" ? getStats(c) : c, mob)) {
+                c._inComboChain = true;
+                try {
+                  executeFollowupComboSkill(idx, c, mob, matchedRule.comboCond, matchedRule.comboNextSk);
+                } finally {
+                  c._inComboChain = false;
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return res;
+    };
+
+    addLog._comboHooked = true;
+  }
+
+  setInterval(hookComboOnAddLog, 300);
+
+
 try { ensureAllShopEquipsInDB(); } catch (e) {}
 setTimeout(function () {
 cleanInvalidInvEq();
@@ -5000,6 +5156,7 @@ renderPartyBar();
 if (typeof renderUI === "function") renderUI();
 setInterval(runAutoSellJunkTick, 3000);
 }, 400);
+
 
 })();
 // === 真實當前地圖 5 種生態魔物離線結算系統 ===
