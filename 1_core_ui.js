@@ -2533,7 +2533,7 @@ const hasD = mates.some(function (m) { return DANCER_JOBS.includes(m.job); });
 if (!hasKvasirSolo && (!hasB || !hasD)) continue;
 }
 const DEBUFF_TO_MOBS = new Set([
-"provoke", "decrease_agi", "signum_crucis", "lex_divina", "lex_aeterna", "oratio", "quagmire",
+"ankle_snare", "electric_shocker", "provoke", "decrease_agi", "signum_crucis", "lex_divina", "lex_aeterna", "oratio", "quagmire",
 "divest_weapon", "divest_armor", "divest_shield", "divest_helm", "full_strip", "strip_accessory", "strip_shadow",
 "venom_impress", "masquerade_weakness", "ugly_dance", "siren_voice", "deep_sleep_lullaby",
 "man_hole", "chaos_panic", "magnetic_field", "shrink", "wink_charm", "pang_voice", "elemental_change",
@@ -2834,8 +2834,13 @@ lastRuleUIIdx = idx;
 lastRuleCount = c.skillRules.length;
 box.innerHTML = "";
 const head = mk("div", "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #2d3748;padding-bottom:6px;margin-bottom:6px;");
-head.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（【" + c.name + "】已學主動/輔助技能）"));
+const headLeft = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+headLeft.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（【" + c.name + "】已學主動/輔助技能）"));
+const helpOrderBtn = mk("button", "background:#1e293b;border:1px solid #475569;color:#facc15;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:bold;cursor:pointer;", "❓ 順序說明");
+headLeft.appendChild(helpOrderBtn);
+head.appendChild(headLeft);
 const headBtns = mk("div", "display:flex;align-items:center;gap:6px;");
+
 const toggleAllFoldBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#e2e8f0;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:bold;cursor:pointer;", "📂 全部收合");
 toggleAllFoldBtn.onclick = function () {
   const anyExpanded = c.skillRules.some(function (r) { return r && !r._collapsed; });
@@ -2847,6 +2852,18 @@ const addBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#
 headBtns.append(toggleAllFoldBtn, addBtn);
 head.appendChild(headBtns);
 box.appendChild(head);
+
+const orderGuideBox = mk("div", "display:none;background:#0f172a;border:1px solid #3b82f6;border-radius:5px;padding:7px 9px;margin-bottom:8px;font-size:11px;line-height:1.55;color:#cbd5e1;");
+orderGuideBox.innerHTML =
+  "<b style='color:#facc15;'>📜 技能自動施放順序規則說明：</b><br>" +
+  "1️⃣ <b>由上往下依序判斷（#1 ➔ #2 ➔ #3...）</b>：每回合會從 <b>#1</b> 開始往下檢查，施放第一個符合條件的技能。<br>" +
+  "2️⃣ <b>建議優先度排法</b>：<b>① 復活/緊急治療</b> ➔ <b>② 自身/團隊常駐 Buff</b> ➔ <b>③ 怪群範圍清怪技（設怪群≥N隻）</b> ➔ <b>④ 單體輸出/控場技（設單怪最多1~2次）</b>。<br>" +
+  "3️⃣ <b>調整順序方式</b>：可直接點擊每條規則右側的 <b>▲ / ▼</b> 微調，或按住規則卡片上下拖曳；若把無條件單體攻撃技排在 #1，後面的 Buff 與範圍技會被跳過喔！";
+box.appendChild(orderGuideBox);
+helpOrderBtn.onclick = function () {
+  orderGuideBox.style.display = (orderGuideBox.style.display === "none") ? "block" : "none";
+};
+
 const rulesListWrap = mk("div", "height:calc(100vh - 275px);max-height:52vh;min-height:180px;overflow-y:auto;padding-right:6px;padding-bottom:60px;");
 box.appendChild(rulesListWrap);
 
@@ -3133,7 +3150,7 @@ window.findSquadSkillOwner = findSquadSkillOwner;
 
 const curSk = usableSkills.find(function (u) { return u.key === rule.skKey; }) || { type: "active", maxLearned: 1 };
 const DEBUFF_UI_MOBS = new Set([
-"provoke", "decrease_agi", "signum_crucis", "lex_divina", "lex_aeterna", "oratio", "quagmire",
+"ankle_snare", "electric_shocker", "provoke", "decrease_agi", "signum_crucis", "lex_divina", "lex_aeterna", "oratio", "quagmire",
 "divest_weapon", "divest_armor", "divest_shield", "divest_helm", "full_strip", "strip_accessory", "strip_shadow",
 "venom_impress", "masquerade_weakness", "ugly_dance", "siren_voice", "deep_sleep_lullaby",
 "man_hole", "chaos_panic", "magnetic_field", "shrink", "wink_charm", "pang_voice", "elemental_change",
