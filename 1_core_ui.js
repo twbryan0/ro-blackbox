@@ -883,9 +883,10 @@
     "chase_walk", "preserve", "sword_reject", "full_strip",
     "mana_recharge", "basilica", "assumptio", "meditatio",
     "zen_sphere", "palm_push_strike", "tiger_knuckle_fist", "chain_crush_combo",
-    "cart_termination", "maximum_overthrust",
+    "cart_termination", "maximum_overthrust", "cart_boost", "weapon_refine_sk", "meltdown", "full_adrenaline", "refine_ore_mastery", "siege_turret_craft",
     "acid_demonstration", "slim_pitcher", "full_chem_protect", "plant_cultivation", "alchemy_mastery", "potion_synthesis"
   ];
+
 function classifySkillTier(k) {
 const sk = (typeof SKILLS !== "undefined" && SKILLS[k]) ? SKILLS[k] : null;
 if (!sk || !Array.isArray(sk.jobs)) return "t1";
@@ -2456,8 +2457,10 @@ break;
 }
 if (skInfo.type === "heal") {
 const hpLimit = Number(rule.hpPct) || 70;
-const tList = Array.isArray(rule.targets) ? rule.targets : (rule.target ? [String(rule.target)] : ["SQUAD"]);
-const isAllSquad = tList.includes("SQUAD") || tList.includes("squad_lowest");
+const isSelfHomunHeal = (rule.skKey === "resurrect_homun");
+const tList = isSelfHomunHeal ? [String(idx)] : (Array.isArray(rule.targets) ? rule.targets : (rule.target ? [String(rule.target)] : ["SQUAD"]));
+const isAllSquad = !isSelfHomunHeal && (tList.includes("SQUAD") || tList.includes("squad_lowest"));
+
 let targetChar = null;
 let minRatio = hpLimit / 100;
 state.chars.forEach(function (t, tIdx) {
@@ -3201,10 +3204,14 @@ const DEBUFF_UI_MOBS = new Set([
 "dragon_howling", "white_imprison", "sienna_execrate", "marsh_of_abyss", "silentium", "analyze", "infrared_scan", "howling_of_mandragora"
 ]);
 if (curSk.type === "heal" || (curSk.type === "buff" && !DEBUFF_UI_MOBS.has(rule.skKey))) {
-if (curSk.type === "buff" && SELF_ONLY_UI.has(rule.skKey)) {
+if (rule.skKey === "resurrect_homun") {
+rule.targets = [String(idx)];
+row.appendChild(mk("span", "background:#162032;padding:2px 8px;border-radius:4px;border:1px solid #334155;font-size:11px;color:#fbbf24;", "對象: 僅自己（自身生命體照護/補血）"));
+} else if (curSk.type === "buff" && SELF_ONLY_UI.has(rule.skKey)) {
 rule.targets = [String(idx)];
 row.appendChild(mk("span", "background:#162032;padding:2px 8px;border-radius:4px;border:1px solid #334155;font-size:11px;color:#fbbf24;", "對象: 僅自己（自身Buff消失補）"));
 } else if (curSk.type === "buff" && SQUAD_ONLY_UI.has(rule.skKey)) {
+
 rule.targets = ["SQUAD"];
 row.appendChild(mk("span", "background:#162032;padding:2px 8px;border-radius:4px;border:1px solid #334155;font-size:11px;color:#6ee7b7;", "對象: 同小隊全員（團隊光環自動補）"));
 } else {
