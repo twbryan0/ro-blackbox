@@ -2279,6 +2279,7 @@ window.ARROW_DB = [
     "長劍":       { atk: 49,  reqLv: 2,  fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
     "彎刀":       { atk: 85,  reqLv: 14, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
     "紅蓮劍":     { atk: 150, matk: 100, reqLv: 55, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+    "緋紅戰劍":   { atk: 165, matk: 40,  reqLv: 70, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
     "雙手巨劍":   { atk: 160, reqLv: 33, fams: ["sword"], label: "劍士/騎士/十字軍系" },
     "亞爾特劍":   { atk: 170, reqLv: 50, reqTier: 2, fams: ["sword"], label: "騎士/十字軍系" },
     "狂擊之劍":   { atk: 185, reqLv: 60, reqTier: 2, fams: ["sword"], label: "騎士/十字軍系" },
@@ -2361,6 +2362,14 @@ window.ARROW_DB = [
 "惡魔小翅膀": { def: 1,  reqLv: 70, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
 "忍者卷軸":   { def: 0,  reqLv: 60, fams: ["mage","acolyte","thief"], label: "法師/服事/盜賊系" },
 "幸運草咬花": { def: 0,  reqLv: 50, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"盧恩頭冠":   { def: 18, reqLv: 100, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"熾天使花冠": { def: 0,  reqLv: 100, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"暴徒領巾":   { def: 0,  reqLv: 100, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"奧丁神殿王冠":{ def: 28, reqLv: 140, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"戰死者榮耀頭盔":{ def: 30, reqLv: 160, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"混沌巴風特角冠":{ def: 35, reqLv: 180, reqTier: 4, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業專屬" },
+"墮落天使羽翼耳飾":{ def: 15, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"深淵暗影面罩":{ def: 12, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
 // 鎧甲
 "棉襯衫":     { def: 10, reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
 "絲質外袍":   { def: 20, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
@@ -2371,21 +2380,34 @@ window.ARROW_DB = [
 "巴基力鎧甲": { def: 55, reqLv: 1,  reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "魔王的外袍": { def: 57, reqLv: 80, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "魔王戰甲":   { def: 70, reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"古代奧丁神鎧":{ def: 72, reqLv: 160, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"深淵支配者戰甲":{ def: 78, reqLv: 180, reqTier: 4, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業專屬" },
 // 披肩・鞋子・飾品
 "披肩":       { def: 7,  reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
 "斗篷":       { def: 13, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
 "代批之斗篷": { def: 16, reqLv: 1,  reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "羊毛圍巾":   { def: 11, reqLv: 55, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"墮落天使斗篷":{ def: 38, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"尼芙菲姆幽冥披風":{ def: 42, reqLv: 180, reqTier: 4, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業專屬" },
 "長靴":       { def: 16, reqLv: 1,  fams: ["sword","archer","thief","merchant"], label: "劍士/弓箭手/盜賊/商人系" },
 "戰士長靴":   { def: 20, reqLv: 40, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
 "變形長靴":   { def: 13, reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "潮汐戰靴":   { def: 13, reqLv: 55, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"時光幸運靴": { def: 22, reqLv: 100, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"時光靈巧靴": { def: 22, reqLv: 100, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"幻影極限戰靴":{ def: 36, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"戰死者霸王戰靴":{ def: 40, reqLv: 160, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
 "髮夾":       { def: 0,  reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
 "防禦戒指":   { def: 3,  reqLv: 20, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
 "敏銳別針":   { def: 0,  reqLv: 20, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
 "力量戒指":   { def: 0,  reqLv: 20, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
 "魔王的戒指": { def: 0,  reqLv: 80, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
-"專家戒指":   { def: 0,  reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" }
+"專家戒指":   { def: 0,  reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"赤焰小惡魔戒指":{ def: 5, reqLv: 100, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"次元裂縫魔戒":{ def: 10, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
+"亡者之主冥戒":{ def: 15, reqLv: 180, reqTier: 4, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業專屬" },
+"達納托斯記憶徽章":{ def: 12, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" }
+
 };
 // 同步修正 EQ_DB 中的原版 ATK / MATK / DEF 數值
 if (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) {
