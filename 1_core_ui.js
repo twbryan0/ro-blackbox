@@ -5391,8 +5391,67 @@ function ensureVAuctionState() {
 
 }
 
-let curAucTab = "buy", curAucFilter = "all", curAucSlotFilter = "all", curAucJobFilter = "all";
+let curAucTab = "buy", curAucFilter = "all", curAucSlotFilter = "all", curAucJobFilter = "all", curAucCardSlotFilter = "all";
 let curAucOnlyWearable = false, curAucSort = "none", curAucKw = "", aucComposing = false;
+
+const CARD_SLOT_FILTER_DEFS = [
+  ["all", "全部位"],
+  ["weapon", "⚔️ 武器卡"],
+  ["shield", "🛡️ 盾牌卡"],
+  ["head_top", "🎩 頭飾卡"],
+  ["armor", "👕 鎧甲卡"],
+  ["garment", "🧣 披肩卡"],
+  ["shoes", "👢 鞋子卡"],
+  ["acc", "💍 飾品卡"]
+];
+
+const WEAPON_TYPE_FILTER_DEFS = [
+  ["all", "全武器"],
+  ["dagger", "短劍"],
+  ["sword1", "單手劍"],
+  ["sword2", "雙手劍"],
+  ["spear", "長矛"],
+  ["axe", "斧頭"],
+  ["mace", "鈍器"],
+  ["staff", "法杖"],
+  ["book", "魔導書"],
+  ["bow", "弓"],
+  ["katar", "拳刃"],
+  ["knuckle", "拳套"],
+  ["music", "樂器/鞭"]
+];
+
+function getCardTargetSlotKey(cd) {
+  if (!cd) return "weapon";
+  if (cd.target) return cd.target === "head" ? "head_top" : cd.target;
+  const d = String(cd.desc || "");
+  if (d.startsWith("盾牌")) return "shield";
+  if (d.startsWith("頭飾") || d.startsWith("頭上")) return "head_top";
+  if (d.startsWith("鎧甲")) return "armor";
+  if (d.startsWith("披肩")) return "garment";
+  if (d.startsWith("鞋子")) return "shoes";
+  if (d.startsWith("飾品")) return "acc";
+  return "weapon";
+}
+
+function getWeaponSubTypeKey(db) {
+  if (!db) return "all";
+  const n = String(db.name || "");
+  const is2h = db.hand === "2h";
+  if (/拳刃|卡塔/.test(n)) return "katar";
+  if (/拳套|指虎|虎爪/.test(n)) return "knuckle";
+  if (/短劍|短錐|匕首/.test(n)) return "dagger";
+  if (/矛|槍|戟|三叉戟/.test(n)) return "spear";
+  if (/斧/.test(n)) return "axe";
+  if (/弓|弩/.test(n)) return "bow";
+  if (/杖/.test(n)) return "staff";
+  if (/日記|書|法典/.test(n)) return "book";
+  if (/琴|吉他|鞭/.test(n)) return "music";
+  if (/錘|鎚|棒|權杖/.test(n) && !/聖杖/.test(n)) return "mace";
+  if (/劍|刀/.test(n)) return is2h ? "sword2" : "sword1";
+  return "mace";
+}
+
 
 window.toggleVAuctionModal = function () {
   const modal = document.getElementById("ro-vauction-modal");
@@ -5555,9 +5614,14 @@ function renderVAuctionModal(onlyBody) {
     const fBar = mk("div", "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;align-items:center;");
     [["all", "全部"], ["eq", "⚔️ 武器/防具"], ["card", "🃏 卡片"], ["ore", "💎 精煉礦石"]].forEach(function (pair) {
       const fb = mk("button", "font-size:11px;padding:3px 8px;font-weight:bold;background:" + (curAucFilter === pair[0] ? "#2563eb" : "#1e293b") + ";border:1px solid " + (curAucFilter === pair[0] ? "#60a5fa" : "#475569") + ";", pair[1]);
-      fb.onclick = function () { curAucFilter = pair[0]; renderVAuctionModal(false); };
+      fb.onclick = function () {
+        curAucFilter = pair[0];
+        if (curAucFilter !== "card") curAucCardSlotFilter = "all";
+        renderVAuctionModal(false);
+      };
       fBar.appendChild(fb);
     });
+
 
     const sortSel = mk("select", "margin-left:auto;padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;background:#0f172a;border:1px solid #f59e0b;color:#facc15;cursor:pointer;");
     [["none", "🔃 預設順序"], ["price_asc", "🪙 價格低 ➔ 高"], ["price_desc", "💎 價格高 ➔ 低"], ["ref_desc", "🔥 精煉高 ➔ 低"]].forEach(function (sp) {
@@ -5594,7 +5658,19 @@ function renderVAuctionModal(onlyBody) {
       modal.appendChild(subBar);
     }
 
+    if (curAucFilter === "card") {
+      const cardSubBar = mk("div", "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;padding:5px;background:#0f172a;border:1px solid #334155;border-radius:5px;align-items:center;");
+      CARD_SLOT_FILTER_DEFS.forEach(function (cp) {
+        const active = curAucCardSlotFilter === cp[0];
+        const cb = mk("button", "font-size:10px;padding:2px 7px;border-radius:3px;font-weight:bold;background:" + (active ? "#b45309" : "#1e293b") + ";border:1px solid " + (active ? "#fbbf24" : "#334155") + ";color:" + (active ? "#fff" : "#cbd5e1") + ";", cp[1]);
+        cb.onclick = function () { curAucCardSlotFilter = cp[0]; renderVAuctionModal(false); };
+        cardSubBar.appendChild(cb);
+      });
+      modal.appendChild(cardSubBar);
+    }
+
     const sBar = mk("div", "display:flex;gap:6px;margin-bottom:8px;");
+
     const sInp = mk("input", "flex:1;padding:5px 8px;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:4px;font-size:12px;");
     sInp.type = "text"; sInp.value = curAucKw; sInp.placeholder = "🔍 輸入裝備名、卡片名、礦石、職業或屬性搜尋...";
     sInp.addEventListener("compositionstart", function () { aucComposing = true; });
@@ -5623,10 +5699,16 @@ function renderVAuctionModal(onlyBody) {
         if (!matchAucSlotFilter(meta.slotKey, curAucSlotFilter) || !matchAucJobFam(meta, curAucJobFilter)) return false;
         if (curAucOnlyWearable && curChar && typeof window.checkCharCanEquip === "function" && !window.checkCharCanEquip(curChar, it.dbId).ok) return false;
         if (kw && !(it.name + " " + meta.line + " " + (it.desc || "")).toLowerCase().includes(kw)) return false;
+      } else if (it.kind === "card") {
+        if (curAucFilter === "all" && (curAucSlotFilter !== "all" || curAucJobFilter !== "all" || curAucOnlyWearable)) return false;
+        const cdMeta = typeof resolveCardMeta === "function" ? resolveCardMeta(it.cardId || it.name) : null;
+        if (curAucFilter === "card" && curAucCardSlotFilter !== "all" && getCardTargetSlotKey(cdMeta) !== curAucCardSlotFilter) return false;
+        if (kw && !(it.name + " " + (it.tierTag || "") + " " + (it.desc || "")).toLowerCase().includes(kw)) return false;
       } else {
         if (curAucFilter === "all" && (curAucSlotFilter !== "all" || curAucJobFilter !== "all" || curAucOnlyWearable)) return false;
         if (kw && !(it.name + " " + (it.tierTag || "") + " " + (it.desc || "")).toLowerCase().includes(kw)) return false;
       }
+
       return true;
     });
     if (curAucSort === "price_asc") list.sort(function (a, b) { return a.unitPrice - b.unitPrice; });
@@ -5708,6 +5790,7 @@ function renderVAuctionModal(onlyBody) {
       (Array.isArray(state.invCards) ? state.invCards : []).forEach(function (cid, cIdx) {
         const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
         if (!cd) return;
+        if (curAucFilter === "card" && curAucCardSlotFilter !== "all" && getCardTargetSlotKey(cd) !== curAucCardSlotFilter) return;
         const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
         const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
         const sellP = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
@@ -6091,7 +6174,9 @@ modal.appendChild(card);
 }
 
 let curBankCat = "all";
+let curBankSubCat = "all";
 let curBankSort = "none";
+
 function getBankEqSortScore(item) {
   if (!item) return 0;
   const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
@@ -6165,10 +6250,27 @@ window.renderBankWith12Cats = function () {
       const b = mk("button", "padding:3px 7px;font-size:11px;border-radius:4px;font-weight:bold;background:" + (active ? "#2563eb" : "#1e293b") + ";border:1px solid " + (active ? "#60a5fa" : "#475569") + ";color:" + (active ? "#fff" : "#cbd5e1") + ";", cObj.label);
       b.onclick = function () {
         curBankCat = cObj.key;
+        curBankSubCat = "all";
         window.renderBankWith12Cats();
       };
       catBar.appendChild(b);
     });
+
+    if (curBankCat === "weapon" || curBankCat === "card") {
+      const subDefs = curBankCat === "weapon" ? WEAPON_TYPE_FILTER_DEFS : CARD_SLOT_FILTER_DEFS;
+      const subRow = mk("div", "width:100%;display:flex;flex-wrap:wrap;gap:4px;padding-top:5px;margin-top:3px;border-top:1px dashed #334155;");
+      subDefs.forEach(function (sp) {
+        const subAct = curBankSubCat === sp[0];
+        const sb = mk("button", "padding:2px 6px;font-size:10px;border-radius:3px;font-weight:bold;background:" + (subAct ? "#0f766e" : "#1e293b") + ";border:1px solid " + (subAct ? "#14b8a6" : "#334155") + ";color:" + (subAct ? "#fff" : "#cbd5e1") + ";", sp[1]);
+        sb.onclick = function () {
+          curBankSubCat = sp[0];
+          window.renderBankWith12Cats();
+        };
+        subRow.appendChild(sb);
+      });
+      catBar.appendChild(subRow);
+    }
+
     const sortSel = mk("select", "margin-left:auto;padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;background:#0f172a;border:1px solid #f59e0b;color:#facc15;cursor:pointer;");
     [
       ["none", "🔃 預設排序"],
@@ -6249,6 +6351,8 @@ window.renderBankWith12Cats = function () {
       const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
       if (!db || !db.name) return;
       if (curBankCat !== "all" && !matchBankEqCategory(db, curBankCat)) return;
+      if (curBankCat === "weapon" && curBankSubCat !== "all" && getWeaponSubTypeKey(db) !== curBankSubCat) return;
+
       const cardSig = Array.isArray(item.cards) ? item.cards.join(",") : "";
       const gKey = db.name + "|" + (item.refine || 0) + "|" + cardSig;
       if (!eqGroupMap.has(gKey)) {
@@ -6348,7 +6452,9 @@ window.renderBankWith12Cats = function () {
     const cardGroupMap = new Map();
     cardDisplayList.forEach(function (entry) {
       const cd = resolveCardMeta(entry.cid);
+      if (curBankCat === "card" && curBankSubCat !== "all" && getCardTargetSlotKey(cd) !== curBankSubCat) return;
       const cKey = cd.name || entry.cid;
+
       if (!cardGroupMap.has(cKey)) {
         const cg = { cd: cd, firstIdx: entry.idx, idxs: [entry.idx], count: 1 };
         cardGroupMap.set(cKey, cg);
