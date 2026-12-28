@@ -554,7 +554,7 @@
   function getVisibleCharIndices() {
     if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
     if (!Array.isArray(state.visibleCharIds) || state.visibleCharIds.length === 0) {
-      state.visibleCharIds =;
+      state.visibleCharIds = Array.of(0, 1, 2, 3, 4, 5);
     }
 
     const valid = [];
@@ -670,7 +670,7 @@
       const okBtn = mk("button", "background:#16a34a;border:1px solid #4ade80;color:#fff;padding:6px 16px;font-weight:bold;border-radius:5px;cursor:pointer;font-size:13px;", "✔ 確認進入遊戲（其餘角色背景繼續掛）");
       okBtn.onclick = function () {
         const picked = Array.from(curSet).sort(function (a, b) { return a - b; });
-        state.visibleCharIds = picked.length > 0 ? picked :;
+        state.visibleCharIds = picked.length > 0 ? picked : Array.of(0);
         if (!state.visibleCharIds.includes(activeIdx)) {
           activeIdx = state.visibleCharIds[0];
         }
