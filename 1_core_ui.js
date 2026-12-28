@@ -4935,9 +4935,9 @@ function generateVAuctionItems() {
     { key: "concOri5", name: "5階 濃縮神之金屬", baseUnit: 244000000, w: 2 },
     { key: "concElu5", name: "5階 濃縮鋁", baseUnit: 215200000, w: 2 }
   ];
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 300; i++) {
     const uid = "auc_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 9999);
-    if (i < 50 && eqPool.length > 0) {
+    if (i < 150 && eqPool.length > 0) {
       const eq = eqPool[Math.floor(Math.random() * eqPool.length)];
       const ref = rollAuctionRefineLv();
       const baseP = getNpcEquipBasePrice(eq);
@@ -4952,7 +4952,7 @@ function generateVAuctionItems() {
       }
 
       items.push({ id: uid, kind: "eq", dbId: eq.id, name: "+" + ref + " " + eq.name, refine: ref, qty: 1, unitPrice: price, desc: "ATK:" + (eq.atk || 0) + " MATK:" + (eq.matk || 0) + " DEF:" + (eq.def || 0) + " 洞:" + (eq.slots || 0) });
-    } else if (i < 75 && cardPool.length > 0) {
+    } else if (i < 225 && cardPool.length > 0) {
       const rc = Math.random() * 100;
       let poolPick = normalCards;
       let tierTag = "一般卡";
@@ -4991,7 +4991,11 @@ function ensureVAuctionState() {
   } else {
     const elapsedHrs = Math.floor((now - (state.vAuction.lastDecayTs || now)) / 3600000);
     if (elapsedHrs >= 1 && state.vAuction.items.length > 0) {
-      const removeCnt = Math.min(state.vAuction.items.length, elapsedHrs * 24);
+      let totalRemove = 0;
+      for (let h = 0; h < elapsedHrs; h++) {
+        totalRemove += 8 + Math.floor(Math.random() * 8);
+      }
+      const removeCnt = Math.min(state.vAuction.items.length, totalRemove);
       for (let k = 0; k < removeCnt; k++) {
         state.vAuction.items.splice(Math.floor(Math.random() * state.vAuction.items.length), 1);
       }
@@ -4999,6 +5003,7 @@ function ensureVAuctionState() {
       if (typeof saveAll === "function") saveAll();
     }
   }
+
 }
 
 let curAucTab = "buy", curAucFilter = "all", curAucSlotFilter = "all", curAucJobFilter = "all";
@@ -5017,9 +5022,10 @@ window._manualRefreshVAuction = function () {
   state.zeny -= 100000;
   const now = Date.now(), d = new Date(now);
   state.vAuction = { dateStr: d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), lastDecayTs: now, items: generateVAuctionItems() };
-  if (typeof addLog === "function") addLog(activeIdx, "🏛️ 花費 100,000z 手動刷新了【虛擬拍賣場】100 項新商品！", "log-sys");
+  if (typeof addLog === "function") addLog(activeIdx, "🏛️ 花費 100,000z 手動刷新了【虛擬拍賣場】300 項新商品！", "log-sys");
   if (typeof saveAll === "function") saveAll();
   renderVAuctionModal(false);
+
 };
 
 window._buyVAuctionItem = function (itemId, buyQty) {
@@ -5140,7 +5146,7 @@ function renderVAuctionModal(onlyBody) {
   if (!onlyBody || !document.getElementById("ro-auc-body-wrap")) {
     modal.innerHTML = "";
     const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d97706;padding-bottom:8px;margin-bottom:8px;");
-    head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🏛️ 虛擬拍賣場（每日 00:00 統一重置｜每小時售出 24 項）"));
+    head.appendChild(mk("h3", "margin:0;color:#fbbf24;", "🏛️ 虛擬拍賣場（每日 00:00 統一重置｜每小時隨機售出 8~15 項）"));
     const closeBtn = mk("button", "background:#c0392b;", "✖ 關閉");
     closeBtn.onclick = window.toggleVAuctionModal;
     head.appendChild(closeBtn);
