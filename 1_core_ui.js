@@ -4506,8 +4506,8 @@ if (item.type === "pot10") {
 } else if (item.type === "elu10") {
   state.elu = (state.elu || 0) + 10 * buyCnt;
   dailyOre.elu += 10 * buyCnt;
-}
 } else if (item.arrowId) {
+
   if (!state.arrows || typeof state.arrows !== "object") state.arrows = {};
   state.arrows[item.arrowId] = (state.arrows[item.arrowId] || 0) + (item.packQty || 500);
   const curChar = state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0];
