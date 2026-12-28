@@ -1426,8 +1426,27 @@ if (jobBox) {
 }
 } catch (e) {}
 }
-setTimeout(renderClassicLayout, 150);
-setInterval(renderClassicLayout, 400);
+function ensureThreeTabsMounted() {
+  const root = document.getElementById("ro-wide-left-shell")
+    ? document.getElementById("ro-wide-left-shell").parentElement
+    : document.querySelector(".workspace");
+  if (root && !document.getElementById("ro-three-tab-bar") && root.children.length >= 3) {
+    setupThreePageShell(root, root.children[0], root.children[1], root.children[2]);
+  }
+  const tabBar = document.getElementById("ro-three-tab-bar");
+  const townBar = document.getElementById("ro-town-facility-bar");
+  const wideShell = document.getElementById("ro-wide-left-shell");
+  if (tabBar && wideShell) {
+    tabBar.style.display = "flex";
+    if (townBar && tabBar.previousElementSibling !== townBar) {
+      wideShell.insertBefore(tabBar, townBar.nextSibling);
+    }
+  }
+  renderClassicLayout();
+}
+setTimeout(ensureThreeTabsMounted, 100);
+setInterval(ensureThreeTabsMounted, 350);
+
 // ==================== 三、角色職業立繪同步（零閃爍降級） ====================
 const FALLBACK_JOB = {
 knight: "swordman", crusader: "swordman", rune_knight: "knight", royal_guard: "crusader", dragon_knight: "rune_knight", imperial_guard: "royal_guard",
