@@ -2307,6 +2307,13 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
             const isDemiHuman = /人魚|獸人|海盜|士兵|弓箭手|礦工|工人|刺客|魔導|神官|騎士|工匠|祭司|忍者|武士|小丑|假面|女僕|男爵|首領|監視|慰勞|執行/.test(mName);
             const isDemon = /惡魔|小惡魔|巴風特|德古拉|男爵|迷幻|夢羅克|別西卜|阿努比斯|幽靈|惡靈|夢魘|裘卡/.test(mName);
             const isUndead = /殭屍|腐屍|邪骸|木乃伊|俄塞里斯|死靈|幽靈|鬼女|鬼火|妖道|無頭|死神/.test(mName);
+            const isOrcNormal = mName.includes("獸人") && !mName.includes("獸人英雄") && !mName.includes("獸人酋長");
+            const isBrute = /狼|熊|狐|豬|虎|猴|豹|獅|貓|狗|貴賓犬|鼠|兔|雞|鷹|鳥|禿鷹|摩卡|牛|米洛斯|羊羹|大嘴鳥|魔羌|諾博斯/.test(mName);
+            const isFish = /魚|蟹|烏賊|水母|海星|海葵|海豹|海神|鱷魚|龜|蛙/.test(mName);
+            const isPlant = /波利|魔菇|樹精|森靈|向日葵|花|草|曼陀羅|花園/.test(mName);
+            const isInsect = /蟲|蟻|蜂|蒼蠅|獵蠅|蝶|蝗|蜈蚣|蠍|螳螂|蜻蜓|甲蟲|溫古力安特/.test(mName);
+            const isDragon = /龍|飛龍|地龍|畢帝特|貝勒斯|迪塔勒/.test(mName);
+            const isAngel = /天使|監視者|慰勞者|執行者|阿爾基奧佩|蘭特克力斯/.test(mName);
 
             // 1. 攻擊時卡片種族／BOSS／遠距離增傷與自動念咒（Auto-Spell）
             if ((msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成")) {
@@ -2322,6 +2329,14 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   if (cd.bossDmgPct && isMvp) bonusMult += cd.bossDmgPct;
                   if (cd.raceDemiHuman && isDemiHuman) bonusMult += cd.raceDemiHuman;
                   if (cd.raceDemon && isDemon) bonusMult += cd.raceDemon;
+                  if (cd.raceUndead && isUndead) bonusMult += cd.raceUndead;
+                  if (cd.raceOrc && isOrcNormal) bonusMult += cd.raceOrc;
+                  if (cd.raceBrute && isBrute) bonusMult += cd.raceBrute;
+                  if (cd.raceFish && isFish) bonusMult += cd.raceFish;
+                  if (cd.racePlant && isPlant) bonusMult += cd.racePlant;
+                  if (cd.raceInsect && isInsect) bonusMult += cd.raceInsect;
+                  if (cd.raceDragon && isDragon) bonusMult += cd.raceDragon;
+                  if (cd.raceAngel && isAngel) bonusMult += cd.raceAngel;
                   if (cd.rangedPct && isRangedWep) bonusMult += cd.rangedPct;
                   if (cd.allDmgPct) bonusMult += cd.allDmgPct;
                   if (cd.napalmBoost && (msg.includes("心靈爆破") || msg.includes("念力連擊"))) bonusMult += cd.napalmBoost;
