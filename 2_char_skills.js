@@ -3362,7 +3362,8 @@ origAddLogCombat(idx, "🔦 《三重雷射》高能電漿齊射必暴！額外�
           // === 聖裁者（四轉）實戰機制：信念意志滅魔 / 聖油➔爆破➔焰魔散彈➔烈焰爆彈 / 三大烙印連段循環 ===
           const isDemonOrUndeadInq = /殭屍|骷髏|木乃伊|吸血鬼|惡魔|幽靈|死靈|暗黑|巴風特|德古拉|俄賽里斯|腐屍|邪骸|鬼女|鬼火|妖道|闇●|黑暗/.test(mob.name || "");
           // IQ4-A. 信念意志 (will_of_faith)：裝備拳套時對惡魔／不死系增傷 +1.2%/級、減傷 -1%/級
-          if (c.skills && c.skills.will_of_faith > 0 && /拳套|指虎|虎爪|連擊拳/.test(((rHandItem && rHandItem.name) || ""))) {
+          const rHandDbInq = (c.equip && c.equip.r_hand && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === c.equip.r_hand.dbId; }) : null;
+          if (c.skills && c.skills.will_of_faith > 0 && /拳套|指虎|虎爪|連擊拳/.test(((rHandDbInq && rHandDbInq.name) || ""))) {
             const wfLv = c.skills.will_of_faith;
             if ((msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成") && isDemonOrUndeadInq) {
               const mDmg = msg.match(/造成 (\d+)/);

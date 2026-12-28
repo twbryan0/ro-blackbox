@@ -1501,10 +1501,92 @@ const fullMaps = {
     }
     }
     if (typeof CARD_DB !== "undefined") {
-    NEW_CARDS["沙漠幼狼卡片"] = { type: "card", matk: 8, def: 3, desc: "鎧甲/通用卡: 魔法攻擊+8、防禦力+3 (原版INT+1/MaxSP+50)" };
+    const EXTRA_MISSING_CARDS = {
+      "瘋兔卡片": { target: "weapon", atk: 4, crit: 3, desc: "武器卡: 物理攻擊+4、暴擊+3 (原版LUK+1/ATK+1)" },
+      "綠棉蟲卡片": { target: "weapon", atk: 5, hp: 100, desc: "武器卡: 物理攻擊+5、MaxHP+100 (原版VIT+1/MaxHP+100)" },
+      "沙漠幼狼卡片": { target: "armor", matk: 8, def: 3, desc: "鎧甲卡: 魔法攻擊+8、防禦力+3 (原版INT+1/MaxSP+50)" }
+    };
+    Object.assign(NEW_CARDS, EXTRA_MISSING_CARDS);
+
+    // 自動掃描全地圖掉落表，確保任何遺漏的卡片都具備完整基礎屬性
+    for (const mk in fullMaps) {
+      (fullMaps[mk].mobs || []).forEach(function (mob) {
+        const cn = mob.card || ((mob.drop && mob.drop.includes("卡片")) ? mob.drop : "");
+        if (cn && !NEW_CARDS[cn]) {
+          const isMvp = (mob.name || "").includes("MVP");
+          NEW_CARDS[cn] = isMvp
+            ? { type: "card", atk: 80, matk: 80, def: 20, hp: 2000 }
+            : { type: "card", atk: 12, matk: 12, def: 4, hp: 150 };
+        }
+      });
+    }
+
+    const RO_CARD_TARGET_MAP = {
+      // 盾牌卡
+      "黃金蟲卡片": "shield", "愛麗絲女僕卡片": "shield", "卡利斯格卡片": "shield", "深淵卡利斯格卡片": "shield",
+      "突變蛙卡片": "shield", "盜蟲卵卡片": "shield", "羅達蛙卡片": "shield", "大腳熊卡片": "shield",
+      "獸人戰士卡片": "shield", "獸人女戰士卡片": "shield", "梅納海葵卡片": "shield", "三頭龍卡片": "shield",
+      "鐘乳石巨石怪卡片": "shield", "監視者卡片": "shield", "古代監視者卡片": "shield", "獨角甲蟲卡片": "shield",
+      "幻影岩石龜卡片": "shield", "次元的物質型卡片": "shield", "深淵蛇神衛士卡片": "shield", "火焰龜卡片": "shield",
+      // 鎧甲卡
+      "大嘴鳥卡片": "armor", "蟲蛹卡片": "armor", "盜蟲卡片": "armor", "幽靈波利卡片": "armor",
+      "馬克卡片": "armor", "帕莎納卡片": "armor", "異變魚卡片": "armor", "水靈龜卡片": "armor",
+      "土人卡片": "armor", "巫婆卡片": "armor", "闇神官卡片": "armor", "達納托斯的記憶卡片": "armor",
+      "墮落大神官卡片": "armor", "魔王夢羅克卡片": "armor", "絕望之神夢羅克卡片": "armor",
+      "怒火九尾狐卡片": "armor", "邪惡向日葵卡片": "armor", "天怒天使卡片": "armor", "古代天怒天使卡片": "armor",
+      "深淵支配者戰甲卡片": "armor", "戰死者神官卡片": "armor", "塔奧群卡卡片": "armor", "沙漠幼狼卡片": "armor",
+      // 披肩卡
+      "白幽靈卡片": "garment", "九尾狐卡片": "garment", "小巴風特卡片": "garment", "巴風特.Jr卡片": "garment",
+      "禿鷹卡片": "garment", "鳥人哈比卡片": "garment", "獅鷲獸卡片": "garment", "廢氣魔卡片": "garment",
+      "惡靈卡片": "garment", "迷幻之王卡片": "garment", "獸人嬰兒卡片": "garment", "無頭騾卡片": "garment",
+      "憤怒九尾狐卡片": "garment", "幻影獵蠅卡片": "garment", "幻影小巴風特卡片": "garment",
+      "惨叫的妖精卡片": "garment", "慘叫的妖精卡片": "garment", "死神之影卡片": "garment", "亡者之主迪斯卡片": "garment",
+      // 鞋子卡
+      "黑狐卡片": "shoes", "轉轉蛋卡片": "shoes", "木乃伊犬卡片": "shoes", "月夜貓卡片": "shoes",
+      "憤怒月夜貓卡片": "shoes", "俄塞里斯卡片": "shoes", "阿蒙拉卡片": "shoes", "黑暗之王卡片": "shoes",
+      "汚染黑暗之王卡片": "shoes", "狂暴殭屍卡片": "shoes", "邪骸戰俘卡片": "shoes", "腐屍卡片": "shoes",
+      "殭屍卡片": "shoes", "綠棉蟲卡片": "shoes", "野豬卡片": "shoes", "小野豬卡片": "shoes",
+      "雪熊卡片": "shoes", "幻影風靈龜卡片": "shoes", "邪惡泰迪熊卡片": "shoes", "閃亮泰迪熊卡片": "shoes",
+      // 頭飾卡
+      "樹精卡片": "head_top", "長老樹精卡片": "head_top", "魔菇卡片": "head_top", "毒魔菇卡片": "head_top",
+      "馬丁卡片": "head_top", "蜂兵卡片": "head_top", "小惡魔卡片": "head_top", "獸人英雄卡片": "head_top",
+      "法老王卡片": "head_top", "卡崙卡片": "head_top", "夢魘卡片": "head_top", "甜美夢魘卡片": "head_top",
+      "飛行魔書卡片": "head_top", "雙子星-S58卡片": "head_top", "齊爾-D-01卡片": "head_top", "貝思波卡片": "head_top",
+      "凱特莉娜卡片": "head_top", "戰死者超魔導卡片": "head_top", "星界魔導士卡片": "head_top",
+      "混沌巴風特卡片": "head_top", "無名劍士賽依連卡片": "head_top", "賽依連MVP卡片": "head_top",
+      // 飾品卡
+      "溜溜猴卡片": "acc", "庫克雷卡片": "acc", "克瑞米卡片": "acc", "傑洛米卡片": "acc",
+      "狸貓卡片": "acc", "獸人弓箭手卡片": "acc", "犬妖弓箭手卡片": "acc", "邪骸海盜卡片": "acc",
+      "裘卡卡片": "acc", "梟裊男爵卡片": "acc", "鴞裊男爵卡片": "acc", "鴞裊首領卡片": "acc",
+      "血腥騎士卡片": "acc", "波伊塔塔卡片": "acc", "博依塔塔卡片": "acc", "別西卜卡片": "acc",
+      "冰暴騎士卡片": "acc", "覺醒冰暴騎士卡片": "acc", "星界之王納格法爾卡片": "acc", "耶夢加得卡片": "acc",
+      "瑪嘉雷特卡片": "acc", "戰死者十字刺客卡片": "acc", "次元的人間型卡片": "acc", "次元的精神型卡片": "acc"
+    };
+
+    const TARGET_CN_LABEL = {
+      weapon: "武器卡", shield: "盾牌卡", armor: "鎧甲卡",
+      garment: "披肩卡", shoes: "鞋子卡", head_top: "頭飾卡", acc: "飾品卡"
+    };
+
+    function detectCardTarget(name, c) {
+      if (c && c.target) return c.target;
+      if (RO_CARD_TARGET_MAP[name]) return RO_CARD_TARGET_MAP[name];
+      if (c) {
+        if (c.sizeSmall || c.sizeMed || c.sizeLarge) return "weapon";
+        if ((c.flee || 0) >= 12 && !(c.atk || 0) && !(c.matk || 0)) return "garment";
+        if ((c.def || 0) >= 12 && (c.hp || 0) >= 350 && !(c.atk || 0)) return "shield";
+        if ((c.hp || 0) >= 250 && (c.def || 0) > 0 && !(c.atk || 0) && !(c.matk || 0)) return "armor";
+        if ((c.aspd || 0) > 0 && !(c.atk || 0)) return "shoes";
+        if ((c.crit || 0) >= 6 && (c.flee || 0) > 0) return "acc";
+      }
+      return "weapon";
+    }
+
     for (const name in NEW_CARDS) {
     if (!CARD_DB.some(function (c) { return c.name === name; })) {
     const c = NEW_CARDS[name];
+    const tSlot = detectCardTarget(name, c);
+    const tLabel = TARGET_CN_LABEL[tSlot] || "武器卡";
     let autoDesc = c.desc || "";
     if (!autoDesc) {
     const parts = [];
@@ -1519,12 +1601,13 @@ const fullMaps = {
     if (c.sizeSmall) parts.push("對小型魔物物傷+" + Math.round(c.sizeSmall * 100) + "%");
     if (c.sizeMed) parts.push("對中型魔物物傷+" + Math.round(c.sizeMed * 100) + "%");
     if (c.sizeLarge) parts.push("對大型魔物物傷+" + Math.round(c.sizeLarge * 100) + "%");
-    autoDesc = "全部位通用: " + (parts.length > 0 ? parts.join("、") : "全屬性微幅強化");
+    autoDesc = tLabel + ": " + (parts.length > 0 ? parts.join("、") : "全屬性微幅強化");
     }
-    CARD_DB.push({ id: "card_" + name, name: name, target: "weapon", atk: c.atk || 0, matk: c.matk || 0, def: c.def || 0, desc: autoDesc });
+    CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, matk: c.matk || 0, def: c.def || 0, desc: autoDesc });
     }
     }
     }
+
     } catch (e) {}
 
     // ==================== 魔物體型（大/中/小）與武器體型修正引擎 ====================
@@ -1671,7 +1754,7 @@ const fullMaps = {
     res.aspd += (extra.aspd || 0);
     if (Array.isArray(item.cards)) {
     item.cards.forEach(function (cid) {
-    const cName = String(cid).replace(/^card/, "");
+    const cName = String(cid).replace(/^card_?/, "");
     const card = NEW_CARDS[cName];
     if (card) {
     res.hp += (card.hp || 0);

@@ -629,8 +629,13 @@ return;
 const bought = snapshot.val();
 state.zeny -= bought.price;
 if (bought.kind === "equip" && bought.eqData) {
+window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
+bought.eqData.uid = Date.now() * 1000 + (window._roEqUidSeq % 1000);
+bought.eqData._unequipped = true;
 state.invEq.push(bought.eqData);
 } else if (bought.kind === "item" && bought.itemName) {
+
+
 state.inv[bought.itemName] = (state.inv[bought.itemName] || 0) + (bought.qty || 1);
 }
 if (bought.sellerUid) {
@@ -653,8 +658,12 @@ return null;
 if (error || !committed) return;
 const item = snapshot.val();
 if (item.kind === "equip" && item.eqData) {
+window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
+item.eqData.uid = Date.now() * 1000 + (window._roEqUidSeq % 1000);
+item.eqData._unequipped = true;
 state.invEq.push(item.eqData);
 } else if (item.kind === "item" && item.itemName) {
+
 state.inv[item.itemName] = (state.inv[item.itemName] || 0) + (item.qty || 1);
 }
 if (typeof saveAll === "function") saveAll();

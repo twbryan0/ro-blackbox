@@ -826,7 +826,20 @@ function saveAll(immediate) {
 }
 window.addEventListener("beforeunload", _flushSaveNow);
 
-function resetAll() { if (confirm("確定重置全部 12 隻角色與倉庫存檔？")) { localStorage.removeItem("ro_idle_v4"); localStorage.removeItem("ro_idle_v3"); location.reload(); } }
+function resetAll() {
+  if (!confirm("⚠️ 第一次警告：確定要重置全部 18 隻角色、等級、裝備、卡片與所有 Zeny 存檔嗎？\n（此動作無法復原，建議先至「帳號/雲端存檔」上傳備份！）")) return;
+  const checkTxt = prompt("🚨 最終防呆確認：請手動輸入大寫「RESET」五個英文字母（不含引號）以執行全隊重置：");
+  if (checkTxt !== "RESET") {
+    alert("✅ 輸入不符或已取消，全隊存檔已安全保留！");
+    return;
+  }
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+  window.removeEventListener("beforeunload", _flushSaveNow);
+  localStorage.removeItem("ro_idle_v4");
+  localStorage.removeItem("ro_idle_v3");
+  location.reload();
+}
+
 
 renderUI(); renderLog();
 addLog(0, "系統就緒！", "log-sys");

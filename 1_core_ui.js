@@ -3567,9 +3567,9 @@ function cleanInvalidInvEq() {
   const fixedList = [];
   state.invEq.forEach(function (it) {
     if (!it || !it.dbId) return;
-    if (!it.uid || usedUids.has(String(it.uid))) {
+    if (!it.uid || typeof it.uid === "string" || usedUids.has(String(it.uid))) {
       window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
-      it.uid = Date.now() + "_" + window._roEqUidSeq;
+      it.uid = Date.now() * 1000 + (window._roEqUidSeq % 1000);
     }
 
     usedUids.add(String(it.uid));
@@ -3578,6 +3578,7 @@ function cleanInvalidInvEq() {
       fixedList.push(it);
       return;
     }
+
     const rawParts = String(it.dbId).split(",");
     rawParts.forEach(function (part) {
       const cleanName = part.trim().replace(/^(ex_|norm_|shop_)/, "");
@@ -3600,11 +3601,14 @@ function cleanInvalidInvEq() {
       }
 
       fixedList.push({
-        uid: it.uid || (Date.now() + Math.random()),
+        uid: it.uid || (Date.now() * 1000 + Math.floor(Math.random() * 999)),
         dbId: found.id,
         refine: it.refine || 0,
-        cards: Array.isArray(it.cards) ? it.cards.slice() : []
+        cards: Array.isArray(it.cards) ? it.cards.slice() : [],
+        _fromShop: !!it._fromShop,
+        _unequipped: !!it._unequipped
       });
+
     });
   });
   state.invEq = fixedList;
@@ -4187,9 +4191,11 @@ if (!cd) return;
 const targetEq = state.invEq.find(function (item) {
 const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
 if (!db) return false;
-const matchType = (cd.target === db.slot) || (cd.target === "weapon" && db.slot === "weapon");
+const isHeadSlot = (db.slot === "head_top" || db.slot === "head_mid" || db.slot === "head_low");
+const matchType = (cd.target === db.slot) || (cd.target === "head_top" && isHeadSlot);
 return matchType && (item.cards || []).length < db.slots;
 });
+
 if (!targetEq) { alert("倉庫中沒有適合【" + cd.name + "】(" + cd.desc + ") 且還有空插槽的裝備！請先將目標裝備卸下至倉庫。"); return; }
 const eqName = EQ_DB.find(function (x) { return x.id === targetEq.dbId; }).name;
 if (!confirm("🃏 第一次確認：確定要將【" + cd.name + "】鑲嵌進【+" + (targetEq.refine || 0) + " " + eqName + "】嗎？")) return;
@@ -5130,12 +5136,28 @@ window.renderBankWith12Cats = function () {
     } else if (curBankSort === "asc") {
       eqDisplayList.sort(function (a, b) { return getBankEqSortScore(a) - getBankEqSortScore(b); });
     }
+    const eqGroups = [];
+    const eqGroupMap = new Map();
     eqDisplayList.forEach(function (item) {
-
       if (!item || !item.dbId) return;
       const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
       if (!db || !db.name) return;
       if (curBankCat !== "all" && !matchBankEqCategory(db, curBankCat)) return;
+      const cardSig = Array.isArray(item.cards) ? item.cards.join(",") : "";
+      const gKey = db.name + "|" + (item.refine || 0) + "|" + cardSig;
+      if (!eqGroupMap.has(gKey)) {
+        const grp = { rep: item, db: db, items: [item] };
+        eqGroupMap.set(gKey, grp);
+        eqGroups.push(grp);
+      } else {
+        eqGroupMap.get(gKey).items.push(item);
+      }
+    });
+
+    eqGroups.forEach(function (grp) {
+      const item = grp.rep;
+      const db = grp.db;
+      const stackCnt = grp.items.length;
       renderedCnt++;
       const cNames = (item.cards || []).map(function (cid) {
         const cd = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid; }) : null;
@@ -5145,12 +5167,17 @@ window.renderBankWith12Cats = function () {
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
       const leftInfo = mk("div", "min-width:0;flex:1;");
       const roSpec = typeof window.getROEquipSpecByName === "function" ? window.getROEquipSpecByName(db.name) : null;
-      leftInfo.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "+" + (item.refine || 0) + " " + db.name));
+      const titleLine = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+      titleLine.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "+" + (item.refine || 0) + " " + db.name));
+      if (stackCnt > 1) {
+        titleLine.appendChild(mk("span", "background:#0f766e;color:#ccfbf1;border:1px solid #14b8a6;font-size:11px;font-weight:bold;padding:0 6px;border-radius:10px;", "× " + stackCnt + " 件"));
+      }
+      leftInfo.appendChild(titleLine);
       leftInfo.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", "ATK:" + (db.atk || 0) + " MATK:" + (db.matk || 0) + " DEF:" + (db.def || 0) + (cNames ? " | 插卡:" + cNames : "")));
       if (roSpec) {
         leftInfo.appendChild(mk("div", "font-size:10px;color:#93c5fd;margin-top:2px;", "📋 Lv." + (roSpec.reqLv || 1) + (roSpec.reqRebirth ? "·需轉生" : "") + "｜" + roSpec.label));
       }
-      const btns = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
+      const btns = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;");
       const bEq = mk("button", "white-space:nowrap;", "裝備");
       bEq.onclick = function () {
         const curC = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0] : null;
@@ -5164,8 +5191,27 @@ window.renderBankWith12Cats = function () {
         if (typeof equipItem === "function") equipItem(item.uid);
       };
       const bRef = mk("button", "white-space:nowrap;", "精煉");
-      bRef.setAttribute("onclick", "refineEq(" + item.uid + ")");
+      bRef.setAttribute("onclick", "refineEq('" + item.uid + "')");
       btns.append(bEq, bRef);
+      if (stackCnt > 1 && (item.refine || 0) === 0 && (!item.cards || item.cards.length === 0)) {
+        const bSellAll = mk("button", "white-space:nowrap;background:#991b1b;border-color:#f87171;color:#fecaca;font-size:11px;", "全賣(" + stackCnt + ")");
+        bSellAll.title = "一鍵賣出這堆全部 " + stackCnt + " 件未強化白裝";
+        bSellAll.onclick = function () {
+          let gain = 0;
+          const uidSet = new Set(grp.items.map(function (x) { return String(x.uid); }));
+          for (let i = state.invEq.length - 1; i >= 0; i--) {
+            if (uidSet.has(String(state.invEq[i].uid))) {
+              gain += calcEquipSellPrice(state.invEq[i]);
+              state.invEq.splice(i, 1);
+            }
+          }
+          state.zeny = (state.zeny || 0) + gain;
+          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【" + db.name + " ×" + stackCnt + "】獲得 +" + gain.toLocaleString() + " Zeny！", "log-sys");
+          if (typeof saveAll === "function") saveAll();
+          if (typeof renderUI === "function") renderUI();
+        };
+        btns.appendChild(bSellAll);
+      }
       row.append(leftInfo, btns);
       invBox.appendChild(row);
     });
@@ -5178,14 +5224,31 @@ window.renderBankWith12Cats = function () {
     } else if (curBankSort === "asc") {
       cardDisplayList.sort(function (a, b) { return getBankCardSortScore(a.cid) - getBankCardSortScore(b.cid); });
     }
+    const cardGroups = [];
+    const cardGroupMap = new Map();
     cardDisplayList.forEach(function (entry) {
-      const cid = entry.cid, idx = entry.idx;
-      const cd = resolveCardMeta(cid);
+      const cd = resolveCardMeta(entry.cid);
+      const cKey = cd.name || entry.cid;
+      if (!cardGroupMap.has(cKey)) {
+        const cg = { cd: cd, firstIdx: entry.idx, count: 1 };
+        cardGroupMap.set(cKey, cg);
+        cardGroups.push(cg);
+      } else {
+        cardGroupMap.get(cKey).count++;
+      }
+    });
+    cardGroups.forEach(function (cg) {
+      const cd = cg.cd, idx = cg.firstIdx;
       renderedCnt++;
       const row = mk("div", "", "");
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
       const left = mk("div", "min-width:0;flex:1;");
-      left.appendChild(mk("b", "color:#facc15;font-size:12px;", cd.name));
+      const cTitle = mk("div", "display:flex;align-items:center;gap:6px;");
+      cTitle.appendChild(mk("b", "color:#facc15;font-size:12px;", cd.name));
+      if (cg.count > 1) {
+        cTitle.appendChild(mk("span", "background:#713f12;color:#fef08a;border:1px solid #eab308;font-size:11px;font-weight:bold;padding:0 6px;border-radius:10px;", "× " + cg.count + " 張"));
+      }
+      left.appendChild(cTitle);
       left.appendChild(mk("div", "font-size:11px;color:#93c5fd;margin-top:2px;", cd.desc || "全部位通用卡片"));
 
       const bSock = mk("button", "white-space:nowrap;flex-shrink:0;", "鑲嵌");
@@ -5194,6 +5257,7 @@ window.renderBankWith12Cats = function () {
       invBox.appendChild(row);
     });
   }
+
 
   if (curBankCat === "other") {
     renderedCnt++;
@@ -5550,8 +5614,8 @@ setInterval(runAutoSellJunkTick, 3000);
   function settleRealOfflineProgress(offlineSec) {
     if (typeof state === "undefined" || !state || !Array.isArray(state.chars)) return;
     if (offlineSec < 15) return;
-    var cappedSec = Math.min(offlineSec, 28800); // 最高補算 8 小時
-    var isShareOn = (state.partyShareExp !== false);
+    var cappedSec = Math.min(offlineSec, 72000); // 最高補算 20 小時
+    var isShareOn = (state.partyShare !== false);
     var perCharRes = [];
 
     state.chars.forEach(function (c, idx) {
@@ -5647,9 +5711,24 @@ setInterval(runAutoSellJunkTick, 3000);
       }
     });
 
+    if (cappedSec >= 14400 && !state.autoSellJunk) {
+      state.autoSellJunk = true;
+      var autoBtnEl = document.getElementById("btn-auto-sell-junk");
+      if (autoBtnEl && typeof updateAutoSellBtnStyle === "function") {
+        updateAutoSellBtnStyle(autoBtnEl);
+      }
+      if (typeof addLog === "function") {
+        addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🤖 偵測到離線超過 4 小時，已自動開啟「自動清白裝」防止倉庫爆滿（神裝與購買裝皆受保護）！", "log-sys");
+      }
+    }
+    if (state.autoSellJunk && typeof runAutoSellJunkTick === "function") {
+      runAutoSellJunkTick();
+    }
+
     if (typeof saveAll === "function") saveAll();
     if (typeof renderUI === "function") renderUI();
   }
+
 
   // 頁面重新開啟時結算（等 3_world_db.js 與 1_core_ui.js 初始化完成）
   setTimeout(function () {
