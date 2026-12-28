@@ -435,6 +435,123 @@
     } catch (e) {}
   }
 
+  window._swapCharSlots = function (fromIdx, toIdx) {
+    try {
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= state.chars.length || toIdx >= state.chars.length) return;
+      ensurePartyData();
+      const curActiveChar = state.chars[activeIdx];
+      const leaderChars = {};
+      [1, 2, 3, 4].forEach(function (p) {
+        const lIdx = state.partyLeaders[p];
+        if (typeof lIdx === "number" && lIdx >= 0 && state.chars[lIdx]) {
+          leaderChars[p] = state.chars[lIdx];
+        }
+      });
+
+      const wasRunA = !!running[fromIdx];
+      const wasRunB = !!running[toIdx];
+      if (typeof stopChar === "function") {
+        if (wasRunA) stopChar(fromIdx);
+        if (wasRunB) stopChar(toIdx);
+      }
+
+      const tmpChar = state.chars[fromIdx];
+      state.chars[fromIdx] = state.chars[toIdx];
+      state.chars[toIdx] = tmpChar;
+
+      if (Array.isArray(mobs)) {
+        const tmpMob = mobs[fromIdx];
+        mobs[fromIdx] = mobs[toIdx];
+        mobs[toIdx] = tmpMob;
+      }
+      if (Array.isArray(logs)) {
+        const tmpLog = logs[fromIdx];
+        logs[fromIdx] = logs[toIdx];
+        logs[toIdx] = tmpLog;
+      }
+
+      [1, 2, 3, 4].forEach(function (p) {
+        if (leaderChars[p]) {
+          state.partyLeaders[p] = state.chars.indexOf(leaderChars[p]);
+        }
+      });
+      activeIdx = Math.max(0, state.chars.indexOf(curActiveChar));
+
+      if (typeof startChar === "function") {
+        if (wasRunA) startChar(toIdx);
+        if (wasRunB) startChar(fromIdx);
+      }
+      const bar = document.getElementById("ro-multi-party-bar");
+      if (bar) bar.dataset.lastSig = "";
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      if (typeof renderLog === "function") renderLog();
+    } catch (e) {}
+  };
+
+  window._sortCharsByParty = function () {
+    try {
+      ensurePartyData();
+      const curActiveChar = state.chars[activeIdx];
+      const leaderChars = {};
+      [1, 2, 3, 4].forEach(function (p) {
+        const lIdx = state.partyLeaders[p];
+        if (typeof lIdx === "number" && lIdx >= 0 && state.chars[lIdx]) {
+          leaderChars[p] = state.chars[lIdx];
+        }
+      });
+
+      const packed = state.chars.map(function (c, i) {
+        const wasRun = !!running[i];
+        if (wasRun && typeof stopChar === "function") stopChar(i);
+        return {
+          c: c,
+          wasRun: wasRun,
+          mob: Array.isArray(mobs) ? mobs[i] : null,
+          log: Array.isArray(logs) ? logs[i] : [],
+          origIdx: i
+        };
+      });
+
+      packed.sort(function (a, b) {
+        const pa = (a.c.partyId || 0) === 0 ? 99 : a.c.partyId;
+        const pb = (b.c.partyId || 0) === 0 ? 99 : b.c.partyId;
+        if (pa !== pb) return pa - pb;
+        const la = leaderChars[pa] === a.c ? 0 : 1;
+        const lb = leaderChars[pb] === b.c ? 0 : 1;
+        if (la !== lb) return la - lb;
+        return a.origIdx - b.origIdx;
+      });
+
+      packed.forEach(function (item, newIdx) {
+        state.chars[newIdx] = item.c;
+        if (Array.isArray(mobs)) mobs[newIdx] = item.mob;
+        if (Array.isArray(logs)) logs[newIdx] = item.log;
+      });
+
+      [1, 2, 3, 4].forEach(function (p) {
+        if (leaderChars[p]) {
+          state.partyLeaders[p] = state.chars.indexOf(leaderChars[p]);
+        }
+      });
+      activeIdx = Math.max(0, state.chars.indexOf(curActiveChar));
+
+      packed.forEach(function (item, newIdx) {
+        if (item.wasRun && typeof startChar === "function") startChar(newIdx);
+      });
+
+      const bar = document.getElementById("ro-multi-party-bar");
+      if (bar) bar.dataset.lastSig = "";
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      if (typeof renderLog === "function") renderLog();
+      if (typeof addLog === "function") {
+        addLog(activeIdx, "⇅ 已依隊伍編制自動整理 18 人名單順序（隊長優先置頂）！", "log-sys");
+      }
+    } catch (e) {}
+  };
+
+  let _dragCharFromIdx = -1;
   if (typeof renderUI === "function" && !renderUI._partyWrapped) {
     const origRenderParty = renderUI;
     renderUI = function () {
@@ -451,11 +568,55 @@
           if (!tab.textContent.startsWith("[")) {
             tab.textContent = badge + tab.textContent;
           }
+          tab.draggable = true;
+          tab.title = ch.name + " (" + (JOBS[ch.job] ? JOBS[ch.job].name : ch.job) + ")｜按住拖曳可與其他角色互換格子";
+          tab.ondragstart = function (e) {
+            _dragCharFromIdx = idx;
+            tab.style.opacity = "0.5";
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", String(idx));
+            }
+          };
+          tab.ondragend = function () {
+            tab.style.opacity = "1";
+            tabs.forEach(function (t) { t.style.outline = ""; });
+          };
+          tab.ondragover = function (e) {
+            e.preventDefault();
+            if (_dragCharFromIdx !== -1 && _dragCharFromIdx !== idx) {
+              tab.style.outline = "2px dashed #facc15";
+            }
+          };
+          tab.ondragleave = function () {
+            tab.style.outline = "";
+          };
+          tab.ondrop = function (e) {
+            e.preventDefault();
+            tab.style.outline = "";
+            const from = _dragCharFromIdx;
+            _dragCharFromIdx = -1;
+            if (from >= 0 && from !== idx) {
+              window._swapCharSlots(from, idx);
+            }
+          };
         });
+
+        const resetAllBtn = document.querySelector("button[onclick='resetAll()']");
+        if (resetAllBtn && resetAllBtn.parentElement && !document.getElementById("btn-sort-party-tabs")) {
+          const sortBtn = document.createElement("button");
+          sortBtn.id = "btn-sort-party-tabs";
+          sortBtn.textContent = "⇅ 依隊伍整理";
+          sortBtn.title = "自動將第 1 隊、第 2 隊…依序排列整齊（隊長排最前面）";
+          sortBtn.style.cssText = "padding:3px 10px; font-size:11px; background:#0369a1; border-color:#38bdf8; white-space:nowrap;";
+          sortBtn.onclick = window._sortCharsByParty;
+          resetAllBtn.parentElement.appendChild(sortBtn);
+        }
       } catch (e) {}
     };
     renderUI._partyWrapped = true;
   }
+
 
   // ==================== 二、三主分頁 & 經典 Alt+Q / Alt+A 面板 ====================
   const L_SLOTS = [["head_top", "頭上(head)"], ["head_mid", "頭中(head)"], ["r_hand", "右手(R-hand)"], ["garment", "披肩(robe)"], ["acc1", "飾品1(acc)"]];
