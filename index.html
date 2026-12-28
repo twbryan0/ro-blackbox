@@ -223,16 +223,20 @@ equip: { head_top: null, head_mid: null, head_low: null, r_hand: null, l_hand: n
 };
 }
 let state = JSON.parse(localStorage.getItem("ro_idle_v4")) || JSON.parse(localStorage.getItem("ro_idle_v3")) || {
-zeny: 2000, potions: 30, ori: 3, elu: 3, partyShare: true,
+zeny: 50000, potions: 50, ori: 2, elu: 2, partyShare: true,
 chars: Array.from({ length: 18 }, function(_, i) { return makeChar(i); }),
 invEq: [
 { uid: 1, dbId: "main_gauche", refine: 0, cards: [] },
-{ uid: 2, dbId: "buckler", refine: 0, cards: [] },
-{ uid: 3, dbId: "apple_hat", refine: 0, cards: [] }
+{ uid: 2, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 3, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 4, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 5, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 6, dbId: "main_gauche", refine: 0, cards: [] }
 ],
-invCards: ["c_skel_worker", "c_poring"],
+invCards: [],
 lastSave: Date.now()
 };
+
 while (state.chars.length < 18) {
   const newChar = makeChar(state.chars.length);
   state.chars.push(newChar);
