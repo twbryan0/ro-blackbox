@@ -6473,7 +6473,22 @@ qBtn.textContent = "?";
 qBtn.style.cssText = "margin-left:6px;padding:0 5px;font-size:11px;border-radius:50%;background:#34495e;border:1px solid #5d6d7e;color:#f1c40f;cursor:pointer;";
 qBtn.onclick = function () { window._toggleSkillDesc(k); };
 left.appendChild(qBtn);
+const btnGroup = document.createElement("div");
+btnGroup.style.cssText = "display:inline-flex;align-items:center;gap:2px;flex-shrink:0;";
+
+if (!isSealed && !isQuestSk) {
+const minusBtn = document.createElement("button");
+minusBtn.type = "button";
+minusBtn.textContent = "-";
+minusBtn.style.cssText = "padding:2px 6px;font-size:11px;font-weight:bold;background:#7f1d1d;border-color:#ef4444;color:#fff;";
+minusBtn.disabled = addLv <= 0;
+minusBtn.title = "退回 1 點預配技能點";
+minusBtn.onclick = function () { window.downSkill(k); };
+btnGroup.appendChild(minusBtn);
+}
+
 const upBtn = document.createElement("button");
+upBtn.type = "button";
 if (isSealed) {
 upBtn.textContent = "用不到";
 upBtn.style.cssText = "font-size:10px;padding:2px 5px;background:#334155;color:#94a3b8;border-color:#475569;cursor:not-allowed;";
@@ -6482,6 +6497,7 @@ upBtn.textContent = baseLv >= sk.max ? "已滿級" : ("Job" + (sk.reqJobLv || 1)
 upBtn.style.cssText = baseLv >= sk.max ? "font-size:10px;padding:2px 5px;background:#14532d;color:#86efac;border-color:#22c55e;" : "font-size:10px;padding:2px 5px;";
 } else {
 upBtn.textContent = "+";
+upBtn.style.cssText = "padding:2px 6px;font-size:11px;font-weight:bold;";
 }
 upBtn.disabled = isDisabled;
 upBtn.setAttribute("onclick", "upSkill('" + k + "')");
@@ -6489,8 +6505,22 @@ if (isQuestSk) upBtn.title = "★ 任務習得技能（不消耗技能點，達�
 else if (tierLock) upBtn.title = "🔒 需先晉升至 " + reqTier + " 轉職業才可學習";
 else if (rebLock) upBtn.title = "🔒 需先完成華爾基里轉生並達進階二轉才可學習";
 else if (!reqMet) upBtn.title = "🔒 前置條件：" + reqTexts.join(" + ");
-row.append(left, upBtn);
+btnGroup.appendChild(upBtn);
+
+if (!isSealed && !isQuestSk) {
+const maxBtn = document.createElement("button");
+maxBtn.type = "button";
+maxBtn.textContent = "MAX";
+maxBtn.style.cssText = "padding:2px 5px;font-size:10px;font-weight:bold;background:#1d4ed8;border-color:#60a5fa;color:#fff;";
+maxBtn.disabled = isDisabled;
+maxBtn.title = "一鍵預配至最高等級（或耗盡剩餘技能點）";
+maxBtn.onclick = function () { window.maxSkill(k); };
+btnGroup.appendChild(maxBtn);
+}
+
+row.append(left, btnGroup);
 box.appendChild(row);
+
 const descDiv = document.createElement("div");
 descDiv.id = "sk-desc-" + k;
 const isDescOpen = openSkillDescs.has(k);
@@ -6572,6 +6602,53 @@ window.renderSkillPreview();
 }
 } catch (e) {}
 };
+window.downSkill = function (k) {
+try {
+const c = state.chars[activeIdx], sk = SKILLS[k];
+if (!c || !sk || sk.isQuest) return;
+const addLv = pendingSkills[k] || 0;
+if (addLv <= 0) return;
+pendingSkills[k] = addLv - 1;
+if (pendingSkills[k] <= 0) delete pendingSkills[k];
+pendingSkillCost = Math.max(0, pendingSkillCost - 1);
+
+let cascade = true;
+const isDancerLine = ["dancer", "gypsy", "wanderer", "trouvere"].includes(c.job);
+while (cascade) {
+cascade = false;
+for (const pk in pendingSkills) {
+const pSk = SKILLS[pk];
+if (!pSk || !pSk.req) continue;
+for (const rk in pSk.req) {
+const actualRk = (pk === "lullaby" && rk === "whistle" && isDancerLine) ? "humming" : rk;
+const curReqLv = ((c.skills && c.skills[actualRk]) || 0) + (pendingSkills[actualRk] || 0);
+if (curReqLv < pSk.req[rk]) {
+pendingSkillCost = Math.max(0, pendingSkillCost - pendingSkills[pk]);
+delete pendingSkills[pk];
+cascade = true;
+break;
+}
+}
+}
+}
+window.renderSkillPreview();
+} catch (e) {}
+};
+window.maxSkill = function (k) {
+try {
+const c = state.chars[activeIdx], sk = SKILLS[k];
+if (!c || !sk || sk.isQuest) return;
+const baseLv = (c.skills && c.skills[k]) || 0, addLv = pendingSkills[k] || 0;
+const remPts = (c.skillPts || 0) - pendingSkillCost;
+const canAdd = Math.min(remPts, sk.max - (baseLv + addLv));
+if (canAdd > 0) {
+pendingSkills[k] = addLv + canAdd;
+pendingSkillCost += canAdd;
+window.renderSkillPreview();
+}
+} catch (e) {}
+};
+
 window._confirmSkills = function () {
 try {
 const c = state.chars[activeIdx];
