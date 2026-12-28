@@ -2305,9 +2305,11 @@ if (skInfo.type === "steal" && cc.combatMode !== "support" && running[idx]) {
     break;
   }
 }
+}
 });
 syncSkillBotPanel();
 syncPage2SkillRulesUI();
+
 }
 let lastRuleUIIdx = -1;
 let lastRuleCount = -1;
