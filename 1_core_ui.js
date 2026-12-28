@@ -2182,8 +2182,20 @@ const SELF_ONLY_BUFFS = new Set([
 ]);
 
 
+const SURROUND_DEF_BUFFS = new Set(["endure", "auto_guard", "parrying", "reflect_shield", "rebound_shield", "defender", "energy_coat", "safety_wall", "pneuma", "mental_strength", "kings_grace"]);
+if (SURROUND_DEF_BUFFS.has(rule.skKey)) {
+  const defaultNeed = (rule.skKey === "endure") ? 3 : 1;
+  const needSurround = (rule.minSurroundMobs !== undefined) ? Math.max(1, parseInt(rule.minSurroundMobs, 10) || 1) : defaultNeed;
+  if (needSurround > 1) {
+    const curMob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
+    if (!curMob || curMob.curHp <= 0) continue;
+    const packAlive = Array.isArray(curMob._packMobs) ? curMob._packMobs.filter(function (pm) { return pm && pm.curHp > 0; }).length : 0;
+    if ((1 + packAlive) < needSurround) continue;
+  }
+}
 const isSelfOnly = SELF_ONLY_BUFFS.has(rule.skKey) || skInfo.target === "self";
 const isSingleAllyOnly = rule.skKey === "marionette_control";
+
 let tList = isSelfOnly ? [String(idx)] : (Array.isArray(rule.targets) ? rule.targets : (rule.target ? [String(rule.target)] : ["SQUAD"]));
 if (isSingleAllyOnly) {
   tList = tList.filter(function (x) { return x !== "SQUAD" && x !== "squad_all" && x !== String(idx); }).slice(0, 1);
@@ -2255,6 +2267,8 @@ if (rule.skKey === "competentia") {
   t.hp = stComp.maxHp || t.hp;
   t.sp = stComp.maxSp || t.sp;
 }
+const prevExpBackup = (t.activeBuffs && t.activeBuffs[rule.skKey]) || 0;
+if (t.activeBuffs) delete t.activeBuffs[rule.skKey];
 const beforeSt = (typeof getStats === "function") ? getStats(t) : null;
 const durSec = 60 + castLv * 18;
 t.activeBuffs[rule.skKey] = now + durSec * 1000;
@@ -2300,6 +2314,10 @@ try {
     if ((afterSt.maxSp || 0) !== (beforeSt.maxSp || 0)) {
       const d = (afterSt.maxSp || 0) - (beforeSt.maxSp || 0);
       diffs.push("MaxSP" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.spRegen || 0) !== (beforeSt.spRegen || 0)) {
+      const d = (afterSt.spRegen || 0) - (beforeSt.spRegen || 0);
+      diffs.push("回魔" + (d > 0 ? "+" : "") + d + "/秒");
     }
     const bSpd = parseFloat(beforeSt.aspd || 0);
     const aSpd = parseFloat(afterSt.aspd || 0);
@@ -2427,7 +2445,7 @@ const addBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#
 headBtns.append(toggleAllFoldBtn, addBtn);
 head.appendChild(headBtns);
 box.appendChild(head);
-const rulesListWrap = mk("div", "max-height:calc(100vh - 235px);min-height:220px;overflow-y:auto;padding-right:6px;padding-bottom:48px;");
+const rulesListWrap = mk("div", "height:calc(100vh - 275px);max-height:52vh;min-height:180px;overflow-y:auto;padding-right:6px;padding-bottom:60px;");
 box.appendChild(rulesListWrap);
 
 const usableSkills = [];
@@ -2672,6 +2690,21 @@ hpInp.type = "number"; hpInp.min = 1; hpInp.max = 99; hpInp.value = rule.hpPct |
 hpInp.onchange = function () { rule.hpPct = Math.max(1, Math.min(99, Math.floor(Number(hpInp.value) || 70))); hpInp.value = rule.hpPct; if (typeof saveAll === "function") saveAll(); };
 row.append(hpInp, mk("span", "font-size:11px;", "%"));
 } else {
+const SURROUND_UI_BUFFS = new Set(["endure", "auto_guard", "parrying", "reflect_shield", "rebound_shield", "defender", "energy_coat", "safety_wall", "pneuma", "mental_strength", "kings_grace"]);
+if (SURROUND_UI_BUFFS.has(rule.skKey)) {
+  if (rule.minSurroundMobs === undefined) rule.minSurroundMobs = (rule.skKey === "endure") ? 3 : 1;
+  row.appendChild(mk("span", "color:#fb923c;font-size:11px;font-weight:bold;", "被圍攻 ≥"));
+  const surInp = mk("input", "width:38px;background:#1e293b;color:#fb923c;border:1px solid #f97316;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;font-weight:bold;");
+  surInp.type = "number"; surInp.min = 1; surInp.max = 88;
+  surInp.value = Math.max(1, parseInt(rule.minSurroundMobs, 10) || 1);
+  surInp.title = "場上同時圍攻你的魔物達幾隻以上才施放（霸體預設 3 隻，設 1 為平時自動補）";
+  surInp.onchange = function () {
+    rule.minSurroundMobs = Math.max(1, Math.min(88, Math.floor(Number(surInp.value) || 1)));
+    surInp.value = rule.minSurroundMobs;
+    if (typeof saveAll === "function") saveAll();
+  };
+  row.append(surInp, mk("span", "color:#fb923c;font-size:11px;", "隻放"));
+}
 row.appendChild(mk("span", "color:#93c5fd;font-size:11px;", "剩 <"));
 const renInp = mk("input", "width:40px;background:#1e293b;color:#fbbf24;border:1px solid #475569;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;");
 renInp.type = "number"; renInp.min = 0; renInp.max = 300;
@@ -2679,6 +2712,7 @@ renInp.value = (rule.renewSec !== undefined) ? rule.renewSec : 5;
 renInp.onchange = function () { rule.renewSec = Math.max(0, Math.min(300, Math.floor(Number(renInp.value) || 0))); renInp.value = rule.renewSec; if (typeof saveAll === "function") saveAll(); };
 row.append(renInp, mk("span", "color:#93c5fd;font-size:11px;", "秒補"));
 }
+
 } else {
 if (!Array.isArray(rule.mobs)) rule.mobs = ["ALL"];
 const mobWrap = mk("div", "display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#162032;padding:2px 6px;border-radius:4px;border:1px solid #334155;");
