@@ -2255,15 +2255,98 @@ if (rule.skKey === "competentia") {
   t.hp = stComp.maxHp || t.hp;
   t.sp = stComp.maxSp || t.sp;
 }
+const beforeSt = (typeof getStats === "function") ? getStats(t) : null;
 const durSec = 60 + castLv * 18;
 t.activeBuffs[rule.skKey] = now + durSec * 1000;
 castedBuff = true;
 
+let effectTag = "";
+try {
+  if (beforeSt && typeof getStats === "function") {
+    const afterSt = getStats(t);
+    const diffs = [];
+    if ((afterSt.atk || 0) !== (beforeSt.atk || 0)) {
+      const d = (afterSt.atk || 0) - (beforeSt.atk || 0);
+      diffs.push("ATK" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.matk || 0) !== (beforeSt.matk || 0)) {
+      const d = (afterSt.matk || 0) - (beforeSt.matk || 0);
+      diffs.push("MATK" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.def || 0) !== (beforeSt.def || 0)) {
+      const d = (afterSt.def || 0) - (beforeSt.def || 0);
+      diffs.push("DEF" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.mdef || 0) !== (beforeSt.mdef || 0)) {
+      const d = (afterSt.mdef || 0) - (beforeSt.mdef || 0);
+      diffs.push("MDEF" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.hit || 0) !== (beforeSt.hit || 0)) {
+      const d = (afterSt.hit || 0) - (beforeSt.hit || 0);
+      diffs.push("Hit" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.flee || 0) !== (beforeSt.flee || 0)) {
+      const d = (afterSt.flee || 0) - (beforeSt.flee || 0);
+      diffs.push("Flee" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.crit || 0) !== (beforeSt.crit || 0)) {
+      const d = (afterSt.crit || 0) - (beforeSt.crit || 0);
+      diffs.push("Crit" + (d > 0 ? "+" : "") + d + "%");
+    }
+    if ((afterSt.maxHp || 0) !== (beforeSt.maxHp || 0)) {
+      const d = (afterSt.maxHp || 0) - (beforeSt.maxHp || 0);
+      diffs.push("MaxHP" + (d > 0 ? "+" : "") + d);
+    }
+    if ((afterSt.maxSp || 0) !== (beforeSt.maxSp || 0)) {
+      const d = (afterSt.maxSp || 0) - (beforeSt.maxSp || 0);
+      diffs.push("MaxSP" + (d > 0 ? "+" : "") + d);
+    }
+    const bSpd = parseFloat(beforeSt.aspd || 0);
+    const aSpd = parseFloat(afterSt.aspd || 0);
+    if (bSpd > 0 && aSpd > 0 && Math.abs(bSpd - aSpd) >= 0.005) {
+      const dSpd = +(aSpd - bSpd).toFixed(2);
+      diffs.push("攻速間隔" + (dSpd > 0 ? "+" : "") + dSpd + "s");
+    }
+    const SPECIAL_BUFF_NOTES = {
+      pneuma: "受擊減傷20%",
+      kyrie_eleison: "近戰格擋結界",
+      safety_wall_pri: "近戰格擋結界",
+      safety_wall: "近戰格擋80%",
+      assumptio: "全傷害減免35%",
+      basilica: "全隊減傷15%",
+      mental_strength: "全傷害減免60%",
+      endure: "霸體減傷15%",
+      fire_wall: "火牆反傷擊退",
+      energy_coat: "SP動態減傷",
+      reflect_shield: "近戰反傷",
+      rebound_shield: "減傷20%+反傷",
+      auto_guard: "持盾格擋",
+      parrying: "雙劍格擋",
+      weapon_perfection: "無視體型懲罰",
+      enchant_blade: "普攻魔法追擊",
+      duple_light: "普攻聖光追擊",
+      hindsight: "普攻自動念咒",
+      auto_shadow_spell: "普攻暗詠追擊",
+      double_casting: "單體魔法雙重齊射",
+      weapon_blocking: "格擋並反擊",
+      poison_react: "受擊猛毒反擊",
+      from_the_abyss: "普攻五連深淵球",
+      servant_weapon: "普攻神兵飛射",
+      fear_breeze: "弓箭疾風連射",
+      kvasir_sonata: "單人可發動合奏",
+      mr_kim: "全隊經驗+25%",
+      eternal_chaos: "破甲全隊增傷+25%"
+    };
+    if (SPECIAL_BUFF_NOTES[rule.skKey]) diffs.push(SPECIAL_BUFF_NOTES[rule.skKey]);
+    if (diffs.length > 0) effectTag = " [" + diffs.join(", ") + "]";
+  }
+} catch (e) {}
 
 if (typeof addLog === "function") {
-const zTag = chemZenyCost > 0 ? (" (-" + chemZenyCost + "z)") : "";
-addLog(idx, "✨ 施放 Lv." + castLv + "《" + skInfo.name + "》於【" + t.name + "】(" + durSec + "秒)" + zTag, "log-sys");
+  const zTag = chemZenyCost > 0 ? (" (-" + chemZenyCost + "z)") : "";
+  addLog(idx, "✨ 施放 Lv." + castLv + "《" + skInfo.name + "》於【" + t.name + "】(" + durSec + "秒)" + effectTag + zTag, "log-sys");
 }
+
 }
 });
 if (castedBuff) break;
@@ -2330,13 +2413,23 @@ if (!forceRebuild && lastRuleUIIdx === idx && lastRuleCount === c.skillRules.len
 lastRuleUIIdx = idx;
 lastRuleCount = c.skillRules.length;
 box.innerHTML = "";
-const head = mk("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2d3748;padding-bottom:6px;margin-bottom:6px;");
+const head = mk("div", "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #2d3748;padding-bottom:6px;margin-bottom:6px;");
 head.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（【" + c.name + "】已學主動/輔助技能）"));
+const headBtns = mk("div", "display:flex;align-items:center;gap:6px;");
+const toggleAllFoldBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#e2e8f0;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:bold;cursor:pointer;", "📂 全部收合");
+toggleAllFoldBtn.onclick = function () {
+  const anyExpanded = c.skillRules.some(function (r) { return r && !r._collapsed; });
+  c.skillRules.forEach(function (r) { if (r) r._collapsed = anyExpanded; });
+  if (typeof saveAll === "function") saveAll();
+  syncPage2SkillRulesUI(true);
+};
 const addBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;border-radius:4px;padding:3px 9px;font-size:11px;font-weight:bold;cursor:pointer;", "➕ 新增施放規則");
-head.appendChild(addBtn);
+headBtns.append(toggleAllFoldBtn, addBtn);
+head.appendChild(headBtns);
 box.appendChild(head);
-const rulesListWrap = mk("div", "max-height:64vh;overflow-y:auto;padding-right:4px;");
+const rulesListWrap = mk("div", "max-height:calc(100vh - 235px);min-height:220px;overflow-y:auto;padding-right:6px;padding-bottom:48px;");
 box.appendChild(rulesListWrap);
+
 const usableSkills = [];
 if (c.skills && typeof SKILLS !== "undefined") {
 for (const k in c.skills) {
@@ -2409,9 +2502,65 @@ window.recordRuleCastOnMob = function (charIdx, rule, ruleIdx, mob) {
 
 
 const mapMobs = getMapMobNames(c);
+if (c.skillRules.length > 0) {
+  const anyExp = c.skillRules.some(function (r) { return r && !r._collapsed; });
+  toggleAllFoldBtn.textContent = anyExp ? "📁 全部收合" : "📂 全部展開";
+}
 c.skillRules.forEach(function (rule, rIdx) {
+const isCollapsed = !!rule._collapsed;
+const skMeta = usableSkills.find(function (u) { return u.key === rule.skKey; }) || { name: rule.skKey, type: "active", maxLearned: 1 };
+const showLv = Math.max(1, Math.min(skMeta.maxLearned, Number(rule.lv) || skMeta.maxLearned));
+
+if (isCollapsed) {
+  const miniRow = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:5px;padding:4px 8px;margin-bottom:4px;display:flex;align-items:center;gap:6px;cursor:pointer;");
+  const mChk = document.createElement("input");
+  mChk.type = "checkbox";
+  mChk.checked = rule.enabled !== false;
+  mChk.onclick = function (e) { e.stopPropagation(); };
+  mChk.onchange = function () { rule.enabled = mChk.checked; if (typeof saveAll === "function") saveAll(); };
+
+  let summaryParts = [];
+  if (skMeta.type === "heal" || skMeta.type === "buff") {
+    const tArr = Array.isArray(rule.targets) ? rule.targets : ["SQUAD"];
+    const tLabel = tArr.includes("SQUAD") ? "同小隊全員" : tArr.map(function (ti) {
+      const ch = state.chars[Number(ti)];
+      return ch ? ch.name : ("#" + (Number(ti) + 1));
+    }).join(",");
+    summaryParts.push("對象:" + tLabel);
+    if (skMeta.type === "heal") summaryParts.push("HP<" + (rule.hpPct || 70) + "%");
+    else summaryParts.push("剩<" + (rule.renewSec !== undefined ? rule.renewSec : 5) + "秒補");
+  } else {
+    const mArr = Array.isArray(rule.mobs) ? rule.mobs : ["ALL"];
+    summaryParts.push("目標:" + (mArr.includes("ALL") ? "全部魔物" : mArr.join(",")));
+    const maxC = (rule.maxCastsPerMob !== undefined) ? Number(rule.maxCastsPerMob) : 1;
+    summaryParts.push(maxC > 0 ? ("單怪" + maxC + "次") : "不限次");
+  }
+  if (rule.comboCond && rule.comboCond !== "none" && rule.comboNextSk) {
+    summaryParts.push("🔗連技");
+  }
+
+  const titleSpan = mk("span", "font-size:12px;font-weight:bold;color:" + (rule.enabled !== false ? "#f8fafc" : "#64748b") + ";white-space:nowrap;", "#" + (rIdx + 1) + " " + skMeta.name + " (Lv." + showLv + ")");
+  const sumSpan = mk("span", "font-size:11px;color:#93c5fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "｜ " + summaryParts.join(" ｜ "));
+  const expBtn = mk("button", "background:#1e3a8a;border:1px solid #3b82f6;color:#93c5fd;border-radius:4px;padding:1px 7px;font-size:11px;cursor:pointer;flex-shrink:0;", "▶ 展開");
+  const delMiniBtn = mk("button", "background:#991b1b;border:none;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;flex-shrink:0;", "✖");
+
+  const doExpand = function () { rule._collapsed = false; if (typeof saveAll === "function") saveAll(); syncPage2SkillRulesUI(true); };
+  miniRow.onclick = doExpand;
+  expBtn.onclick = function (e) { e.stopPropagation(); doExpand(); };
+  delMiniBtn.onclick = function (e) {
+    e.stopPropagation();
+    c.skillRules.splice(rIdx, 1);
+    if (typeof saveAll === "function") saveAll();
+    syncPage2SkillRulesUI(true);
+  };
+
+  miniRow.append(mChk, titleSpan, sumSpan, expBtn, delMiniBtn);
+  rulesListWrap.appendChild(miniRow);
+  return;
+}
 
 const row = mk("div", "background:#0f172a;border:1px solid #263345;border-radius:5px;padding:6px 8px;margin-bottom:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;");
+
 const chk = document.createElement("input");
 chk.type = "checkbox";
 chk.checked = rule.enabled !== false;
@@ -2636,13 +2785,23 @@ rule.lv = nextSk.maxLearned;
 if (typeof saveAll === "function") saveAll();
 syncPage2SkillRulesUI(true);
 };
-const delBtn = mk("button", "margin-left:auto;background:#991b1b;border:none;color:#fff;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;", "✖");
+const rightCtrlWrap = mk("div", "margin-left:auto;display:flex;align-items:center;gap:4px;");
+const foldBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#e2e8f0;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;", "▲ 收合");
+foldBtn.title = "收合此條規則為單行摘要";
+foldBtn.onclick = function () {
+  rule._collapsed = true;
+  if (typeof saveAll === "function") saveAll();
+  syncPage2SkillRulesUI(true);
+};
+const delBtn = mk("button", "background:#991b1b;border:none;color:#fff;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;", "✖");
 delBtn.onclick = function () {
 c.skillRules.splice(rIdx, 1);
 if (typeof saveAll === "function") saveAll();
 syncPage2SkillRulesUI(true);
 };
-row.appendChild(delBtn);
+rightCtrlWrap.append(foldBtn, delBtn);
+row.appendChild(rightCtrlWrap);
+
 
 // 🔗 條件連續技設定列
 const comboWrap = mk("div", "width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:5px;margin-top:2px;border-top:1px dashed #334155;");
