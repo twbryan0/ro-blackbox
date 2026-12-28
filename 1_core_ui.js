@@ -696,11 +696,64 @@
       try {
         ensurePartyData();
         const visList = getVisibleCharIndices();
+        const topBarEl = document.querySelector(".top-bar");
+        const wideShellEl = document.getElementById("ro-wide-left-shell");
+        if (topBarEl && wideShellEl && topBarEl.parentElement !== wideShellEl) {
+          wideShellEl.insertBefore(topBarEl, wideShellEl.firstChild);
+          topBarEl.style.marginBottom = "0";
+          topBarEl.style.padding = "5px 6px";
+          topBarEl.style.flexWrap = "nowrap";
+          topBarEl.style.alignItems = "stretch";
+          topBarEl.style.gap = "6px";
+
+          const midTownBox = document.createElement("div");
+          midTownBox.id = "ro-mid-town-grid";
+          midTownBox.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;align-content:center;padding:0 5px;border-left:1px solid #2c313a;border-right:1px solid #2c313a;flex-shrink:0;";
+          topBarEl.insertBefore(midTownBox, topBarEl.children[1]);
+
+          const ctrlCol = topBarEl.lastElementChild;
+          if (ctrlCol) {
+            ctrlCol.style.flexWrap = "wrap";
+            ctrlCol.style.maxWidth = "172px";
+            ctrlCol.style.gap = "3px";
+            const btnStack = ctrlCol.lastElementChild;
+            if (btnStack) {
+              btnStack.style.display = "grid";
+              btnStack.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+              btnStack.style.gap = "3px";
+              btnStack.style.width = "100%";
+            }
+          }
+        }
+
+        const midTownBox = document.getElementById("ro-mid-town-grid");
+        const oldTownBar = document.getElementById("ro-town-facility-bar");
+        if (midTownBox && oldTownBar) {
+          ["btn-open-merchant", "btn-open-alchemylab", "btn-open-orecraft", "btn-open-vauction", "btn-open-wiki"].forEach(function (bid) {
+            const b = document.getElementById(bid);
+            if (b && b.parentElement !== midTownBox) {
+              b.style.padding = "3px 6px";
+              b.style.fontSize = "11px";
+              midTownBox.appendChild(b);
+            }
+          });
+          const statusRight = document.getElementById("ro-town-right-status");
+          const threeTabBar = document.getElementById("ro-three-tab-bar");
+          if (statusRight && threeTabBar && statusRight.parentElement !== threeTabBar) {
+            statusRight.style.padding = "0 6px";
+            statusRight.style.fontSize = "11px";
+            threeTabBar.appendChild(statusRight);
+          }
+          oldTownBar.style.display = "none";
+        }
+
         const tabsBox = document.getElementById("char-tabs");
         if (tabsBox) {
-          tabsBox.style.gridTemplateColumns = "repeat(" + Math.min(6, Math.max(1, visList.length)) + ", minmax(0, 1fr))";
+          tabsBox.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
+          tabsBox.style.alignContent = "center";
         }
         const tabs = Array.from(document.querySelectorAll("#char-tabs .tab-btn"));
+
         tabs.forEach(function (tab, idx) {
           if (!visList.includes(idx)) {
             tab.style.display = "none";
