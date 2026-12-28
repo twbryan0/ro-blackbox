@@ -436,6 +436,8 @@ const fullMaps = {
       { name: "黑蘑菇", size: "小", hp: 660, atk: 48, exp: 230, jexp: 172, zeny: 185, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
       { name: "波波利", size: "中", hp: 680, atk: 49, exp: 238, jexp: 178, zeny: 190, drop: "綠草", card: "波波利卡片", eq: [] },
       { name: "毒魔菇", size: "小", hp: 700, atk: 50, exp: 245, jexp: 185, zeny: 195, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: ["防禦戒指"] },
+      { name: "南瓜魂", size: "中", hp: 720, atk: 51, exp: 252, jexp: 190, zeny: 200, drop: "南瓜頭", card: "南瓜魂卡片", eq: [] },
+      { name: "萬聖魔", size: "中", hp: 745, atk: 53, exp: 260, jexp: 196, zeny: 208, drop: "透明之布", card: "萬聖魔卡片", eq: [] },
       { name: "白幽靈", size: "中", hp: 780, atk: 55, exp: 270, jexp: 205, zeny: 215, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] },
       { name: "首領白幽靈", size: "中", hp: 1750, atk: 92, exp: 650, jexp: 488, zeny: 465, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] }
       ] },
@@ -462,6 +464,7 @@ const fullMaps = {
 
       c_tower1: { name: "艾爾帕蘭鐘塔 地上 1F (Lv.55~68)", mobs: [
       { name: "綠棉蟲", size: "小", hp: 1580, atk: 92, exp: 550, jexp: 415, zeny: 405, drop: "鋁", card: "綠棉蟲卡片", eq: [] },
+      { name: "狂暴野貓", size: "小", hp: 1615, atk: 94, exp: 562, jexp: 422, zeny: 415, drop: "野貓尾巴", card: "狂暴野貓卡片", eq: ["變形長靴"] },
       { name: "白幽靈", size: "中", hp: 1650, atk: 96, exp: 575, jexp: 430, zeny: 425, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] },
       { name: "飛行魔書", size: "中", hp: 1750, atk: 102, exp: 610, jexp: 455, zeny: 445, drop: "舊書頁", card: "飛行魔書卡片", eq: ["賢者日記"] },
       { name: "龐德", size: "中", hp: 1820, atk: 106, exp: 635, jexp: 475, zeny: 465, drop: "鐘塔鑰匙", card: "龐德卡片", eq: ["大馬士革短劍"] },
@@ -543,7 +546,11 @@ const fullMaps = {
       gl_church: { name: "克雷斯特漢姆古城 修道院 (Lv.75~88)", mobs: [
       { name: "腐屍", size: "中", hp: 3000, atk: 155, exp: 1060, jexp: 795, zeny: 725, drop: "鋁", card: "腐屍卡片", eq: [] },
       { name: "惡靈", size: "中", hp: 3150, atk: 162, exp: 1120, jexp: 840, zeny: 760, drop: "透明之布", card: "惡靈卡片", eq: [] },
+      { name: "血蝴蝶", size: "小", hp: 3200, atk: 164, exp: 1140, jexp: 855, zeny: 775, drop: "蝴蝶翅膀", card: "血蝴蝶卡片", eq: ["專家戒指"] },
+      { name: "米雅畢", size: "中", hp: 3260, atk: 166, exp: 1160, jexp: 870, zeny: 790, drop: "鋁", card: "米雅畢卡片", eq: ["變形長靴"] },
       { name: "闇神官", size: "中", hp: 3300, atk: 168, exp: 1180, jexp: 885, zeny: 800, drop: "神之金屬", card: "闇神官卡片", eq: ["大主教聖杖"] },
+      { name: "苗娃佩瑞絲", size: "中", hp: 3420, atk: 173, exp: 1225, jexp: 920, zeny: 830, drop: "鋁", card: "苗娃佩瑞絲卡片", eq: ["魔王的外袍"] },
+      { name: "銀月魔女", size: "中", hp: 3500, atk: 176, exp: 1260, jexp: 945, zeny: 855, drop: "神之金屬", card: "銀月魔女卡片", eq: ["白銀神盾"] },
       { name: "邪骸浪人", size: "中", hp: 3600, atk: 180, exp: 1300, jexp: 980, zeny: 880, drop: "死人遺骨", card: "邪骸浪人卡片", eq: ["刺殺拳刃"] },
       { name: "黑暗祭司", size: "中", hp: 3750, atk: 186, exp: 1340, jexp: 1005, zeny: 895, drop: "神之金屬", card: "黑暗祭司卡片", eq: ["大主教聖杖"] },
       { name: "狂暴黑暗祭司", size: "中", hp: 6900, atk: 268, exp: 2620, jexp: 1965, zeny: 1680, drop: "神之金屬", card: "黑暗祭司卡片", eq: ["大主教聖杖", "魔王的外袍"] }
@@ -570,6 +577,8 @@ const fullMaps = {
       gl_knt01: { name: "克雷斯特漢姆古城 騎士團 1F (Lv.88~102)", mobs: [
       { name: "愛麗絲女僕", size: "中", hp: 5400, atk: 240, exp: 2020, jexp: 1515, zeny: 1300, drop: "女僕圍裙", card: "愛麗絲女僕卡片", eq: ["白銀神盾"] },
       { name: "邪骸浪人", size: "中", hp: 5600, atk: 248, exp: 2100, jexp: 1575, zeny: 1350, drop: "鋁", card: "邪骸浪人卡片", eq: ["刺殺拳刃"] },
+      { name: "希爾隊長", size: "中", hp: 5750, atk: 254, exp: 2160, jexp: 1620, zeny: 1385, drop: "鋁", card: "希爾隊長卡片", eq: ["變形長靴"] },
+      { name: "阿克坦", size: "大", hp: 5820, atk: 257, exp: 2190, jexp: 1642, zeny: 1400, drop: "神之金屬", card: "阿克坦卡片", eq: ["紅蓮劍"] },
       { name: "幽靈弓箭手", size: "中", hp: 5900, atk: 260, exp: 2220, jexp: 1665, zeny: 1420, drop: "神之金屬", card: "幽靈弓箭手卡片", eq: ["精靈弓"] },
       { name: "幽靈劍士", size: "中", hp: 6200, atk: 275, exp: 2350, jexp: 1760, zeny: 1500, drop: "神之金屬", card: "幽靈劍士卡片", eq: ["紅蓮劍"] },
       { name: "深淵騎士", size: "大", hp: 6800, atk: 295, exp: 2600, jexp: 1950, zeny: 1650, drop: "神之金屬", card: "深淵騎士卡片", eq: ["剛尼爾長矛", "巴基力鎧甲"] },
@@ -595,8 +604,10 @@ const fullMaps = {
       ] },
 
       mag_dun01: { name: "諾可羅德 熔岩洞穴 1F (Lv.95~110)", mobs: [
-      { name: "七彩大嘴鳥", size: "大", hp: 8000, atk: 340, exp: 3250, jexp: 2435, zeny: 2050, drop: "鋁", card: "大嘴鳥卡片", eq: [] },
+      { name: "七彩大嘴鳥", size: "大", hp: 8000, atk: 340, exp: 3250, jexp: 2435, zeny: 2050, drop: "鋁", card: "七彩大嘴鳥卡片", eq: ["代批之斗篷"] },
+      { name: "廢鐵暖爐", size: "中", hp: 8100, atk: 344, exp: 3300, jexp: 2475, zeny: 2085, drop: "煤炭", card: "廢鐵暖爐卡片", eq: ["魔王的外袍"] },
       { name: "卡浩", size: "中", hp: 8200, atk: 348, exp: 3350, jexp: 2510, zeny: 2120, drop: "神之金屬", card: "卡浩卡片", eq: [] },
+      { name: "赤焰小惡魔", size: "小", hp: 8350, atk: 354, exp: 3425, jexp: 2568, zeny: 2160, drop: "小惡魔角", card: "赤焰小惡魔卡片", eq: ["太陽神頭盔"] },
       { name: "爆鑽傘蜥", size: "中", hp: 8500, atk: 360, exp: 3500, jexp: 2620, zeny: 2200, drop: "神之金屬", card: "卡浩卡片", eq: ["緋紅戰斧"] },
       { name: "熔岩巨石怪", size: "大", hp: 8800, atk: 370, exp: 3650, jexp: 2735, zeny: 2300, drop: "神之金屬", card: "熔岩巨石怪卡片", eq: ["白銀神盾"] },
       { name: "烈焰魔", size: "大", hp: 9200, atk: 385, exp: 3850, jexp: 2880, zeny: 2400, drop: "神之金屬", card: "烈焰魔卡片", eq: ["電子吉他"] },
@@ -768,7 +779,9 @@ const fullMaps = {
 
       beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
       { name: "水母", size: "小", hp: 1120, atk: 74, exp: 390, jexp: 292, zeny: 300, drop: "觸角", card: "水母卡片", eq: [] },
+      { name: "刺尾蜻蜓", size: "小", hp: 1200, atk: 78, exp: 420, jexp: 315, zeny: 322, drop: "蜻蜓翅膀", card: "刺尾蜻蜓卡片", eq: ["代批之斗篷"] },
       { name: "梅納海葵", size: "中", hp: 1280, atk: 82, exp: 448, jexp: 336, zeny: 345, drop: "海葵觸手", card: "梅納海葵卡片", eq: ["三叉戟"] },
+      { name: "鱷魚人", size: "中", hp: 1380, atk: 86, exp: 484, jexp: 363, zeny: 370, drop: "鱷魚皮", card: "鱷魚人卡片", eq: ["獵人之弓"] },
       { name: "三頭龍", size: "大", hp: 1480, atk: 90, exp: 520, jexp: 390, zeny: 395, drop: "鋁", card: "三頭龍卡片", eq: ["薔薇鋼盾"] },
       { name: "狂暴三頭龍", size: "大", hp: 3100, atk: 148, exp: 1120, jexp: 840, zeny: 780, drop: "神之金屬", card: "三頭龍卡片", eq: ["薔薇鋼盾", "三叉戟"] },
       { name: "海神(Mini)", size: "大", hp: 4200, atk: 185, exp: 1550, jexp: 1160, zeny: 1050, drop: "神之金屬", card: "海神卡片", eq: ["長角之矛"] }
@@ -784,7 +797,11 @@ const fullMaps = {
 
       gon_dun01: { name: "崑崙 仙境秘穴 (Lv.65~85)", mobs: [
       { name: "香煙鬼", size: "中", hp: 2450, atk: 130, exp: 860, jexp: 645, zeny: 615, drop: "鋁", card: "鬼火卡片", eq: [] },
+      { name: "小花豹", size: "小", hp: 2520, atk: 133, exp: 885, jexp: 664, zeny: 630, drop: "動物外皮", card: "小花豹卡片", eq: ["鎖子甲"] },
+      { name: "奈吉鳥", size: "小", hp: 2580, atk: 136, exp: 910, jexp: 682, zeny: 645, drop: "鳥嘴", card: "奈吉鳥卡片", eq: ["代批之斗篷"] },
+      { name: "兔斯拉", size: "中", hp: 2640, atk: 138, exp: 930, jexp: 698, zeny: 658, drop: "四葉幸運草", card: "兔斯拉卡片", eq: ["變形長靴"] },
       { name: "妖仙女", size: "中", hp: 2700, atk: 140, exp: 950, jexp: 712, zeny: 670, drop: "長髮", card: "妖仙女卡片", eq: ["大巫師之杖"] },
+      { name: "猴桃木", size: "大", hp: 2820, atk: 146, exp: 995, jexp: 746, zeny: 698, drop: "木塊", card: "猴桃木卡片", eq: ["薔薇鋼盾"] },
       { name: "拉鍊熊", size: "大", hp: 2950, atk: 152, exp: 1040, jexp: 780, zeny: 725, drop: "熊掌", card: "拉鍊熊卡片", eq: ["狂暴颶風斧"] },
       { name: "舞獅", size: "大", hp: 3250, atk: 164, exp: 1150, jexp: 862, zeny: 790, drop: "神之金屬", card: "舞獅卡片", eq: ["魔王的外袍"] },
       { name: "狂暴拉鍊熊", size: "大", hp: 5800, atk: 238, exp: 2150, jexp: 1612, zeny: 1380, drop: "神之金屬", card: "拉鍊熊卡片", eq: ["狂暴颶風斧"] },
@@ -792,8 +809,9 @@ const fullMaps = {
       ] },
 
       ama_dun01: { name: "天津町 榻榻米迷宮 (Lv.72~90)", mobs: [
-      { name: "紙妖", size: "中", hp: 3100, atk: 158, exp: 1100, jexp: 825, zeny: 750, drop: "舊書頁", card: "飛行魔書卡片", eq: ["賢者日記"] },
+      { name: "紙妖", size: "中", hp: 3100, atk: 158, exp: 1100, jexp: 825, zeny: 750, drop: "舊書頁", card: "紙妖卡片", eq: ["賢者日記"] },
       { name: "忍蜥", size: "中", hp: 3350, atk: 168, exp: 1190, jexp: 892, zeny: 810, drop: "忍者服碎片", card: "忍蜥卡片", eq: ["刺殺拳刃"] },
+      { name: "火忍西怒畢", size: "中", hp: 3450, atk: 172, exp: 1225, jexp: 918, zeny: 832, drop: "忍者卷軸", card: "火忍西怒畢卡片", eq: ["忍者卷軸", "恰克蘭拳刃"] },
       { name: "邪骸浪人", size: "中", hp: 3550, atk: 176, exp: 1260, jexp: 945, zeny: 855, drop: "鋁", card: "邪骸浪人卡片", eq: ["紅蓮劍"] },
       { name: "武士火槍兵", size: "中", hp: 3850, atk: 188, exp: 1380, jexp: 1035, zeny: 925, drop: "神之金屬", card: "武士火槍兵卡片", eq: ["紫電雙手劍"] },
       { name: "首領武士火槍兵", size: "中", hp: 7400, atk: 280, exp: 2800, jexp: 2100, zeny: 1780, drop: "神之金屬", card: "武士火槍兵卡片", eq: ["紫電雙手劍"] },
@@ -940,6 +958,7 @@ const fullMaps = {
 
       tur_dun02: { name: "烏龜島 秘穴中心 (Lv.62~78)", mobs: [
       { name: "岩石龜", size: "大", hp: 2200, atk: 120, exp: 770, jexp: 578, zeny: 555, drop: "鋁", card: "岩石龜卡片", eq: ["白銀神盾"] },
+      { name: "果樹龜", size: "大", hp: 2250, atk: 122, exp: 790, jexp: 592, zeny: 568, drop: "鋁", card: "果樹龜卡片", eq: ["代批之斗篷"] },
       { name: "風靈龜", size: "大", hp: 2300, atk: 125, exp: 810, jexp: 608, zeny: 580, drop: "鋁", card: "風靈龜卡片", eq: ["變形長靴"] },
       { name: "水靈龜", size: "大", hp: 2380, atk: 128, exp: 835, jexp: 625, zeny: 598, drop: "神之金屬", card: "水靈龜卡片", eq: [] },
       { name: "火焰龜", size: "大", hp: 2480, atk: 132, exp: 875, jexp: 655, zeny: 620, drop: "神之金屬", card: "火焰龜卡片", eq: ["狂擊之劍"] },
