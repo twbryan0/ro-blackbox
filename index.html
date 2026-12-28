@@ -255,24 +255,27 @@ const box = document.getElementById("console-log");
 box.innerHTML = logs[activeIdx].join("");
 box.scrollTop = box.scrollHeight;
 }
+
 function getEqStats(c) {
-let atk = 0, matk = 0, def = 0, hp = 0;
+let atk = 0, matk = 0, def = 0, mdef = 0, hp = 0;
 SLOTS.forEach(function(s) {
 const item = c.equip[s.key];
 if (!item) return;
 const db = EQ_DB.find(function(x) { return x.id === item.dbId; });
 if (!db) return;
-const refBonus = item.refine * (db.slot === "weapon" ? 7 : 3);
-const handMult = (s.key === "l_hand" && db.slot === "weapon") ? 0.7 : 1.0;
-atk += Math.floor((db.atk + refBonus) * handMult);
-matk += db.matk + (db.slot === "weapon" ? item.refine * 5 : 0);
-def += db.def + (db.slot !== "weapon" ? item.refine * 2 : 0);
+const isWep = db.slot === "weapon";
+const refAtk = isWep ? item.refine * 7 : 0;
+const handMult = (s.key === "l_hand" && isWep) ? 0.7 : 1.0;
+atk += Math.floor((db.atk + refAtk) * handMult);
+matk += db.matk + (isWep ? item.refine * 5 : 0);
+def += db.def + (!isWep ? item.refine * 3 : 0);
+mdef += (db.mdef || 0) + (!isWep ? item.refine * 2 : 0);
 item.cards.forEach(function(cid) {
 const cd = CARD_DB.find(function(x) { return x.id === cid; });
-if (cd) { atk += cd.atk || 0; matk += cd.matk || 0; def += cd.def || 0; hp += cd.hp || 0; }
+if (cd) { atk += cd.atk || 0; matk += cd.matk || 0; def += cd.def || 0; mdef += cd.mdef || 0; hp += cd.hp || 0; }
 });
 });
-return { atk: atk, matk: matk, def: def, hp: hp };
+return { atk: atk, matk: matk, def: def, mdef: mdef, hp: hp };
 }
 function getStats(c) {
 const s = c.stats, eq = getEqStats(c);
@@ -291,7 +294,8 @@ const maxHp = Math.floor(baseHp * (1 + s.VIT * 0.01));
 const baseSp = 40 + c.baseLv * 6 + s.INT * 5;
 const maxSp = Math.floor(baseSp * (1 + s.INT * 0.01));
 const def = Math.floor(s.VIT / 2) + Math.floor(s.AGI / 5) + (eq.def || 0);
-const mdef = s.INT + Math.floor(s.VIT / 5) + Math.floor(s.DEX / 5);
+const mdef = s.INT + Math.floor(s.VIT / 5) + Math.floor(s.DEX / 5) + (eq.mdef || 0);
+
 const hit = c.baseLv + s.DEX + Math.floor(s.LUK / 3);
 const flee = c.baseLv + s.AGI + Math.floor(s.LUK / 5);
 const luckyDodge = 1 + Math.floor(s.LUK / 10);

@@ -815,12 +815,18 @@ item.b.style.background = on ? "#2563eb" : "transparent";
 item.b.style.color = on ? "#ffffff" : "#94a3b8";
 item.p.style.display = on ? "flex" : "none";
 });
-if (tab === "skill") {
+if (tab === "char") {
+const midWin = document.getElementById("ro-classic-mid-win");
+if (midWin) midWin.dataset.lastSig = "";
+if (typeof renderClassicLayout === "function") renderClassicLayout();
+if (typeof syncRebirthUI === "function") syncRebirthUI();
+} else if (tab === "skill") {
 if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
 applySkillTierFilter();
 if (typeof syncPage2SkillRulesUI === "function") syncPage2SkillRulesUI(true);
 }
 }
+
 btn1.onclick = function () { applyTab("char"); };
 btn2.onclick = function () { applyTab("skill"); };
 btn3.onclick = function () { applyTab("bank"); };
@@ -857,7 +863,9 @@ if (mc) pUsed = parseInt(mc[1], 10);
 }
 let win = document.getElementById("ro-classic-mid-win");
 if (!win) { win = mk("div"); win.id = "ro-classic-mid-win"; midCol.appendChild(win); }
-const renderSig = [activeIdx, c.job, c.baseLv, c.jobLv, totPts, pUsed, JSON.stringify(eqObj), JSON.stringify(c.stats || {}), st.atk, st.matk, st.def].join("_");
+const basicLvSig = (c.skills && c.skills.basic) || 0;
+const renderSig = [activeIdx, c.job, c.baseLv, c.jobLv, totPts, pUsed, c.skillPts || 0, basicLvSig, JSON.stringify(eqObj), JSON.stringify(c.stats || {}), st.atk, st.matk, st.def].join("_");
+
 if (win.dataset.lastSig !== renderSig) {
 win.dataset.lastSig = renderSig;
 win.innerHTML = "";
