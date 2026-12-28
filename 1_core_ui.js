@@ -1516,7 +1516,7 @@ function classifyLogCategory(txt, cls) {
   ) {
     return "buff";
   }
-  if (txt.includes("施放") || txt.includes("暴擊") || txt.includes("出擊") || cls === "log-skill") {
+  if (txt.includes("施放") || txt.includes("出擊") || (cls === "log-skill" && !txt.includes("暴擊！對【"))) {
     return "skill";
   }
   if (
