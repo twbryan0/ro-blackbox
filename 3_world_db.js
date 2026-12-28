@@ -1586,7 +1586,7 @@ const fullMaps = {
       "突變蛙卡片": { target: "shield", resDemiHuman: 0.30, desc: "盾牌卡: 受到人形系魔物傷害減少 30% (原版突變蛙卡)" },
       "大腳熊卡片": { target: "shield", resInsect: 0.30, desc: "盾牌卡: 受到昆蟲系魔物傷害減少 30% (原版大腳熊卡)" },
       "獸人戰士卡片": { target: "shield", resBrute: 0.30, desc: "盾牌卡: 受到動物系魔物傷害減少 30% (原版獸人戰士卡)" },
-      "獸人女戰士卡片": { target: "weapon", atk: 5, raceOrc: 0.30, desc: "武器卡: 對獸人系魔物物理傷害+30%, ATK+5 (原版獸人女戰士卡)" },
+      "獸人女戰士卡片": { target: "weapon", raceOrc: 0.30, desc: "武器卡: 對獸人系魔物物理傷害+30% (獸人英雄/酋長除外，原版獸人女戰士卡)" },
       "卡利斯格卡片": { target: "shield", resDemon: 0.30, desc: "盾牌卡: 受到惡魔系魔物傷害減少 30% (原版卡利斯格卡)" },
       "深淵卡利斯格卡片": { target: "shield", resDemon: 0.30, def: 20, desc: "盾牌卡: 受到惡魔系魔物傷害減少 30%, DEF+20" },
       "愛麗絲女僕卡片": { target: "shield", resBoss: 0.40, desc: "盾牌卡: 受到 BOSS 級魔物傷害減少 40% (一般魔物+40%，原版愛麗絲女僕卡)" },
@@ -2304,7 +2304,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
             const cards = getCharWornCardList(c);
             const mName = mob.name || "";
             const isMvp = mName.includes("MVP");
-            const isDemiHuman = /人魚|獸人|海盜|士兵|弓箭手|礦工|工人|刺客|魔導|神官|騎士|工匠|祭司|忍者|武士|小丑|假面|女僕|男爵|首領|監視|慰勞|執行/.test(mName);
+                       const isDemiHuman = /人魚|獸人|海盜|士兵|弓箭手|礦工|工人|刺客|魔導|神官|騎士|工匠|祭司|忍者|武士|小丑|假面|女僕|男爵|首領|監視|慰勞|執行/.test(mName);
             const isDemon = /惡魔|小惡魔|巴風特|德古拉|男爵|迷幻|夢羅克|別西卜|阿努比斯|幽靈|惡靈|夢魘|裘卡/.test(mName);
             const isUndead = /殭屍|腐屍|邪骸|木乃伊|俄塞里斯|死靈|幽靈|鬼女|鬼火|妖道|無頭|死神/.test(mName);
             const isOrcNormal = mName.includes("獸人") && !mName.includes("獸人英雄") && !mName.includes("獸人酋長");
@@ -2313,7 +2313,6 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
             const isPlant = /波利|魔菇|樹精|森靈|向日葵|花|草|曼陀羅|花園/.test(mName);
             const isInsect = /蟲|蟻|蜂|蒼蠅|獵蠅|蝶|蝗|蜈蚣|蠍|螳螂|蜻蜓|甲蟲|溫古力安特/.test(mName);
             const isDragon = /龍|飛龍|地龍|畢帝特|貝勒斯|迪塔勒/.test(mName);
-            const isAngel = /天使|監視者|慰勞者|執行者|阿爾基奧佩|蘭特克力斯/.test(mName);
 
             // 1. 攻擊時卡片種族／BOSS／遠距離增傷與自動念咒（Auto-Spell）
             if ((msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成")) {
@@ -2336,7 +2335,6 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   if (cd.racePlant && isPlant) bonusMult += cd.racePlant;
                   if (cd.raceInsect && isInsect) bonusMult += cd.raceInsect;
                   if (cd.raceDragon && isDragon) bonusMult += cd.raceDragon;
-                  if (cd.raceAngel && isAngel) bonusMult += cd.raceAngel;
                   if (cd.rangedPct && isRangedWep) bonusMult += cd.rangedPct;
                   if (cd.allDmgPct) bonusMult += cd.allDmgPct;
                   if (cd.napalmBoost && (msg.includes("心靈爆破") || msg.includes("念力連擊"))) bonusMult += cd.napalmBoost;
