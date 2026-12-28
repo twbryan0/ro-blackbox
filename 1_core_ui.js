@@ -4431,10 +4431,29 @@ function renderShopModal() {
     left.appendChild(titleLine);
     left.appendChild(mk("div", "font-size:11px; color:#93c5fd; margin-top:2px;", item.desc));
 
-    const buyBtn = mk("button", "background:" + (isLocked ? "#475569" : "#27ae60") + "; min-width:92px; font-size:12px;", lockRebirth ? "🔒 需轉生" : (lockTier2 ? "🔒 需二轉" : (finalPrice + " z")));
+    const btnGroup = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
+    const buyBtn = mk("button", "background:" + (isLocked ? "#475569" : "#27ae60") + "; min-width:86px; font-size:12px;", lockRebirth ? "🔒 需轉生" : (lockTier2 ? "🔒 需二轉" : (finalPrice + " z")));
     if (isLocked || curZeny < finalPrice) buyBtn.disabled = true;
-    buyBtn.onclick = function () { window._buyShopItem(idx); };
-    row.append(left, buyBtn);
+    buyBtn.onclick = function () { window._buyShopItem(idx, 1); };
+    btnGroup.appendChild(buyBtn);
+
+    if (item.cat === "ore" && !isLocked) {
+      const isOri = item.type === "ori1" || item.type === "ori10";
+      const packSize = (item.type === "ori10" || item.type === "elu10") ? 10 : 1;
+      const remQuota = Math.max(0, 100 - (isOri ? dailyOreInfo.ori : dailyOreInfo.elu));
+      const maxByQuota = Math.floor(remQuota / packSize);
+      const maxByZeny = finalPrice > 0 ? Math.floor(curZeny / finalPrice) : 0;
+      const maxTimes = Math.min(maxByQuota, maxByZeny);
+      if (maxByQuota <= 0) buyBtn.disabled = true;
+      const allBtn = mk("button", "background:" + (maxTimes > 0 ? "#0284c7" : "#334155") + ";border-color:" + (maxTimes > 0 ? "#38bdf8" : "#475569") + ";color:" + (maxTimes > 0 ? "#fff" : "#94a3b8") + ";font-size:11px;font-weight:bold;padding:3px 7px;white-space:nowrap;", "全買(" + (maxTimes * packSize) + ")");
+      allBtn.title = "依今日剩餘限購額度與持有 Zeny 一次全部買滿";
+      allBtn.disabled = maxTimes <= 0;
+      allBtn.onclick = function () { window._buyShopItem(idx, maxTimes); };
+      btnGroup.appendChild(allBtn);
+    }
+
+    row.append(left, btnGroup);
+
     modal.appendChild(row);
   });
   if (shownCnt === 0) {
@@ -4442,10 +4461,11 @@ function renderShopModal() {
   }
 }
 
-window._buyShopItem = function (idx) {
+window._buyShopItem = function (idx, times) {
 if (typeof state === "undefined" || !state) return;
 const item = SHOP_CATALOG[idx];
 if (!item) return;
+const buyCnt = Math.max(1, Math.floor(Number(times) || 1));
 const charsList = Array.isArray(state.chars) ? state.chars : [];
 const hasTier2 = charsList.some(function (c) {
   const t = (c && typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].tier : 0;
@@ -4456,35 +4476,37 @@ if (item.reqRebirth && !hasRebirth) { alert("🔒 購買限制：隊伍中必須
 if (item.reqTier >= 2 && !hasTier2) { alert("🔒 購買限制：隊伍中必須有達成「二轉」以上的角色才可購買此中階物品！"); return; }
 
 const dailyOre = getDailyShopOreState();
-if (item.type === "ori1" && dailyOre.ori + 1 > 100) { alert("今日神之金屬限購 100 顆已達上限（每日 00:00 重置）！"); return; }
-if (item.type === "ori10" && dailyOre.ori + 10 > 100) { alert("今日神之金屬剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.ori) + " 顆）！"); return; }
-if (item.type === "elu1" && dailyOre.elu + 1 > 100) { alert("今日鋁礦石限購 100 顆已達上限（每日 00:00 重置）！"); return; }
-if (item.type === "elu10" && dailyOre.elu + 10 > 100) { alert("今日鋁礦石剩餘額度不足 10 顆（剩餘 " + (100 - dailyOre.elu) + " 顆）！"); return; }
+if (item.type === "ori1" && dailyOre.ori + buyCnt > 100) { alert("今日神之金屬剩餘額度不足（剩餘 " + (100 - dailyOre.ori) + " 顆）！"); return; }
+if (item.type === "ori10" && dailyOre.ori + 10 * buyCnt > 100) { alert("今日神之金屬剩餘額度不足（剩餘 " + (100 - dailyOre.ori) + " 顆）！"); return; }
+if (item.type === "elu1" && dailyOre.elu + buyCnt > 100) { alert("今日鋁礦石剩餘額度不足（剩餘 " + (100 - dailyOre.elu) + " 顆）！"); return; }
+if (item.type === "elu10" && dailyOre.elu + 10 * buyCnt > 100) { alert("今日鋁礦石剩餘額度不足（剩餘 " + (100 - dailyOre.elu) + " 顆）！"); return; }
 const rate = hasMerchantDiscount() ? 0.8 : 1.0;
-const finalPrice = Math.floor((item.price || 0) * rate);
-if ((state.zeny || 0) < finalPrice) return;
+const unitPrice = Math.floor((item.price || 0) * rate);
+const finalPrice = unitPrice * buyCnt;
+if ((state.zeny || 0) < finalPrice) { alert("Zeny 不足！需要 " + finalPrice.toLocaleString() + " Zeny。"); return; }
 state.zeny -= finalPrice;
 if (item.type === "pot10") {
-  state.potions = (state.potions || 0) + 10;
+  state.potions = (state.potions || 0) + 10 * buyCnt;
 } else if (item.type === "slim10") {
-  state.slimWhitePot = (state.slimWhitePot || 0) + 10;
+  state.slimWhitePot = (state.slimWhitePot || 0) + 10 * buyCnt;
 } else if (item.type === "blue10") {
-  state.bluePot = (state.bluePot || 0) + 10;
+  state.bluePot = (state.bluePot || 0) + 10 * buyCnt;
 } else if (item.type === "awake") {
-  state.potions = (state.potions || 0) + 10;
-  state.bluePot = (state.bluePot || 0) + 5;
+  state.potions = (state.potions || 0) + 10 * buyCnt;
+  state.bluePot = (state.bluePot || 0) + 5 * buyCnt;
 } else if (item.type === "ori1") {
-  state.ori = (state.ori || 0) + 1;
-  dailyOre.ori += 1;
+  state.ori = (state.ori || 0) + buyCnt;
+  dailyOre.ori += buyCnt;
 } else if (item.type === "elu1") {
-  state.elu = (state.elu || 0) + 1;
-  dailyOre.elu += 1;
+  state.elu = (state.elu || 0) + buyCnt;
+  dailyOre.elu += buyCnt;
 } else if (item.type === "ori10") {
-  state.ori = (state.ori || 0) + 10;
-  dailyOre.ori += 10;
+  state.ori = (state.ori || 0) + 10 * buyCnt;
+  dailyOre.ori += 10 * buyCnt;
 } else if (item.type === "elu10") {
-  state.elu = (state.elu || 0) + 10;
-  dailyOre.elu += 10;
+  state.elu = (state.elu || 0) + 10 * buyCnt;
+  dailyOre.elu += 10 * buyCnt;
+}
 } else if (item.arrowId) {
   if (!state.arrows || typeof state.arrows !== "object") state.arrows = {};
   state.arrows[item.arrowId] = (state.arrows[item.arrowId] || 0) + (item.packQty || 500);
@@ -4542,8 +4564,9 @@ if (item.type === "pot10") {
 }
 cleanInvalidInvEq();
 if (typeof addLog === "function") {
-  addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🛒 向商人購買了【" + item.name + "】(-" + finalPrice.toLocaleString() + "z)", "log-sys");
+  addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🛒 向商人購買了【" + item.name + "】" + (buyCnt > 1 ? ("×" + buyCnt + " ") : "") + "(-" + finalPrice.toLocaleString() + "z)", "log-sys");
 }
+
 if (typeof saveAll === "function") saveAll();
 if (typeof renderUI === "function") renderUI();
 renderShopModal();
