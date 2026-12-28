@@ -1414,12 +1414,18 @@
                   if (devLv <= 0) return false;
                   const gSt = getStats(g);
                   if (g.hp <= (gSt.maxHp || 100) * 0.2) return false;
-                  // 計算該十字軍目前依序列位保護的前 devLv 名隊友
+                  // 優先讀取該十字軍在自動施放規則中勾選的《犧牲》守護名單（最多 devLv 名隊友）
+                  const devRule = Array.isArray(g.skillRules) ? g.skillRules.find(function (r) { return r && r.enabled !== false && r.skKey === "devotion"; }) : null;
+                  if (devRule && Array.isArray(devRule.targets) && devRule.targets.length > 0 && !devRule.targets.includes("SQUAD")) {
+                    const pickedIds = devRule.targets.map(function (v) { return Number(v); }).filter(function (n) { return Number.isInteger(n) && n !== gIdx; }).slice(0, devLv);
+                    return pickedIds.includes(idx);
+                  }
                   const mates = [];
                   state.chars.forEach(function (m, mIdx) {
                     if (mIdx !== gIdx && m && m.hp > 0 && (m.partyId || 0) === myPid) mates.push(mIdx);
                   });
                   return mates.slice(0, devLv).includes(idx);
+
                 });
                 if (guardIdx !== -1) {
                   const guardian = state.chars[guardIdx];

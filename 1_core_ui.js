@@ -3137,7 +3137,7 @@ skSel.value = rule.skKey;
 row.appendChild(skSel);
 const SELF_ONLY_UI = new Set([
 "improve_conc", "detect", "talkie_box", "true_sight", "fear_breeze", "unlimit", "calamity_gale", "wild_walk", "adaptation", "encore",
-"endure", "twohand_quicken", "onehand_quicken", "relax", "twohand_defending", "spear_quicken", "auto_berserk", "aura_blade", "parrying", "concentration", "enchant_blade", "reflect_shield", "defender", "auto_guard", "devotion",
+"endure", "twohand_quicken", "onehand_quicken", "relax", "twohand_defending", "spear_quicken", "auto_berserk", "aura_blade", "parrying", "concentration", "enchant_blade", "reflect_shield", "defender", "auto_guard",
 "sight", "sight_blaster", "fire_wall", "safety_wall", "energy_coat", "mystical_amp", "summon_fire_ball", "summon_lightning_ball", "summon_water_ball", "summon_stone", 
 "climax", "energy_conversion", "spell_enchanting", "magic_rod", "hindsight", "double_casting", "health_conversion", "memorize", "spell_fist", "summon_agni", "summon_aqua", "summon_ventus", "summon_tera", "elemental_shield",
 "hiding", "cloaking", "enchant_poison", "edp", "stalk", "chase_walk", "preserve", "graffiti", "deadly_infect", "bloody_lust",
@@ -3203,15 +3203,23 @@ row.appendChild(mk("span", "background:#162032;padding:2px 8px;border-radius:4px
 } else {
 if (!Array.isArray(rule.targets)) rule.targets = ["SQUAD"];
 const isOneAlly = rule.skKey === "marionette_control";
+const isDevotion = rule.skKey === "devotion";
+const maxDevTargets = Math.max(1, Math.min(5, Number(rule.lv) || curSk.maxLearned || 1));
 const tWrap = mk("div", "display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#162032;padding:2px 6px;border-radius:4px;border:1px solid #334155;");
-tWrap.appendChild(mk("span", "font-size:11px;color:#6ee7b7;", isOneAlly ? "單選對象(限1位隊友):" : "對象:"));
-const choices = isOneAlly ? [] : [{ val: "SQUAD", label: "同小隊全員" }];
+tWrap.appendChild(mk("span", "font-size:11px;color:#6ee7b7;", isOneAlly ? "單選對象(限1位隊友):" : (isDevotion ? ("守護對象(最多選" + maxDevTargets + "位隊友):") : "對象:")));
+const choices = (isOneAlly || isDevotion) ? [] : [{ val: "SQUAD", label: "同小隊全員" }];
 state.chars.forEach(function (ch, cIdx) {
-if (ch && isSameSquad(c, ch) && (!isOneAlly || cIdx !== idx)) choices.push({ val: String(cIdx), label: ch.name });
+if (ch && isSameSquad(c, ch) && ((!isOneAlly && !isDevotion) || cIdx !== idx)) choices.push({ val: String(cIdx), label: ch.name });
 });
 if (isOneAlly && choices.length > 0) {
   const validPick = rule.targets.find(function (v) { return choices.some(function (ch) { return ch.val === v; }); });
   rule.targets = [validPick || choices[0].val];
+}
+if (isDevotion && choices.length > 0) {
+  let cleanDev = rule.targets.filter(function (v) { return choices.some(function (ch) { return ch.val === v; }); });
+  if (cleanDev.length === 0) cleanDev = choices.slice(0, maxDevTargets).map(function (ch) { return ch.val; });
+  if (cleanDev.length > maxDevTargets) cleanDev = cleanDev.slice(0, maxDevTargets);
+  rule.targets = cleanDev;
 }
 choices.forEach(function (item) {
 const lbl = mk("label", "display:flex;align-items:center;gap:2px;font-size:11px;cursor:pointer;");
@@ -3222,6 +3230,22 @@ tChk.checked = rule.targets.includes(item.val);
 tChk.onchange = function () {
 if (isOneAlly) {
   rule.targets = [item.val];
+} else if (isDevotion) {
+  if (tChk.checked) {
+    if (rule.targets.length >= maxDevTargets) {
+      tChk.checked = false;
+      alert("⚠️ 當前《犧牲》施放等級為 Lv." + maxDevTargets + "，最多只能同時守護 " + maxDevTargets + " 位隊友！");
+      return;
+    }
+    if (!rule.targets.includes(item.val)) rule.targets.push(item.val);
+  } else {
+    if (rule.targets.length <= 1) {
+      tChk.checked = true;
+      alert("⚠️ 至少需保留 1 位《犧牲》守護對象！");
+      return;
+    }
+    rule.targets = rule.targets.filter(function (x) { return x !== item.val; });
+  }
 } else if (tChk.checked) {
 if (item.val === "SQUAD") rule.targets = ["SQUAD"];
 else {
