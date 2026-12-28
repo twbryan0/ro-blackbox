@@ -4400,7 +4400,6 @@ function renderVAuctionModal(onlyBody) {
       if (it.kind === "eq") {
         const meta = getAucEquipFullMeta(it.dbId, it.name);
         left.appendChild(mk("div", "color:#93c5fd;font-size:11px;margin-top:1px;", meta.line));
-        const shopItem = Array.isArray(SHOP_CATALOG) ? SHOP_CATALOG.find(function (s) { return s.eqName === meta.rawName; }) : null;
         if (meta.db) {
           const extraParts = ["ATK:" + (meta.db.atk || 0), "MATK:" + (meta.db.matk || 0), "DEF:" + (meta.db.def || 0)];
           if (meta.db.mdef) extraParts.push("MDEF:+" + meta.db.mdef);
@@ -4411,13 +4410,11 @@ function renderVAuctionModal(onlyBody) {
           if (meta.db.sp) extraParts.push("MaxSP:+" + meta.db.sp);
           extraParts.push("洞:" + (meta.db.slots || 0));
           showDesc = extraParts.join(" ");
-          const fullText = (meta.db.desc || (shopItem && shopItem.desc) || "");
-          if (fullText) showDesc += " ｜ " + fullText.replace(/^【[^】]+】/, "");
-        } else if (shopItem && shopItem.desc) {
-          showDesc += " ｜ " + shopItem.desc.replace(/^【[^】]+】/, "");
+          if (meta.db.desc) showDesc += " ｜ " + meta.db.desc.replace(/^【[^】]+】/, "");
         }
       }
       left.appendChild(mk("div", "color:#94a3b8;", showDesc));
+
       left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
       const right = mk("div", "display:flex;gap:4px;flex-shrink:0;");
       if (it.kind === "ore" && it.qty > 1) {
