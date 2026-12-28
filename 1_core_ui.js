@@ -5006,6 +5006,13 @@ if (typeof renderUI === "function" && !renderUI._bank12Wrapped) {
   };
   renderUI._bank12Wrapped = true;
 }
+setInterval(function () {
+  const invBox = document.getElementById("inv-list");
+  if (invBox && (invBox.textContent.includes("norm_") || invBox.textContent.includes("ex_") || invBox.textContent.includes("shop_"))) {
+    if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
+  }
+}, 250);
+
 
 function runAutoSellJunkTick() {
 try {
