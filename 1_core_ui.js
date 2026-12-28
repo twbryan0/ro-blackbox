@@ -1730,17 +1730,29 @@ function mountLogFilterBar() {
     bar.appendChild(btn);
   });
 
-  const onlyLootBtn = mk("button", "padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#fdf2f8;background:#831843;border:1px solid #f472b6;", "🎯只看掉寶");
-  onlyLootBtn.title = "一鍵隱藏其他雜訊，只保留純掉寶通知";
-  onlyLootBtn.onclick = function () {
-    Object.keys(logFilterCfg).forEach(function (k) { logFilterCfg[k] = (k === "loot"); });
-    syncFns.forEach(function (fn) { fn(); });
-    applyLogFilters();
+   const toggleAllBtn = mk("button", "padding:3px 7px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#e2e8f0;background:#334155;border:1px solid #64748b;");
+  const syncToggleAllBtn = function () {
+    const anyOn = Object.keys(logFilterCfg).some(function (k) { return logFilterCfg[k] !== false; });
+    toggleAllBtn.textContent = anyOn ? "🚫 全關" : "👁️ 全開";
+    toggleAllBtn.style.background = anyOn ? "#334155" : "#1d4ed8";
+    toggleAllBtn.style.borderColor = anyOn ? "#64748b" : "#60a5fa";
   };
-
-  const allOnBtn = mk("button", "padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;color:#e2e8f0;background:#334155;border:1px solid #64748b;", "👁️全開");
-  allOnBtn.onclick = function () {
-    Object.keys(logFilterCfg).forEach(function (k) { logFilterCfg[k] = true; });
+  syncToggleAllBtn();
+  syncFns.push(syncToggleAllBtn);
+  defs.forEach(function (d, i) {
+    const b = bar.children[i];
+    if (b) {
+      const origClick = b.onclick;
+      b.onclick = function () {
+        if (origClick) origClick();
+        syncToggleAllBtn();
+      };
+    }
+  });
+  toggleAllBtn.onclick = function () {
+    const anyOn = Object.keys(logFilterCfg).some(function (k) { return logFilterCfg[k] !== false; });
+    const nextVal = !anyOn;
+    Object.keys(logFilterCfg).forEach(function (k) { logFilterCfg[k] = nextVal; });
     syncFns.forEach(function (fn) { fn(); });
     applyLogFilters();
   };
@@ -1753,8 +1765,7 @@ function mountLogFilterBar() {
     logBox.innerHTML = "";
   };
 
-  bar.append(onlyLootBtn, allOnBtn, clearLogBtn);
-
+  bar.append(toggleAllBtn, clearLogBtn);
 
 
   const rightWrap = mk("div", "margin-left:auto;display:flex;align-items:center;gap:6px;");
