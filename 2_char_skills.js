@@ -7231,22 +7231,38 @@ setInterval(function () {
     addLog._arrowGuardPatched = true;
   }
 
-  // ==================== 範圍技「怪群數量門檻 (minMobs)」自動施法攔截 ====================
+  // ==================== 範圍技「怪群數量門檻」與「單怪最多 N 次」自動施法攔截 ====================
   if (typeof addLog === "function" && !addLog._aoeMinMobPatched) {
     const prevAddLogAoeMin = addLog;
     addLog = function (idx, msg, cls) {
       try {
         const c = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
         const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
-        if (c && mob && typeof msg === "string" && msg.includes("施放") && msg.includes("造成") && Array.isArray(c.skillRules) && typeof SKILLS !== "undefined") {
-          const matchedRule = c.skillRules.find(function (r) {
+        if (c && mob && typeof msg === "string" && msg.includes("施放") && msg.includes("造成") && !msg.includes("🔗【條件連續技】") && Array.isArray(c.skillRules) && typeof SKILLS !== "undefined") {
+          const ruleIdx = c.skillRules.findIndex(function (r) {
             if (!r || !r.enabled || !r.skKey || !SKILLS[r.skKey]) return false;
             return msg.includes("《" + SKILLS[r.skKey].name + "》") || msg.includes("【" + SKILLS[r.skKey].name + "】");
           });
-          if (matchedRule && typeof window.isSkillRuleMobCountReady === "function" && !window.isSkillRuleMobCountReady(c, matchedRule, mob)) {
-            const mDmg = msg.match(/造成 (\d+)/);
-            if (mDmg) mob.curHp += parseInt(mDmg[1], 10);
-            return;
+          const matchedRule = ruleIdx >= 0 ? c.skillRules[ruleIdx] : null;
+          if (matchedRule) {
+            const failMobCnt = typeof window.isSkillRuleMobCountReady === "function" && !window.isSkillRuleMobCountReady(c, matchedRule, mob);
+            const failCastCap = typeof window.canCastRuleOnMob === "function" && !window.canCastRuleOnMob(idx, matchedRule, ruleIdx, mob);
+            if (failMobCnt || failCastCap) {
+              const mDmg = msg.match(/造成 (\d+)/);
+              if (mDmg) mob.curHp += parseInt(mDmg[1], 10);
+              const skDef = SKILLS[matchedRule.skKey];
+              if (skDef && typeof getStats === "function") {
+                const stRefund = getStats(c);
+                const cLv = Math.max(1, Number(matchedRule.lv) || 1);
+                const manaMult = 1 - ((c.skills && c.skills.mana_recharge) || 0) * 0.04;
+                const spRefund = Math.max(5, Math.floor((skDef.sp || 15) * (0.4 + cLv * 0.08) * manaMult));
+                c.sp = Math.min(stRefund.maxSp || 50, (c.sp || 0) + spRefund);
+              }
+              return;
+            }
+            if (typeof window.recordRuleCastOnMob === "function") {
+              window.recordRuleCastOnMob(idx, matchedRule, ruleIdx, mob);
+            }
           }
         }
       } catch (e) {}
@@ -7254,6 +7270,7 @@ setInterval(function () {
     };
     addLog._aoeMinMobPatched = true;
   }
+
 })();
 
 	

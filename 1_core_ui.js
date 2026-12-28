@@ -2125,12 +2125,14 @@ const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : n
 if (!mob || mob.curHp <= 0) continue;
 const mobList = Array.isArray(rule.mobs) ? rule.mobs : ["ALL"];
 if (!mobList.includes("ALL") && !mobList.includes(mob.name)) continue;
+if (typeof window.canCastRuleOnMob === "function" && !window.canCastRuleOnMob(idx, rule, r, mob)) continue;
 if (!mob._debuffs) mob._debuffs = {};
 const renewMs = (Number(rule.renewSec) || 0) * 1000;
 const debuffExp = Number(mob._debuffs[rule.skKey]) || 0;
 if (now + renewMs >= debuffExp) {
 if (rule.skKey === "provoke" && (mob.name || "").includes("MVP")) continue;
 c.sp -= spCost;
+if (typeof window.recordRuleCastOnMob === "function") window.recordRuleCastOnMob(idx, rule, r, mob);
 const durSec = 20 + castLv * 5;
 mob._debuffs[rule.skKey] = now + durSec * 1000;
 if (rule.skKey === "lex_aeterna") mob.curHp = Math.max(1, Math.floor(mob.curHp * 0.85));
@@ -2140,6 +2142,7 @@ addLog(idx, "💢 對【" + mob.name + "】施放 Lv." + castLv + "《" + skInfo
 break;
 }
 }
+
 if (skInfo.type === "buff" && !DEBUFF_TO_MOBS.has(rule.skKey)) {
 
 const SELF_ONLY_BUFFS = new Set([
@@ -2248,12 +2251,11 @@ if (castedBuff) break;
 }
 if (skInfo.type === "steal" && cc.combatMode !== "support" && running[idx]) {
   const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
-  if (!mob) continue;
-  if (mob._stolenBy && mob._stolenBy[idx]) continue;
+  if (!mob || mob.curHp <= 0) continue;
   const mobList = Array.isArray(rule.mobs) ? rule.mobs : ["ALL"];
   if (!mobList.includes("ALL") && !mobList.includes(mob.name)) continue;
-  if (!mob._stolenBy) mob._stolenBy = {};
-  mob._stolenBy[idx] = true;
+  if (typeof window.canCastRuleOnMob === "function" && !window.canCastRuleOnMob(idx, rule, r, mob)) continue;
+  if (typeof window.recordRuleCastOnMob === "function") window.recordRuleCastOnMob(idx, rule, r, mob);
   c.sp -= spCost;
   if (rule.skKey === "steal_zeny") {
     const cDex = (c.stats && c.stats.DEX) || 10;
@@ -2264,7 +2266,7 @@ if (skInfo.type === "steal" && cc.combatMode !== "support" && running[idx]) {
       let itemBonus = "";
       if (mob.drop && Math.random() * 100 < (5 + castLv)) {
         if (mob.drop.includes("卡片") && Array.isArray(state.invCards)) {
-          state.invCards.push("card" + mob.drop);
+          state.invCards.push("card_" + mob.drop.replace(/^card_?/, ""));
           itemBonus = " 並摸走了稀有【" + mob.drop + "】！";
         } else if (typeof EQ_DB !== "undefined" && Array.isArray(state.invEq)) {
           const foundEq = EQ_DB.find(function (e) { return e.name === mob.drop; });
@@ -2283,7 +2285,6 @@ if (skInfo.type === "steal" && cc.combatMode !== "support" && running[idx]) {
     }
     break;
   }
-}
 }
 });
 syncSkillBotPanel();
@@ -2337,12 +2338,14 @@ targets: ["SQUAD"],
 hpPct: 70,
 stopSpPct: 10,
 renewSec: 5,
+maxCastsPerMob: 1,
 mobs: ["ALL"],
 lv: first.maxLearned
 });
 if (typeof saveAll === "function") saveAll();
 syncPage2SkillRulesUI(true);
 };
+
 if (c.skillRules.length === 0) {
 rulesListWrap.appendChild(mk("div", "color:#94a3b8;font-size:11px;padding:6px 0;", "尚未設定自動施放規則。點右上角「➕ 新增施放規則」即可指定技能、對象/魔物、血量門檻與施放等級！"));
 return;
@@ -2368,6 +2371,21 @@ window.isSkillRuleMobCountReady = function (c, rule, mob) {
   const alivePack = Array.isArray(mob._packMobs) ? mob._packMobs.filter(function (pm) { return pm && pm.curHp > 0; }).length : 0;
   return (1 + alivePack) >= minMobs;
 };
+window.canCastRuleOnMob = function (charIdx, rule, ruleIdx, mob) {
+  if (!rule || !mob) return true;
+  const maxC = (rule.maxCastsPerMob !== undefined && rule.maxCastsPerMob !== null) ? Math.max(0, parseInt(rule.maxCastsPerMob, 10) || 0) : 1;
+  if (maxC <= 0) return true;
+  const rKey = charIdx + "_" + ruleIdx + "_" + (rule.skKey || "");
+  const used = (mob._ruleCastCounts && mob._ruleCastCounts[rKey]) || 0;
+  return used < maxC;
+};
+window.recordRuleCastOnMob = function (charIdx, rule, ruleIdx, mob) {
+  if (!rule || !mob) return;
+  const rKey = charIdx + "_" + ruleIdx + "_" + (rule.skKey || "");
+  if (!mob._ruleCastCounts) mob._ruleCastCounts = {};
+  mob._ruleCastCounts[rKey] = (mob._ruleCastCounts[rKey] || 0) + 1;
+};
+
 
 const mapMobs = getMapMobNames(c);
 c.skillRules.forEach(function (rule, rIdx) {
@@ -2543,7 +2561,23 @@ debRenInp.value = (rule.renewSec !== undefined) ? rule.renewSec : 5;
 debRenInp.onchange = function () { rule.renewSec = Math.max(0, Math.min(300, Math.floor(Number(debRenInp.value) || 0))); debRenInp.value = rule.renewSec; if (typeof saveAll === "function") saveAll(); };
 row.append(debRenInp, mk("span", "color:#93c5fd;font-size:11px;", "秒補"));
 }
+if (rule.maxCastsPerMob === undefined) rule.maxCastsPerMob = 1;
+row.appendChild(mk("span", "color:#34d399;font-size:11px;font-weight:bold;", "單怪最多"));
+const maxCastInp = mk("input", "width:38px;background:#1e293b;color:#34d399;border:1px solid #10b981;border-radius:4px;padding:1px 3px;font-size:11px;text-align:center;font-weight:bold;");
+maxCastInp.type = "number";
+maxCastInp.min = 0;
+maxCastInp.max = 99;
+maxCastInp.value = Math.max(0, parseInt(rule.maxCastsPerMob, 10) || 0);
+maxCastInp.title = "對同一隻魔物最多施放幾次（預設 1 次，設 0 代表不限制次數）";
+maxCastInp.onchange = function () {
+  const v = Math.floor(Number(maxCastInp.value));
+  rule.maxCastsPerMob = isNaN(v) ? 1 : Math.max(0, Math.min(99, v));
+  maxCastInp.value = rule.maxCastsPerMob;
+  if (typeof saveAll === "function") saveAll();
+};
+row.append(maxCastInp, mk("span", "color:#34d399;font-size:11px;", "次"));
 }
+
 row.appendChild(mk("span", "font-size:11px;", "施放:"));
 const lvSel = mk("select", "background:#1e293b;color:#38bdf8;font-weight:bold;border:1px solid #475569;border-radius:4px;padding:2px 4px;font-size:11px;");
 for (let lv = 1; lv <= curSk.maxLearned; lv++) {
