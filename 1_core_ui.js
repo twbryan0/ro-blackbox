@@ -2900,8 +2900,30 @@ nextSkSel.onchange = function () {
   if (typeof saveAll === "function") saveAll();
 };
 
-comboWrap.append(condSel, thenTxt, nextSkSel);
+const repeatLbl = mk("label", "display:" + ((rule.comboCond && rule.comboCond !== "none" && rule.comboCond !== "always") ? "inline-flex" : "none") + ";align-items:center;gap:3px;font-size:11px;color:#4ade80;cursor:pointer;font-weight:bold;background:#0f291e;padding:2px 6px;border-radius:4px;border:1px solid #166534;");
+const repeatChk = document.createElement("input");
+repeatChk.type = "checkbox";
+repeatChk.checked = !!rule.comboRepeatWhileCond;
+repeatChk.onchange = function () {
+  rule.comboRepeatWhileCond = repeatChk.checked;
+  if (typeof saveAll === "function") saveAll();
+};
+repeatLbl.append(repeatChk, mk("span", "", "🔁 狀態未除持續連放"));
+
+const origCondChange = condSel.onchange;
+condSel.onchange = function () {
+  if (origCondChange) origCondChange();
+  const showRep = rule.comboCond && rule.comboCond !== "none" && rule.comboCond !== "always";
+  repeatLbl.style.display = showRep ? "inline-flex" : "none";
+  if (!showRep) {
+    rule.comboRepeatWhileCond = false;
+    repeatChk.checked = false;
+  }
+};
+
+comboWrap.append(condSel, thenTxt, nextSkSel, repeatLbl);
 row.appendChild(comboWrap);
+
 
 rulesListWrap.appendChild(row);
 });
@@ -5479,10 +5501,20 @@ window._wpnObserverAttached = true;
               return skObj && msg.includes("《" + skObj.name);
             });
             if (matchedRule && !c._inComboChain) {
-              if (checkComboConditionMet(matchedRule.comboCond, c, typeof getStats === "function" ? getStats(c) : c, mob)) {
+              const stNow = typeof getStats === "function" ? getStats(c) : c;
+              if (checkComboConditionMet(matchedRule.comboCond, c, stNow, mob)) {
                 c._inComboChain = true;
                 try {
-                  executeFollowupComboSkill(idx, c, mob, matchedRule.comboCond, matchedRule.comboNextSk);
+                  const maxChain = (matchedRule.comboRepeatWhileCond && matchedRule.comboCond !== "always") ? 5 : 1;
+                  const stopSpPct = (matchedRule.stopSpPct !== undefined) ? Number(matchedRule.stopSpPct) : 10;
+                  for (let step = 0; step < maxChain; step++) {
+                    if (step > 0) {
+                      if (!checkComboConditionMet(matchedRule.comboCond, c, stNow, mob)) break;
+                      if (((c.sp || 0) / Math.max(1, stNow.maxSp || 50)) * 100 < stopSpPct) break;
+                    }
+                    executeFollowupComboSkill(idx, c, mob, matchedRule.comboCond, matchedRule.comboNextSk);
+                    if (mob && mob.curHp <= 0) break;
+                  }
                 } finally {
                   c._inComboChain = false;
                 }
