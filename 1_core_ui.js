@@ -551,6 +551,140 @@
     } catch (e) {}
   };
 
+  function getVisibleCharIndices() {
+    if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+    if (!Array.isArray(state.visibleCharIds) || state.visibleCharIds.length === 0) {
+      state.visibleCharIds =;
+    }
+    const valid = [];
+    state.visibleCharIds.forEach(function (id) {
+      const n = Number(id);
+      if (Number.isInteger(n) && n >= 0 && n < state.chars.length && !valid.includes(n)) {
+        valid.push(n);
+      }
+    });
+    if (valid.length === 0) valid.push(0);
+    if (valid.length > 6) valid.length = 6;
+    state.visibleCharIds = valid;
+    return valid;
+  }
+
+  window.openCharDisplaySelector = function (isStartup) {
+    try {
+      if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+      let modal = document.getElementById("ro-char-picker-modal");
+      if (modal) modal.remove();
+
+      const curSet = new Set(getVisibleCharIndices());
+      modal = document.createElement("div");
+      modal.id = "ro-char-picker-modal";
+      modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99998;display:flex;align-items:center;justify-content:center;padding:12px;font-family:inherit;";
+
+      const panel = mk("div", "background:#0f172a;border:2px solid #38bdf8;border-radius:8px;width:560px;max-width:96vw;max-height:88vh;display:flex;flex-direction:column;color:#e2e8f0;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.9);");
+      const head = mk("div", "background:#0369a1;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;color:#fff;font-size:14px;");
+      head.appendChild(mk("span", "", isStartup ? "🚀 啟動輕量模式：選擇前台顯示角色（1～6 位）" : "🎯 調整前台顯示角色（1～6 位）"));
+      const cntBadge = mk("span", "background:#0f172a;color:#facc15;padding:2px 8px;border-radius:10px;font-size:12px;", "已選 " + curSet.size + " / 6 人");
+      head.appendChild(cntBadge);
+      panel.appendChild(head);
+
+      const tip = mk("div", "padding:8px 14px;background:#1e293b;border-bottom:1px solid #334155;font-size:12px;color:#93c5fd;line-height:1.5;", "💡 勾選 1～6 位角色顯示在上方操作列可大幅降低瀏覽器負擔；其餘未勾選的角色仍會在背景持續掛機打怪、吸經驗與掉寶！");
+      panel.appendChild(tip);
+
+      const quickBar = mk("div", "padding:8px 14px 0 14px;display:flex;gap:6px;flex-wrap:wrap;");
+      const partyPageOffset = {};
+      [1, 2, 3, 4].forEach(function (pid) {
+        const pMembers = state.chars.map(function (c, i) { return (c && c.partyId === pid) ? i : -1; }).filter(function (i) { return i >= 0; });
+        if (pMembers.length === 0) return;
+        const isOver6 = pMembers.length > 6;
+        const qb = mk("button", "background:#1e3a8a;border:1px solid #60a5fa;color:#dbeafe;padding:3px 8px;font-size:11px;border-radius:4px;cursor:pointer;", "⚡ 選第 " + pid + " 隊 (" + pMembers.length + "人" + (isOver6 ? "·可連點輪切" : "") + ")");
+        qb.onclick = function () {
+          const offset = partyPageOffset[pid] || 0;
+          const slice = pMembers.slice(offset, offset + 6);
+          curSet.clear();
+          slice.forEach(function (i) { curSet.add(i); });
+          partyPageOffset[pid] = (offset + 6 >= pMembers.length) ? 0 : (offset + 6);
+          syncChecks();
+        };
+        quickBar.appendChild(qb);
+      });
+
+      const qb1 = mk("button", "background:#334155;border:1px solid #64748b;color:#e2e8f0;padding:3px 8px;font-size:11px;border-radius:4px;cursor:pointer;", "只看當前角色 (1人)");
+      qb1.onclick = function () {
+        curSet.clear();
+        curSet.add(typeof activeIdx !== "undefined" ? activeIdx : 0);
+        syncChecks();
+      };
+      quickBar.appendChild(qb1);
+      panel.appendChild(quickBar);
+
+      const grid = mk("div", "padding:10px 14px;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;");
+      const chkRefs = [];
+      state.chars.forEach(function (ch, idx) {
+        if (!ch) return;
+        const jName = (typeof JOBS !== "undefined" && JOBS[ch.job]) ? JOBS[ch.job].name : ch.job;
+        const card = mk("label", "display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:5px;border:1px solid #334155;background:#1e293b;cursor:pointer;font-size:12px;");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = curSet.has(idx);
+        cb.onchange = function () {
+          if (cb.checked) {
+            if (curSet.size >= 6) {
+              cb.checked = false;
+              alert("⚠️ 前台最多同時顯示 6 位角色，請先取消勾選其他角色（未勾選角色依然會在背景掛機）！");
+              return;
+            }
+            curSet.add(idx);
+          } else {
+            if (curSet.size <= 1) {
+              cb.checked = true;
+              alert("⚠️ 至少需保留 1 位前台顯示角色！");
+              return;
+            }
+            curSet.delete(idx);
+          }
+          syncChecks();
+        };
+        const info = mk("div", "min-width:0;flex:1;line-height:1.3;");
+        const pTag = (ch.partyId || 0) > 0 ? ("[" + ch.partyId + "隊] ") : "[單] ";
+        info.appendChild(mk("div", "font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", pTag + ch.name));
+        info.appendChild(mk("div", "font-size:10px;color:#94a3b8;", "Lv." + (ch.baseLv || 1) + " " + jName + (running[idx] ? " ●掛機中" : "")));
+        card.append(cb, info);
+        grid.appendChild(card);
+        chkRefs.push({ idx: idx, cb: cb, card: card });
+      });
+      panel.appendChild(grid);
+
+      function syncChecks() {
+        cntBadge.textContent = "已選 " + curSet.size + " / 6 人";
+        chkRefs.forEach(function (item) {
+          const on = curSet.has(item.idx);
+          item.cb.checked = on;
+          item.card.style.borderColor = on ? "#38bdf8" : "#334155";
+          item.card.style.background = on ? "#172554" : "#1e293b";
+        });
+      }
+      syncChecks();
+
+      const foot = mk("div", "padding:10px 14px;background:#0b1120;border-top:1px solid #334155;display:flex;justify-content:flex-end;gap:8px;");
+      const okBtn = mk("button", "background:#16a34a;border:1px solid #4ade80;color:#fff;padding:6px 16px;font-weight:bold;border-radius:5px;cursor:pointer;font-size:13px;", "✔ 確認進入遊戲（其餘角色背景繼續掛）");
+      okBtn.onclick = function () {
+        const picked = Array.from(curSet).sort(function (a, b) { return a - b; });
+        state.visibleCharIds = picked.length > 0 ? picked :;
+        if (!state.visibleCharIds.includes(activeIdx)) {
+          activeIdx = state.visibleCharIds[0];
+        }
+        modal.remove();
+        if (typeof saveAll === "function") saveAll();
+        if (typeof renderUI === "function") renderUI();
+        if (typeof renderLog === "function") renderLog();
+      };
+      foot.appendChild(okBtn);
+      panel.appendChild(foot);
+      modal.appendChild(panel);
+      document.body.appendChild(modal);
+    } catch (e) {}
+  };
+
   let _dragCharFromIdx = -1;
   if (typeof renderUI === "function" && !renderUI._partyWrapped) {
     const origRenderParty = renderUI;
@@ -560,8 +694,18 @@
       if (typeof syncRebirthUI === "function") syncRebirthUI();
       try {
         ensurePartyData();
+        const visList = getVisibleCharIndices();
+        const tabsBox = document.getElementById("char-tabs");
+        if (tabsBox) {
+          tabsBox.style.gridTemplateColumns = "repeat(" + Math.min(6, Math.max(1, visList.length)) + ", minmax(0, 1fr))";
+        }
         const tabs = Array.from(document.querySelectorAll("#char-tabs .tab-btn"));
         tabs.forEach(function (tab, idx) {
+          if (!visList.includes(idx)) {
+            tab.style.display = "none";
+            return;
+          }
+          tab.style.display = "";
           const ch = state.chars[idx];
           if (!ch) return;
           const badge = ch.partyId > 0 ? ("[" + ch.partyId + "隊" + (state.partyLeaders[ch.partyId] === idx ? "👑" : "") + "] ") : "[單] ";
@@ -569,7 +713,7 @@
             tab.textContent = badge + tab.textContent;
           }
           tab.draggable = true;
-          tab.title = ch.name + " (" + (JOBS[ch.job] ? JOBS[ch.job].name : ch.job) + ")｜按住拖曳可與其他角色互換格子";
+          tab.title = ch.name + " (" + (JOBS[ch.job] ? JOBS[ch.job].name : ch.job) + ")｜按住拖曳可互換格子";
           tab.ondragstart = function (e) {
             _dragCharFromIdx = idx;
             tab.style.opacity = "0.5";
@@ -603,20 +747,35 @@
         });
 
         const resetAllBtn = document.querySelector("button[onclick='resetAll()']");
-        if (resetAllBtn && resetAllBtn.parentElement && !document.getElementById("btn-sort-party-tabs")) {
-          const sortBtn = document.createElement("button");
-          sortBtn.id = "btn-sort-party-tabs";
-          sortBtn.textContent = "⇅ 依隊伍整理";
-          sortBtn.title = "自動將第 1 隊、第 2 隊…依序排列整齊（隊長排最前面）";
-          sortBtn.style.cssText = "padding:3px 10px; font-size:11px; background:#0369a1; border-color:#38bdf8; white-space:nowrap;";
-          sortBtn.onclick = window._sortCharsByParty;
-          resetAllBtn.parentElement.appendChild(sortBtn);
-        }
-      } catch (e) {}
-    };
-    renderUI._partyWrapped = true;
-  }
+        if (resetAllBtn && resetAllBtn.parentElement) {
+          let pickBtn = document.getElementById("btn-pick-visible-chars");
+          if (!pickBtn) {
+            pickBtn = document.createElement("button");
+            pickBtn.id = "btn-pick-visible-chars";
+            pickBtn.title = "重新挑選前台顯示的 1～6 位角色（未顯示角色仍會在背景掛機）";
+            pickBtn.style.cssText = "padding:3px 10px; font-size:11px; background:#0f766e; border-color:#14b8a6; font-weight:bold; white-space:nowrap;";
+            pickBtn.onclick = function () { window.openCharDisplaySelector(false); };
+            resetAllBtn.parentElement.appendChild(pickBtn);
+          }
+          pickBtn.textContent = "🎯 顯示角色(" + visList.length + "/6)";
 
+          if (!document.getElementById("btn-sort-party-tabs")) {
+            const sortBtn = document.createElement("button");
+            sortBtn.id = "btn-sort-party-tabs";
+            sortBtn.textContent = "⇅ 依隊伍整理";
+            sortBtn.title = "自動將第 1 隊、第 2 隊…依序排列整齊（隊長排最前面）";
+            sortBtn.style.cssText = "padding:3px 10px; font-size:11px; background:#0369a1; border-color:#38bdf8; white-space:nowrap;";
+            sortBtn.onclick = window._sortCharsByParty;
+            resetAllBtn.parentElement.appendChild(sortBtn);
+            }
+            }
+            } catch (e) {}
+            };
+            renderUI._partyWrapped = true;
+            }
+            setTimeout(function () {
+            window.openCharDisplaySelector(true);
+            }, 600);
 
   // ==================== 二、三主分頁 & 經典 Alt+Q / Alt+A 面板 ====================
   const L_SLOTS = [["head_top", "頭上(head)"], ["head_mid", "頭中(head)"], ["r_hand", "右手(R-hand)"], ["garment", "披肩(robe)"], ["acc1", "飾品1(acc)"]];

@@ -243,18 +243,27 @@ let running = Array(18).fill(false);
 let mobs = Array(18).fill(null);
 let logs = Array.from({ length: 18 }, function() { return []; });
 let timers = Array(18).fill(null);
+let _logRenderTimer = null;
 function addLog(idx, msg, cls) {
-cls = cls || "";
-const t = new Date().toLocaleTimeString("zh-TW", { hour12: false });
-logs[idx].push('[' + t + '] ' + msg + '');
-if (logs[idx].length > 150) logs[idx].shift();
-if (idx === activeIdx) renderLog();
+  cls = cls || "";
+  const t = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  logs[idx].push('<div>[' + t + '] ' + msg + '</div>');
+  while (logs[idx].length > 20) logs[idx].shift();
+  if (idx === activeIdx && !_logRenderTimer) {
+    _logRenderTimer = setTimeout(function () {
+      _logRenderTimer = null;
+      renderLog();
+    }, 2000);
+  }
 }
 function renderLog() {
-const box = document.getElementById("console-log");
-box.innerHTML = logs[activeIdx].join("");
-box.scrollTop = box.scrollHeight;
+  const box = document.getElementById("console-log");
+  if (!box) return;
+  box.innerHTML = logs[activeIdx].join("");
+  box.scrollTop = box.scrollHeight;
 }
+
+
 
 function getEqStats(c) {
 let atk = 0, matk = 0, def = 0, mdef = 0, hp = 0;
