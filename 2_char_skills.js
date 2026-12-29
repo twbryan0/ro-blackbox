@@ -238,25 +238,74 @@
         { stat: "AGI", target: 85 }, { stat: "INT", target: 85 }, { stat: "STR", target: 45 }, { stat: "VIT", target: 30 }
       ]
     },
-    bard_support: {
-      name: "🎵 純唱輔助詩人流 (主INT/VIT後DEX)",
+    priest_main_heal: {
+      name: "✝️ 主坦補祭司流 (雙輔A·高血高補)",
       steps: [
-        { stat: "DEX", target: 30 }, { stat: "INT", target: 50 }, { stat: "VIT", target: 45 },
-        { stat: "INT", target: 99 }, { stat: "VIT", target: 80 }, { stat: "DEX", target: 50 },
-        { stat: "INT", target: 120 }, { stat: "VIT", target: 100 }, { stat: "DEX", target: 70 },
-        { stat: "INT", target: 130 }, { stat: "VIT", target: 110 }, { stat: "DEX", target: 85 }
+        { stat: "INT", target: 45 }, { stat: "VIT", target: 35 }, { stat: "DEX", target: 20 },
+        { stat: "INT", target: 60 }, { stat: "VIT", target: 45 }, { stat: "DEX", target: 25 },
+        { stat: "INT", target: 95 }, { stat: "VIT", target: 75 }, { stat: "DEX", target: 35 },
+        { stat: "INT", target: 99 }, { stat: "VIT", target: 85 }, { stat: "DEX", target: 45 },
+        { stat: "INT", target: 120 }, { stat: "VIT", target: 110 }, { stat: "DEX", target: 70 }, { stat: "LUK", target: 30 },
+        { stat: "INT", target: 130 }, { stat: "VIT", target: 125 }, { stat: "DEX", target: 90 }, { stat: "LUK", target: 50 }
+      ]
+    },
+    priest_fast_sup: {
+      name: "⚡ 速詠輔祭司流 (雙輔B·極速盾控天怒)",
+      steps: [
+        { stat: "INT", target: 40 }, { stat: "DEX", target: 35 }, { stat: "VIT", target: 25 },
+        { stat: "INT", target: 50 }, { stat: "DEX", target: 45 }, { stat: "VIT", target: 35 },
+        { stat: "INT", target: 85 }, { stat: "DEX", target: 75 }, { stat: "VIT", target: 55 },
+        { stat: "INT", target: 95 }, { stat: "DEX", target: 85 }, { stat: "VIT", target: 65 },
+        { stat: "INT", target: 115 }, { stat: "DEX", target: 115 }, { stat: "VIT", target: 90 }, { stat: "AGI", target: 40 },
+        { stat: "INT", target: 130 }, { stat: "DEX", target: 125 }, { stat: "VIT", target: 105 }, { stat: "AGI", target: 60 }
+      ]
+    },
+    priest_battle_farm: {
+      name: "🔨 打寶團戰牧流 (二道聖光＋全隊光環)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "AGI", target: 40 }, { stat: "STR", target: 35 }, { stat: "INT", target: 20 },
+        { stat: "DEX", target: 30 }, { stat: "AGI", target: 50 }, { stat: "STR", target: 45 }, { stat: "INT", target: 25 },
+        { stat: "AGI", target: 75 }, { stat: "STR", target: 70 }, { stat: "INT", target: 45 }, { stat: "DEX", target: 40 }, { stat: "VIT", target: 30 },
+        { stat: "AGI", target: 80 }, { stat: "STR", target: 80 }, { stat: "INT", target: 55 }, { stat: "DEX", target: 50 }, { stat: "VIT", target: 40 },
+        { stat: "STR", target: 105 }, { stat: "AGI", target: 100 }, { stat: "INT", target: 85 }, { stat: "DEX", target: 70 }, { stat: "VIT", target: 65 },
+        { stat: "STR", target: 125 }, { stat: "AGI", target: 115 }, { stat: "INT", target: 110 }, { stat: "DEX", target: 85 }, { stat: "VIT", target: 85 }
+      ]
+    },
+    sura_combo_burst: {
+      name: "👊 修羅連招爆發流 (普攻連招＋虎砲羅剎)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "AGI", target: 40 }, { stat: "STR", target: 35 }, { stat: "VIT", target: 15 },
+        { stat: "DEX", target: 30 }, { stat: "AGI", target: 50 }, { stat: "STR", target: 45 }, { stat: "VIT", target: 20 },
+        { stat: "AGI", target: 75 }, { stat: "STR", target: 75 }, { stat: "DEX", target: 45 }, { stat: "VIT", target: 35 }, { stat: "INT", target: 30 },
+        { stat: "STR", target: 90 }, { stat: "AGI", target: 85 }, { stat: "DEX", target: 55 }, { stat: "VIT", target: 45 }, { stat: "INT", target: 40 },
+        { stat: "STR", target: 115 }, { stat: "AGI", target: 105 }, { stat: "VIT", target: 80 }, { stat: "INT", target: 65 }, { stat: "DEX", target: 70 },
+        { stat: "STR", target: 130 }, { stat: "AGI", target: 115 }, { stat: "VIT", target: 100 }, { stat: "INT", target: 85 }, { stat: "DEX", target: 85 }
+      ]
+    },
+    bard_support: {
+      name: "🎵 純唱輔助詩人流 (六階段主INT/VIT)",
+      steps: [
+        { stat: "DEX", target: 45 }, { stat: "INT", target: 35 }, { stat: "VIT", target: 25 },
+        { stat: "DEX", target: 50 }, { stat: "INT", target: 45 }, { stat: "VIT", target: 35 },
+        { stat: "INT", target: 85 }, { stat: "VIT", target: 65 }, { stat: "DEX", target: 60 },
+        { stat: "INT", target: 99 }, { stat: "VIT", target: 80 }, { stat: "DEX", target: 65 },
+        { stat: "INT", target: 120 }, { stat: "VIT", target: 105 }, { stat: "DEX", target: 85 }, { stat: "AGI", target: 50 },
+        { stat: "INT", target: 130 }, { stat: "VIT", target: 120 }, { stat: "DEX", target: 100 }, { stat: "AGI", target: 75 }
       ]
     },
     dancer_support: {
-      name: "💃 純舞服務舞孃流 (主INT/DEX後VIT)",
+      name: "💃 純舞服務舞孃流 (六階段主INT/DEX)",
       steps: [
-        { stat: "DEX", target: 40 }, { stat: "INT", target: 55 }, { stat: "VIT", target: 40 },
-        { stat: "INT", target: 99 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 50 },
-        { stat: "INT", target: 120 }, { stat: "DEX", target: 100 }, { stat: "VIT", target: 70 },
-        { stat: "INT", target: 130 }, { stat: "DEX", target: 115 }, { stat: "VIT", target: 85 }
+        { stat: "DEX", target: 50 }, { stat: "INT", target: 35 }, { stat: "VIT", target: 20 },
+        { stat: "DEX", target: 55 }, { stat: "INT", target: 45 }, { stat: "VIT", target: 30 },
+        { stat: "INT", target: 85 }, { stat: "DEX", target: 75 }, { stat: "VIT", target: 45 },
+        { stat: "INT", target: 99 }, { stat: "DEX", target: 85 }, { stat: "VIT", target: 55 },
+        { stat: "INT", target: 120 }, { stat: "DEX", target: 110 }, { stat: "VIT", target: 75 }, { stat: "AGI", target: 55 },
+        { stat: "INT", target: 130 }, { stat: "DEX", target: 120 }, { stat: "VIT", target: 95 }, { stat: "AGI", target: 80 }
       ]
     }
   };
+
 
 
   window.ensureCharAutoStatCfg = function (c) {
@@ -388,7 +437,11 @@
         if (typeof addLog === "function") {
           addLog(idx, "✨ Job 升級至 Lv." + c.jobLv + "！(技能點 +1)", "log-sys");
         }
+        if (typeof window.runAutoAllocateSkills === "function") {
+          window.runAutoAllocateSkills(idx, false);
+        }
       }
+
     };
   }
   function updateExtraStatPanel() {
@@ -6837,6 +6890,165 @@ addLog(idx, "📜 領悟任務白金技能：《" + sk.name + "》自動滿級�
 return learnedAny;
 } catch (e) {
 return false;
+}
+};
+
+// ==================== 階梯式順序目標自動點技能引擎（含自動補前置與跨轉職跳過） ====================
+window.SKILL_BUILD_PRESETS = {
+  priest_main_heal: {
+    name: "✝️ 主坦補祭司流 (雙輔A·群補＋大光環)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "heal", target: 10 }, { skKey: "inc_agi", target: 10 }, { skKey: "blessing", target: 10 }, { skKey: "angelus", target: 10 }, { skKey: "cure", target: 1 },
+      { skKey: "magnificat", target: 5 }, { skKey: "sanctuary", target: 10 }, { skKey: "resurrection", target: 4 }, { skKey: "gloria", target: 5 }, { skKey: "acolyte_sp_rec", target: 10 },
+      { skKey: "meditatio", target: 10 }, { skKey: "mana_recharge", target: 5 },
+      { skKey: "coluceo_heal", target: 3 }, { skKey: "renovatio", target: 1 }, { skKey: "clementia", target: 3 }, { skKey: "canto_candidus", target: 3 }, { skKey: "highness_heal", target: 5 }, { skKey: "offertorium", target: 5 }, { skKey: "epiclesis", target: 5 }, { skKey: "lauda_ramus", target: 4 }, { skKey: "clearance", target: 5 },
+      { skKey: "dilectio_heal", target: 5 }, { skKey: "mediale_votum", target: 5 }, { skKey: "reparatio", target: 5 }, { skKey: "competentia", target: 5 }
+    ]
+  },
+  priest_fast_sup: {
+    name: "⚡ 速詠輔祭司流 (雙輔B·護盾＋天怒減防)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "heal", target: 10 }, { skKey: "inc_agi", target: 10 }, { skKey: "blessing", target: 10 }, { skKey: "pneuma", target: 1 }, { skKey: "decrease_agi", target: 5 },
+      { skKey: "kyrie_eleison", target: 10 }, { skKey: "suffragium", target: 3 }, { skKey: "impositio_manus", target: 5 }, { skKey: "lex_aeterna", target: 1 }, { skKey: "safety_wall_pri", target: 10 }, { skKey: "bs_sacramenti", target: 5 }, { skKey: "resurrection", target: 4 },
+      { skKey: "assumptio", target: 5 }, { skKey: "basilica", target: 5 }, { skKey: "mana_recharge", target: 5 },
+      { skKey: "praefatio", target: 10 }, { skKey: "oratio", target: 10 }, { skKey: "sacrament", target: 5 }, { skKey: "odin_power", target: 2 }, { skKey: "silentium", target: 5 }, { skKey: "expiatio", target: 5 }, { skKey: "convenio", target: 1 },
+      { skKey: "benedictum", target: 5 }, { skKey: "argutus_telum", target: 5 }, { skKey: "argutus_vita", target: 5 }, { skKey: "presens_acies", target: 5 }
+    ]
+  },
+  priest_battle_farm: {
+    name: "🔨 打寶團戰牧流 (二道聖光＋神聖花雨)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "demon_bane", target: 10 }, { skKey: "blessing", target: 10 }, { skKey: "inc_agi", target: 10 }, { skKey: "heal", target: 10 },
+      { skKey: "mace_mastery", target: 10 }, { skKey: "impositio_manus", target: 5 }, { skKey: "aspersio", target: 5 }, { skKey: "magnificat", target: 5 }, { skKey: "gloria", target: 5 }, { skKey: "kyrie_eleison", target: 10 },
+      { skKey: "meditatio", target: 10 }, { skKey: "assumptio", target: 5 },
+      { skKey: "duple_light", target: 10 }, { skKey: "clementia", target: 3 }, { skKey: "canto_candidus", target: 3 }, { skKey: "expiatio", target: 5 }, { skKey: "odin_power", target: 2 }, { skKey: "lauda_ramus", target: 4 }, { skKey: "highness_heal", target: 5 },
+      { skKey: "mace_book_mastery", target: 10 }, { skKey: "holy_strike", target: 10 }, { skKey: "petitio", target: 10 }, { skKey: "effligo", target: 5 }, { skKey: "competentia", target: 5 }
+    ]
+  },
+  sura_combo_burst: {
+    name: "👊 修羅連招爆發流 (五段連招＋虎砲羅剎)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "demon_bane", target: 10 }, { skKey: "blessing", target: 10 }, { skKey: "inc_agi", target: 10 }, { skKey: "heal", target: 5 },
+      { skKey: "iron_fists", target: 10 }, { skKey: "raging_quadruple", target: 5 }, { skKey: "fury", target: 5 }, { skKey: "asura_strike", target: 5 }, { skKey: "mental_strength", target: 5 }, { skKey: "dodge_monk", target: 10 },
+      { skKey: "zen_sphere", target: 1 }, { skKey: "chain_crush_combo", target: 10 }, { skKey: "palm_push_strike", target: 5 },
+      { skKey: "rising_dragon", target: 10 }, { skKey: "tiger_cannon", target: 10 }, { skKey: "gates_of_hell", target: 10 }, { skKey: "sky_net_blow", target: 5 }, { skKey: "flash_combo", target: 5 }, { skKey: "gentle_touch_energy", target: 5 }, { skKey: "gentle_touch_revitalize", target: 5 },
+      { skKey: "will_of_faith", target: 10 }, { skKey: "firm_faith", target: 5 }, { skKey: "third_flame_bomb", target: 5 }, { skKey: "massive_flame_blaster", target: 10 }, { skKey: "blazing_flame_bomb", target: 5 }
+    ]
+  },
+  bard_support: {
+    name: "🎵 純唱輔助詩人流 (布萊奇／蘋果／合奏)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "owls_eye", target: 10 }, { skKey: "vultures_eye", target: 10 }, { skKey: "improve_conc", target: 10 }, { skKey: "arrow_shower", target: 10 },
+      { skKey: "instrument_mastery", target: 10 }, { skKey: "poems_bragi", target: 10 }, { skKey: "apple_of_idun", target: 10 }, { skKey: "assassin_cross", target: 10 }, { skKey: "whistle", target: 10 }, { skKey: "encore", target: 1 }, { skKey: "lullaby", target: 1 }, { skKey: "into_the_abyss", target: 1 }, { skKey: "mr_kim", target: 5 }, { skKey: "ring_nibelungen", target: 5 },
+      { skKey: "longing_for_freedom", target: 5 }, { skKey: "hermode_wand", target: 5 },
+      { skKey: "wanderer_lesson", target: 10 }, { skKey: "severe_rainstorm", target: 5 }, { skKey: "windmill_rush", target: 5 }, { skKey: "echo_song", target: 5 }, { skKey: "harmonize", target: 5 }, { skKey: "song_of_abundance", target: 5 }, { skKey: "mana_song", target: 5 },
+      { skKey: "stage_manners", target: 5 }, { skKey: "mystic_symphony", target: 5 }, { skKey: "kvasir_sonata", target: 5 }, { skKey: "march_of_prontera", target: 5 }, { skKey: "serenade_of_jawaii", target: 5 }, { skKey: "nippleheim_rhapsody", target: 5 }
+    ]
+  },
+  dancer_support: {
+    name: "💃 純舞服務舞孃流 (為您服務／哼唱／合奏)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "owls_eye", target: 10 }, { skKey: "vultures_eye", target: 10 }, { skKey: "improve_conc", target: 10 }, { skKey: "arrow_shower", target: 10 },
+      { skKey: "dance_lessons", target: 10 }, { skKey: "service_for_you", target: 10 }, { skKey: "humming", target: 10 }, { skKey: "kiss_of_fortune", target: 10 }, { skKey: "dont_forget_me", target: 10 }, { skKey: "encore", target: 1 }, { skKey: "lullaby", target: 1 }, { skKey: "drum_battle", target: 5 }, { skKey: "siegfried", target: 5 }, { skKey: "eternal_chaos", target: 1 },
+      { skKey: "longing_for_freedom", target: 5 }, { skKey: "marionette_control", target: 1 },
+      { skKey: "wanderer_lesson", target: 10 }, { skKey: "severe_rainstorm", target: 5 }, { skKey: "swing_dance", target: 5 }, { skKey: "moonlight_serenade", target: 5 }, { skKey: "symphony_of_lover", target: 5 }, { skKey: "lerad_dew", target: 5 }, { skKey: "dance_with_warg", target: 5 },
+      { skKey: "stage_manners", target: 5 }, { skKey: "mystic_symphony", target: 5 }, { skKey: "kvasir_sonata", target: 5 }, { skKey: "gaia_rhapsody", target: 5 }, { skKey: "evening_serenade", target: 5 }, { skKey: "enchanting_dance", target: 5 }
+    ]
+  }
+};
+
+window.ensureCharAutoSkillCfg = function (c) {
+  if (!c) return null;
+  if (!c.autoSkillCfg || !Array.isArray(c.autoSkillCfg.steps)) {
+    c.autoSkillCfg = {
+      enabled: false,
+      preset: "",
+      steps: [{ skKey: "basic", target: 9 }]
+    };
+  }
+  return c.autoSkillCfg;
+};
+
+window.runAutoAllocateSkills = function (idx, silent) {
+  try {
+    if (typeof state === "undefined" || !Array.isArray(state.chars) || typeof SKILLS === "undefined") return 0;
+    const c = state.chars[idx];
+    if (!c || (c.skillPts || 0) <= 0) return 0;
+    const cfg = window.ensureCharAutoSkillCfg(c);
+    if (!cfg || !cfg.enabled || !Array.isArray(cfg.steps) || cfg.steps.length === 0) return 0;
+    if (!c.skills) c.skills = {};
+
+    const curTier = JOB_TIER_ORDER[c.job] || 0;
+    const isDancerLine = ["dancer", "gypsy", "wanderer", "trouvere"].includes(c.job);
+    const SEALED_KEYS = new Set(["teleport", "warp_portal", "ice_wall", "abracadabra"]);
+
+    const canLearnNow = function (skKey) {
+      const sk = SKILLS[skKey];
+      if (!sk || sk.isQuest || sk.disabledSkill || SEALED_KEYS.has(skKey)) return false;
+      if (!sk.jobs || (!sk.jobs.includes("all") && !sk.jobs.includes(c.job))) return false;
+      const reqTier = getSkillMinTier(skKey, sk);
+      if (curTier < reqTier) return false;
+      if (REBIRTH_LOCK_KEYS.includes(skKey) && (!c.isRebirth || curTier < 2)) return false;
+      return true;
+    };
+
+    const resolveNextSkillToUpgrade = function (targetKey, targetLv, visited) {
+      if (visited.has(targetKey) || !canLearnNow(targetKey)) return null;
+      visited.add(targetKey);
+      const sk = SKILLS[targetKey];
+      const capLv = Math.min(sk.max, Math.max(1, parseInt(targetLv, 10) || sk.max));
+      if ((c.skills[targetKey] || 0) >= capLv) return null;
+
+      if (sk.req && typeof sk.req === "object") {
+        for (const rk in sk.req) {
+          const actualRk = (targetKey === "lullaby" && rk === "whistle" && isDancerLine) ? "humming" : rk;
+          const needLv = sk.req[rk];
+          if ((c.skills[actualRk] || 0) < needLv) {
+            const sub = resolveNextSkillToUpgrade(actualRk, needLv, visited);
+            if (sub) return sub;
+            return null;
+          }
+        }
+      }
+      return targetKey;
+    };
+
+    let totalSpent = 0;
+    let guard = 0;
+    while ((c.skillPts || 0) > 0 && guard < 300) {
+      guard++;
+      let pickedKey = null;
+      for (let i = 0; i < cfg.steps.length; i++) {
+        const stp = cfg.steps[i];
+        if (!stp || !stp.skKey) continue;
+        pickedKey = resolveNextSkillToUpgrade(stp.skKey, stp.target, new Set());
+        if (pickedKey) break;
+      }
+      if (!pickedKey) break;
+      c.skills[pickedKey] = (c.skills[pickedKey] || 0) + 1;
+      c.skillPts -= 1;
+      totalSpent += 1;
+    }
+
+    if (totalSpent > 0) {
+      window.checkAutoQuestSkills(c, idx, true);
+      if (idx === (typeof activeIdx !== "undefined" ? activeIdx : 0)) {
+        pendingSkills = {};
+pendingSkillCost = 0;
+}
+if (!silent && typeof addLog === "function") {
+addLog(idx, "📘 【階段自動點技能】自動投資 " + totalSpent + " 點技能點（剩餘 " + c.skillPts + " 點）！", "log-sys");
+}
+}
+return totalSpent;
+} catch (e) {
+return 0;
 }
 };
 window.upSkill = function (k) {

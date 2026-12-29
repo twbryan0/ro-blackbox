@@ -176,10 +176,13 @@
       c.sp = st.maxSp || 50;
       const win = document.getElementById("ro-classic-mid-win");
       if (win) win.dataset.lastSig = "";
-      if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】已單獨重置回初心者 Lv.1（裝備已自動卸下至倉庫）！", "log-sys");
-if (typeof saveAll === "function") saveAll(true);
-if (typeof renderUI === "function") renderUI();
-if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+      if (c.autoSkillCfg) c.autoSkillCfg.enabled = false;
+      if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】花費 " + cost.toLocaleString() + "z 完成技能重置，退還 " + refundSk + " 點技能點！", "log-sys");
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      if (typeof window.renderAutoSkillBuilderPanel === "function") window.renderAutoSkillBuilderPanel();
+      if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+
     } catch (e) {}
   };
 
@@ -1171,10 +1174,315 @@ if ((ch.jobLv || 1) >= maxJ && (ch.jobExp || 0) > 0) ch.jobExp = 0;
 }
 }, 200);
 
+let autoSkFolded = false;
+window.renderAutoSkillBuilderPanel = function () {
+  try {
+    if (typeof state === "undefined" || !Array.isArray(state.chars) || typeof window.ensureCharAutoSkillCfg !== "function") return;
+    const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+    const c = state.chars[idx];
+    if (!c) return;
+    const sCfg = window.ensureCharAutoSkillCfg(c);
+    let panel = document.getElementById("ro-auto-skill-panel");
+    if (!panel) {
+      panel = mk("div", "background:#0f172a;border:1px solid #3b82f6;border-radius:6px;padding:7px 9px;font-size:11px;width:100%;box-sizing:border-box;");
+      panel.id = "ro-auto-skill-panel";
+      subViewTree.insertBefore(panel, skWrap);
+    }
+    const sig = [
+      idx, c.job, c.jobLv, c.skillPts || 0, c.isRebirth ? 1 : 0,
+      sCfg.enabled ? 1 : 0, sCfg.preset || "", autoSkFolded ? 1 : 0,
+      JSON.stringify(sCfg.steps || []), JSON.stringify(c.skills || {}),
+      Object.keys(state.customSkillPresets || {}).join(",")
+    ].join("|");
+    if (panel.dataset.lastSig === sig) return;
+    panel.dataset.lastSig = sig;
+    panel.innerHTML = "";
+
+    const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;");
+    const leftGroup = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+    const chkLbl = mk("label", "display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#4ade80;font-weight:bold;");
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = !!sCfg.enabled;
+    chk.onchange = function () {
+      sCfg.enabled = chk.checked;
+      if (sCfg.enabled && typeof window.runAutoAllocateSkills === "function") {
+        window.runAutoAllocateSkills(idx, false);
+      }
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      panel.dataset.lastSig = "";
+      window.renderAutoSkillBuilderPanel();
+    };
+    chkLbl.append(chk, mk("span", "", "📘 升級依序自動點技能"));
+    leftGroup.appendChild(chkLbl);
+
+    if (!state.customSkillPresets || typeof state.customSkillPresets !== "object") {
+      state.customSkillPresets = {};
+    }
+    const customSkPresets = state.customSkillPresets;
+    const builtinSkPresets = window.SKILL_BUILD_PRESETS || {};
+    const allSkPresets = Object.assign({}, builtinSkPresets, customSkPresets);
+
+    const pSel = mk("select", "background:#1e293b;color:#facc15;border:1px solid #475569;border-radius:4px;padding:2px 5px;font-size:11px;max-width:195px;cursor:pointer;");
+    const optNone = document.createElement("option");
+    optNone.value = "";
+    optNone.textContent = "-- 選擇內建/自訂技能流派 --";
+    pSel.appendChild(optNone);
+
+    if (Object.keys(customSkPresets).length > 0) {
+      const grpCustom = document.createElement("optgroup");
+      grpCustom.label = "⭐ 我的自訂技能方案 (可跨角複製)";
+      Object.keys(customSkPresets).forEach(function (ck) {
+        const opt = document.createElement("option");
+        opt.value = ck;
+        opt.textContent = customSkPresets[ck].name;
+        if (sCfg.preset === ck) opt.selected = true;
+        grpCustom.appendChild(opt);
+      });
+      pSel.appendChild(grpCustom);
+    }
+
+    const grpBuilt = document.createElement("optgroup");
+    grpBuilt.label = "📚 內建職業技能預設";
+    Object.keys(builtinSkPresets).forEach(function (pk) {
+      const opt = document.createElement("option");
+      opt.value = pk;
+      opt.textContent = builtinSkPresets[pk].name;
+      if (sCfg.preset === pk) opt.selected = true;
+      grpBuilt.appendChild(opt);
+    });
+    pSel.appendChild(grpBuilt);
+
+    pSel.onchange = function () {
+      const chosen = allSkPresets[pSel.value];
+      sCfg.preset = pSel.value;
+      if (chosen && Array.isArray(chosen.steps)) {
+        sCfg.steps = chosen.steps.map(function (s) { return { skKey: s.skKey, target: s.target }; });
+        if (sCfg.enabled && typeof window.runAutoAllocateSkills === "function") {
+          window.runAutoAllocateSkills(idx, false);
+        }
+        if (typeof addLog === "function") {
+          addLog(idx, "📘 已套用技能配點方案：【" + chosen.name + "】！", "log-sys");
+        }
+      }
+      if (typeof saveAll === "function") saveAll();
+      if (typeof renderUI === "function") renderUI();
+      panel.dataset.lastSig = "";
+      window.renderAutoSkillBuilderPanel();
+    };
+    leftGroup.appendChild(pSel);
+
+    const saveBtn = mk("button", "background:#059669;border:1px solid #34d399;color:#fff;padding:2px 7px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;", "💾 保存方案");
+    saveBtn.title = "將目前角色的技能順序存成共用方案，方便複製給同職業角色";
+    saveBtn.onclick = function () {
+      if (!Array.isArray(sCfg.steps) || sCfg.steps.length === 0) {
+        alert("目前技能序列是空的，請先新增至少 1 個目標技能再保存！");
+        return;
+      }
+      const defaultName = (c.name || "自訂") + "技能方案";
+      const inputName = prompt("請輸入要保存的技能配點方案名稱（保存後可於所有角色下拉複製套用）：", defaultName);
+      if (!inputName || !inputName.trim()) return;
+      const cleanName = inputName.trim().slice(0, 18);
+      let targetKey = Object.keys(customSkPresets).find(function (k) {
+        return customSkPresets[k] && customSkPresets[k].name === ("⭐ " + cleanName);
+      });
+      if (targetKey && !confirm("已存在同名技能方案【" + cleanName + "】，確定要覆蓋更新嗎？")) return;
+      if (!targetKey) targetKey = "sk_custom_" + Date.now();
+      customSkPresets[targetKey] = {
+        name: "⭐ " + cleanName,
+        steps: sCfg.steps.map(function (s) { return { skKey: s.skKey, target: s.target }; })
+      };
+      sCfg.preset = targetKey;
+      if (typeof saveAll === "function") saveAll();
+      if (typeof addLog === "function") {
+        addLog(idx, "💾 已保存共用技能方案【" + cleanName + "】（共 " + sCfg.steps.length + " 階段），其他角色可直接下拉套用！", "log-sys");
+      }
+      panel.dataset.lastSig = "";
+      window.renderAutoSkillBuilderPanel();
+    };
+    leftGroup.appendChild(saveBtn);
+
+    if (customSkPresets[sCfg.preset]) {
+      const delPresetBtn = mk("button", "background:#991b1b;border:1px solid #ef4444;color:#fff;padding:2px 6px;font-size:11px;border-radius:4px;cursor:pointer;", "🗑️");
+      delPresetBtn.title = "刪除目前選取的自訂技能方案";
+      delPresetBtn.onclick = function () {
+        const target = customSkPresets[sCfg.preset];
+        if (!target || !confirm("確定要刪除自訂技能方案【" + target.name + "】嗎？")) return;
+        delete customSkPresets[sCfg.preset];
+        sCfg.preset = "";
+        if (typeof saveAll === "function") saveAll();
+        panel.dataset.lastSig = "";
+        window.renderAutoSkillBuilderPanel();
+      };
+      leftGroup.appendChild(delPresetBtn);
+    }
+
+    const foldBtn = mk("button", "background:#1e293b;border:1px solid #475569;color:#93c5fd;padding:2px 8px;font-size:11px;border-radius:4px;cursor:pointer;margin-left:auto;", autoSkFolded ? ("▼ 展開序列 (" + sCfg.steps.length + ")") : "▲ 收合序列");
+    foldBtn.onclick = function () {
+      autoSkFolded = !autoSkFolded;
+      panel.dataset.lastSig = "";
+      window.renderAutoSkillBuilderPanel();
+    };
+
+    topBar.append(leftGroup, foldBtn);
+    panel.appendChild(topBar);
+
+    if (autoSkFolded) return;
+
+    const SEALED_SK = new Set(["teleport", "warp_portal", "ice_wall", "abracadabra"]);
+    const learnableList = [];
+    if (typeof SKILLS !== "undefined") {
+      Object.keys(SKILLS).forEach(function (k) {
+        const sk = SKILLS[k];
+        if (!sk || sk.isQuest || sk.disabledSkill || SEALED_SK.has(k)) return;
+        if (!sk.jobs || (!sk.jobs.includes("all") && !sk.jobs.includes(c.job))) return;
+        learnableList.push({ key: k, name: sk.name, max: sk.max || 1 });
+      });
+    }
+
+    const queueBox = mk("div", "display:flex;flex-direction:column;gap:3px;max-height:135px;overflow-y:auto;padding:4px;background:#141b29;border:1px solid #263345;border-radius:4px;margin:6px 0 5px 0;");
+    let foundCurStep = false;
+
+    if (!Array.isArray(sCfg.steps) || sCfg.steps.length === 0) {
+      queueBox.appendChild(mk("div", "color:#64748b;text-align:center;padding:5px;", "尚未設定技能目標序列，可選擇上方流派預設或點擊下方「➕ 新增目標技能」"));
+    } else {
+      sCfg.steps.forEach(function (stp, sIdx) {
+        const skDef = (typeof SKILLS !== "undefined" && stp.skKey) ? SKILLS[stp.skKey] : null;
+        const maxCap = skDef ? (skDef.max || 1) : 10;
+        const curLv = (c.skills && c.skills[stp.skKey]) || 0;
+        const tarLv = Math.min(maxCap, Math.max(1, parseInt(stp.target, 10) || maxCap));
+        const isJobMatch = !skDef || !skDef.jobs || skDef.jobs.includes("all") || skDef.jobs.includes(c.job);
+        const isDone = curLv >= tarLv;
+        const isCurrent = isJobMatch && !isDone && !foundCurStep;
+        if (isCurrent) foundCurStep = true;
+
+        const rowBg = isDone ? "#0f291e" : (isCurrent ? "#1e293b" : "#161d2b");
+        const rowBd = isDone ? "#166534" : (isCurrent ? "#3b82f6" : "#26303d");
+        const r = mk("div", "display:flex;align-items:center;gap:4px;background:" + rowBg + ";border:1px solid " + rowBd + ";border-radius:3px;padding:2px 5px;opacity:" + (isJobMatch ? "1" : "0.55") + ";");
+
+        const stTag = isDone ? "✅" : (isCurrent ? "▶" : (isJobMatch ? "⏳" : "🔒"));
+        r.appendChild(mk("span", "font-size:10px;color:" + (isDone ? "#4ade80" : (isCurrent ? "#60a5fa" : "#94a3b8")) + ";font-weight:bold;min-width:46px;", stTag + " 順序" + (sIdx + 1)));
+
+        const sSel = mk("select", "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:3px;padding:1px 4px;font-size:11px;max-width:165px;");
+        if (!isJobMatch && skDef) {
+          const lockOpt = document.createElement("option");
+          lockOpt.value = stp.skKey;
+          lockOpt.textContent = "🔒 " + skDef.name + " (他職/高階技)";
+          lockOpt.selected = true;
+          sSel.appendChild(lockOpt);
+        }
+        learnableList.forEach(function (item) {
+          const o = document.createElement("option");
+          o.value = item.key;
+          o.textContent = item.name + " (Max " + item.max + ")";
+          if (stp.skKey === item.key) o.selected = true;
+          sSel.appendChild(o);
+
+});
+sSel.onchange = function () {
+stp.skKey = sSel.value;
+const nextDef = (typeof SKILLS !== "undefined") ? SKILLS[stp.skKey] : null;
+stp.target = nextDef ? (nextDef.max || 1) : 1;
+if (sCfg.enabled && typeof window.runAutoAllocateSkills === "function") window.runAutoAllocateSkills(idx, false);
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+const tInp = mk("input", "width:38px;background:#0f172a;color:#facc15;border:1px solid #475569;border-radius:3px;font-size:11px;text-align:center;padding:1px 2px;font-weight:bold;");
+tInp.type = "number";
+tInp.min = "1";
+tInp.max = String(maxCap);
+tInp.value = String(tarLv);
+tInp.onchange = function () {
+let v = parseInt(tInp.value, 10);
+if (isNaN(v) || v < 1) v = 1;
+if (v > maxCap) v = maxCap;
+stp.target = v;
+if (sCfg.enabled && typeof window.runAutoAllocateSkills === "function") window.runAutoAllocateSkills(idx, false);
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+const progTxt = mk("span", "font-size:10px;color:" + (isDone ? "#4ade80" : "#cbd5e1") + ";", "(" + curLv + "/" + tarLv + ")");
+const btnWrap = mk("div", "margin-left:auto;display:flex;gap:2px;");
+const upB = mk("button", "padding:0 4px;font-size:10px;background:#334155;", "↑");
+upB.disabled = sIdx === 0;
+upB.onclick = function () {
+const tmp = sCfg.steps[sIdx - 1];
+sCfg.steps[sIdx - 1] = sCfg.steps[sIdx];
+sCfg.steps[sIdx] = tmp;
+if (typeof saveAll === "function") saveAll();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+const dnB = mk("button", "padding:0 4px;font-size:10px;background:#334155;", "↓");
+dnB.disabled = sIdx === sCfg.steps.length - 1;
+dnB.onclick = function () {
+const tmp = sCfg.steps[sIdx + 1];
+sCfg.steps[sIdx + 1] = sCfg.steps[sIdx];
+sCfg.steps[sIdx] = tmp;
+if (typeof saveAll === "function") saveAll();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+const delB = mk("button", "padding:0 4px;font-size:10px;background:#991b1b;border-color:#ef4444;", "✖");
+delB.onclick = function () {
+sCfg.steps.splice(sIdx, 1);
+if (typeof saveAll === "function") saveAll();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+btnWrap.append(upB, dnB, delB);
+r.append(sSel, mk("span", "color:#94a3b8;", "➔ Lv."), tInp, progTxt, btnWrap);
+queueBox.appendChild(r);
+});
+}
+panel.appendChild(queueBox);
+const footBar = mk("div", "display:flex;gap:6px;align-items:center;");
+const addStepBtn = mk("button", "flex:1;background:#0f766e;border:1px solid #14b8a6;color:#fff;padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;", "➕ 新增下一階段技能（自動補前置）");
+addStepBtn.onclick = function () {
+if (learnableList.length === 0) return;
+const usedSet = new Set(sCfg.steps.map(function (x) { return x.skKey; }));
+const pick = learnableList.find(function (x) { return !usedSet.has(x.key); }) || learnableList[0];
+sCfg.steps.push({ skKey: pick.key, target: pick.max });
+if (sCfg.enabled && typeof window.runAutoAllocateSkills === "function") window.runAutoAllocateSkills(idx, false);
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+const runNowBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;padding:3px 8px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;", "⚡ 立即依序分配");
+runNowBtn.disabled = (c.skillPts || 0) <= 0;
+runNowBtn.onclick = function () {
+const prevOn = sCfg.enabled;
+sCfg.enabled = true;
+const spent = typeof window.runAutoAllocateSkills === "function" ? window.runAutoAllocateSkills(idx, false) : 0;
+sCfg.enabled = prevOn;
+if (spent <= 0) alert("目前沒有可分配的技能點，或序列中目前職業的目標技能皆已達標！");
+if (typeof saveAll === "function") saveAll();
+if (typeof renderUI === "function") renderUI();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+const clearBtn = mk("button", "background:#475569;border:1px solid #64748b;color:#e2e8f0;padding:3px 8px;font-size:11px;border-radius:4px;cursor:pointer;", "清空");
+clearBtn.onclick = function () {
+sCfg.steps = [];
+sCfg.preset = "";
+if (typeof saveAll === "function") saveAll();
+panel.dataset.lastSig = "";
+window.renderAutoSkillBuilderPanel();
+};
+footBar.append(addStepBtn, runNowBtn, clearBtn);
+panel.appendChild(footBar);
+} catch (e) {}
+};
 subViewTree.appendChild(skWrap);
+if (typeof window.renderAutoSkillBuilderPanel === "function") window.renderAutoSkillBuilderPanel();
 if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
-const subViewRule = mk("div", "display:none;flex-direction:column;gap:8px;width:100%;");
-subViewRule.id = "ro-sub-sk-rule";
+const subViewRule = mk("div", "display:none;flex-direction:column;gap:8px;width:100%;");subViewRule.id = "ro-sub-sk-rule";
 function switchSkillSub(sub) {
 const isTree = sub === "tree";
 subBtnTree.style.background = isTree ? "#1d4ed8" : "transparent";
@@ -1229,10 +1537,12 @@ if (midWin) midWin.dataset.lastSig = "";
 if (typeof renderClassicLayout === "function") renderClassicLayout();
 if (typeof syncRebirthUI === "function") syncRebirthUI();
 } else if (tab === "skill") {
+if (typeof window.renderAutoSkillBuilderPanel === "function") window.renderAutoSkillBuilderPanel();
 if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
 applySkillTierFilter();
 if (typeof syncPage2SkillRulesUI === "function") syncPage2SkillRulesUI(true);
 }
+
 }
 
 btn1.onclick = function () { applyTab("char"); };
