@@ -3175,17 +3175,263 @@ headLeft.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（�
 const helpOrderBtn = mk("button", "background:#1e293b;border:1px solid #475569;color:#facc15;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:bold;cursor:pointer;", "❓ 順序說明");
 headLeft.appendChild(helpOrderBtn);
 head.appendChild(headLeft);
-const headBtns = mk("div", "display:flex;align-items:center;gap:6px;");
+const headBtns = mk("div", "display:flex;align-items:center;gap:5px;flex-wrap:wrap;");
 
+const BUILTIN_RULE_PRESETS = {
+  priest_main_heal: {
+    name: "✝️ 主坦補祭司規則 (雙輔A·群補＋大光環)",
+    rules: [
+      { skKey: "redemptio", targets: ["SQUAD"], stopSpPct: 10 },
+      { skKey: "resurrection", targets: ["SQUAD"], stopSpPct: 10 },
+      { skKey: "dilectio_heal", targets: ["SQUAD"], hpPct: 65, stopSpPct: 10 },
+      { skKey: "coluceo_heal", targets: ["SQUAD"], hpPct: 68, stopSpPct: 10 },
+      { skKey: "sanctuary", targets: ["SQUAD"], hpPct: 72, stopSpPct: 10 },
+      { skKey: "reparatio", targets: ["SQUAD"], hpPct: 45, stopSpPct: 10 },
+      { skKey: "highness_heal", targets: ["SQUAD"], hpPct: 50, stopSpPct: 10 },
+      { skKey: "heal", targets: ["SQUAD"], hpPct: 75, stopSpPct: 10 },
+      { skKey: "mediale_votum", targets: ["SQUAD"], renewSec: 5, stopSpPct: 15 },
+      { skKey: "renovatio", targets: ["SQUAD"], renewSec: 5, stopSpPct: 15 },
+      { skKey: "competentia", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "clementia", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "blessing", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "canto_candidus", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "inc_agi", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "magnificat", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "angelus", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "gloria", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "offertorium", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "lauda_ramus", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 }
+    ]
+  },
+  priest_fast_sup: {
+    name: "⚡ 速詠輔祭司規則 (雙輔B·護盾＋天怒減防)",
+    rules: [
+      { skKey: "resurrection", targets: ["SQUAD"], stopSpPct: 10 },
+      { skKey: "heal", targets: ["SQUAD"], hpPct: 60, stopSpPct: 10 },
+      { skKey: "praefatio", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "basilica", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "bs_sacramenti", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "pneuma", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "assumptio", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "kyrie_eleison", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "safety_wall_pri", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "expiatio", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "convenio", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "benedictum", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "argutus_telum", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "argutus_vita", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "presens_acies", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "odin_power", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "sacrament", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "impositio_manus", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "suffragium", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "oratio", mobs: ["ALL"], renewSec: 5, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "lex_aeterna", mobs: ["ALL"], renewSec: 2, maxCastsPerMob: 3, stopSpPct: 15 },
+      { skKey: "silentium", mobs: ["ALL"], renewSec: 5, maxCastsPerMob: 1, stopSpPct: 15 }
+    ]
+  },
+  priest_battle_farm: {
+    name: "🔨 打寶團戰牧規則 (二道聖光＋全隊光環)",
+    rules: [
+      { skKey: "highness_heal", targets: ["SQUAD"], hpPct: 60, stopSpPct: 10 },
+      { skKey: "heal", targets: ["SQUAD"], hpPct: 65, stopSpPct: 10 },
+      { skKey: "duple_light", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "competentia", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "clementia", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "blessing", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "canto_candidus", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "inc_agi", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "magnificat", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "gloria", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "expiatio", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "lauda_ramus", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "impositio_manus", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "odin_power", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "assumptio", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "kyrie_eleison", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "petitio", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "effligo", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "holy_strike", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  sura_combo_burst: {
+    name: "👊 修羅連招爆發規則 (潛龍＋虎砲／連招)",
+    rules: [
+      { skKey: "gentle_touch_cure", targets: [String(idx)], hpPct: 50, stopSpPct: 10 },
+      { skKey: "heal", targets: [String(idx)], hpPct: 50, stopSpPct: 10 },
+      { skKey: "rising_dragon", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "zen_sphere", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "fury", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "firm_faith", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "gentle_touch_energy", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "gentle_touch_revitalize", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "blessing", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "inc_agi", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "massive_flame_blaster", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 20 },
+      { skKey: "tiger_cannon", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 20 },
+      { skKey: "sky_net_blow", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "gates_of_hell", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 20 },
+      { skKey: "flash_combo", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "chain_crush_combo", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  bard_support: {
+    name: "🎵 純唱輔助詩人規則 (布萊奇／蘋果／合奏)",
+    rules: [
+      { skKey: "encore", targets: [String(idx)], renewSec: 8, stopSpPct: 10 },
+      { skKey: "kvasir_sonata", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "mystic_symphony", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "poems_bragi", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "apple_of_idun", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "assassin_cross", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "whistle", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "windmill_rush", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "echo_song", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "harmonize", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "march_of_prontera", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "serenade_of_jawaii", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "nippleheim_rhapsody", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "into_the_abyss", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "mr_kim", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "ring_nibelungen", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "song_of_abundance", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "mana_song", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 }
+    ]
+  },
+  dancer_support: {
+    name: "💃 純舞服務舞孃規則 (為您服務／哼唱／合奏)",
+    rules: [
+      { skKey: "encore", targets: [String(idx)], renewSec: 8, stopSpPct: 10 },
+      { skKey: "kvasir_sonata", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "mystic_symphony", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "service_for_you", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "humming", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "kiss_of_fortune", targets: ["SQUAD"], renewSec: 8, stopSpPct: 10 },
+      { skKey: "swing_dance", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "moonlight_serenade", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "symphony_of_lover", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "gaia_rhapsody", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "evening_serenade", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "enchanting_dance", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "drum_battle", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "siegfried", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "eternal_chaos", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "lerad_dew", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "dance_with_warg", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 }
+    ]
+  }
+};
+
+if (!state.customRulePresets || typeof state.customRulePresets !== "object") {
+  state.customRulePresets = {};
+}
+const customRulePresets = state.customRulePresets;
+const allRulePresets = Object.assign({}, BUILTIN_RULE_PRESETS, customRulePresets);
+
+const rulePresetSel = mk("select", "background:#1e293b;color:#facc15;border:1px solid #475569;border-radius:4px;padding:3px 5px;font-size:11px;max-width:190px;cursor:pointer;");
+const optRuleNone = document.createElement("option");
+optRuleNone.value = "";
+optRuleNone.textContent = "-- 一鍵套用流派施放規則 --";
+rulePresetSel.appendChild(optRuleNone);
+if (Object.keys(customRulePresets).length > 0) {
+const grpCustomR = document.createElement("optgroup");
+grpCustomR.label = "⭐ 我的自訂規則方案 (可跨角複製)";
+Object.keys(customRulePresets).forEach(function (ck) {
+const o = document.createElement("option");
+o.value = ck;
+o.textContent = customRulePresets[ck].name;
+grpCustomR.appendChild(o);
+});
+rulePresetSel.appendChild(grpCustomR);
+}
+const grpBuiltR = document.createElement("optgroup");
+grpBuiltR.label = "📚 內建職業規則預設";
+Object.keys(BUILTIN_RULE_PRESETS).forEach(function (pk) {
+const o = document.createElement("option");
+o.value = pk;
+o.textContent = BUILTIN_RULE_PRESETS[pk].name;
+grpBuiltR.appendChild(o);
+});
+rulePresetSel.appendChild(grpBuiltR);
+rulePresetSel.onchange = function () {
+const chosen = allRulePresets[rulePresetSel.value];
+if (!chosen || !Array.isArray(chosen.rules)) return;
+const builtRules = [];
+let skippedUnlearned = 0;
+chosen.rules.forEach(function (tpl) {
+if (!tpl || !tpl.skKey) return;
+const learnedLv = (c.skills && c.skills[tpl.skKey]) || 0;
+const skDef = (typeof SKILLS !== "undefined") ? SKILLS[tpl.skKey] : null;
+if (learnedLv <= 0 || !skDef || skDef.type === "passive") {
+skippedUnlearned++;
+return;
+}
+if (typeof window.findSquadSkillOwner === "function" && window.findSquadSkillOwner(c, tpl.skKey)) {
+return;
+}
+const copyRule = Object.assign({}, tpl, {
+enabled: true,
+lv: tpl.lv ? Math.min(learnedLv, tpl.lv) : learnedLv,
+_collapsed: true
+});
+if (Array.isArray(tpl.targets)) copyRule.targets = tpl.targets.slice();
+if (Array.isArray(tpl.mobs)) copyRule.mobs = tpl.mobs.slice();
+if (Array.isArray(tpl.comboChain)) copyRule.comboChain = tpl.comboChain.map(function (st) { return Object.assign({}, st); });
+builtRules.push(copyRule);
+});
+if (builtRules.length === 0) {
+alert("⚠️ 【" + c.name + "】目前尚未點出此流派的主動／輔助技能，請先到「📖 技能樹配點」點出技能后再套用！");
+rulePresetSel.value = "";
+return;
+}
+c.skillRules = builtRules;
+if (typeof saveAll === "function") saveAll();
+if (typeof addLog === "function") {
+addLog(idx, "🤖 已為【" + c.name + "】套用施放規則：【" + chosen.name + "】（成功載入 " + builtRules.length + " 條" + (skippedUnlearned > 0 ? ("，已自動略過 " + skippedUnlearned + " 條尚未習得的高階技") : "") + "）！", "log-sys");
+}
+syncPage2SkillRulesUI(true);
+};
+const saveRulePresetBtn = mk("button", "background:#059669;border:1px solid #34d399;color:#fff;border-radius:4px;padding:3px 7px;font-size:11px;font-weight:bold;cursor:pointer;", "💾 保存規則");
+saveRulePresetBtn.title = "將目前角色的施放規則存成共用方案，方便複製給其他角色";
+saveRulePresetBtn.onclick = function () {
+if (!Array.isArray(c.skillRules) || c.skillRules.length === 0) {
+alert("目前施放規則是空的，請先新增至少 1 條規則再保存！");
+return;
+}
+const defaultName = (c.name || "自訂") + "施放規則";
+const inputName = prompt("請輸入要保存的自動施放規則方案名稱（保存後可於所有角色下拉複製套用）：", defaultName);
+if (!inputName || !inputName.trim()) return;
+const cleanName = inputName.trim().slice(0, 18);
+let targetKey = Object.keys(customRulePresets).find(function (k) {
+return customRulePresets[k] && customRulePresets[k].name === ("⭐ " + cleanName);
+});
+if (targetKey && !confirm("已存在同名規則方案【" + cleanName + "】，確定要覆蓋更新嗎？")) return;
+if (!targetKey) targetKey = "rule_custom_" + Date.now();
+customRulePresets[targetKey] = {
+name: "⭐ " + cleanName,
+rules: c.skillRules.map(function (r) {
+const cp = Object.assign({}, r);
+if (Array.isArray(r.targets)) cp.targets = r.targets.slice();
+if (Array.isArray(r.mobs)) cp.mobs = r.mobs.slice();
+if (Array.isArray(r.comboChain)) cp.comboChain = r.comboChain.map(function (st) { return Object.assign({}, st); });
+return cp;
+})
+};
+if (typeof saveAll === "function") saveAll();
+if (typeof addLog === "function") {
+addLog(idx, "💾 已保存共用自動施放規則【" + cleanName + "】（共 " + c.skillRules.length + " 條），其他角色可直接下拉套用！", "log-sys");
+}
+syncPage2SkillRulesUI(true);
+};
 const toggleAllFoldBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#e2e8f0;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:bold;cursor:pointer;", "📂 全部收合");
 toggleAllFoldBtn.onclick = function () {
-  const anyExpanded = c.skillRules.some(function (r) { return r && !r._collapsed; });
-  c.skillRules.forEach(function (r) { if (r) r._collapsed = anyExpanded; });
-  if (typeof saveAll === "function") saveAll();
-  syncPage2SkillRulesUI(true);
+const anyExpanded = c.skillRules.some(function (r) { return r && !r._collapsed; });
+c.skillRules.forEach(function (r) { if (r) r._collapsed = anyExpanded; });
+if (typeof saveAll === "function") saveAll();
+syncPage2SkillRulesUI(true);
 };
 const addBtn = mk("button", "background:#2563eb;border:1px solid #60a5fa;color:#fff;border-radius:4px;padding:3px 9px;font-size:11px;font-weight:bold;cursor:pointer;", "➕ 新增施放規則");
-headBtns.append(toggleAllFoldBtn, addBtn);
+headBtns.append(rulePresetSel, saveRulePresetBtn, toggleAllFoldBtn, addBtn);
 head.appendChild(headBtns);
 box.appendChild(head);
 
