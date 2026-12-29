@@ -3446,10 +3446,238 @@ const BUILTIN_RULE_PRESETS = {
       { skKey: "cross_impact", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
       { skKey: "poison_buster", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 15 }
     ]
+  },
+  hunter_adl_falcon: {
+    name: "🦅 鷹暴狼擊流規則 (微風恐懼＋災厄風暴狙擊)",
+    rules: [
+      { skKey: "wind_walk", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "calamity_gale", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "unlimit", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "fear_breeze", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "camouflage", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "wild_walk", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "true_sight", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "improve_conc", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "gale_mark", mobs: ["ALL"], renewSec: 8, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "gale_storm", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "arrow_storm", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "hawk_boomerang", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "sharp_shooting", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "arrow_shower", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "crescive_bolt", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "hawk_rush", mobs: ["ALL"], maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "aimed_bolt", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  hunter_trap_int: {
+    name: "🎯 陷阱清怪流規則 (全場元素陷阱連鎖爆破)",
+    rules: [
+      { skKey: "wind_walk", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "camouflage", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "true_sight", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "improve_conc", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "ankle_snare", mobs: ["ALL"], renewSec: 3, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "electric_shocker", mobs: ["ALL"], renewSec: 3, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "flame_trap", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "swift_trap", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "solid_trap", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "deep_blind_trap", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "cluster_bomb", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "firing_trap", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "icebound_trap", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "detonator", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "claymore_trap", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "blast_mine", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "land_mine", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "falcon_assault", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  rk_dragon_breath: {
+    name: "🐉 龍息體魔流規則 (天龍光環＋雙龍息清場)",
+    rules: [
+      { skKey: "dragonic_aura_master", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "vigor", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "enchant_blade", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "aura_blade", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "concentration", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "endure", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "dragon_howling", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "dragonic_aura", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "dragon_breath", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "dragon_breath_water", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "brandish_spear", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "hundred_spear", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "spiral_pierce", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "pierce", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "bash", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  rk_agi_crit: {
+    name: "⚔️ 速暴魔力劍流規則 (雙劍加速＋僕從暴風斬)",
+    rules: [
+      { skKey: "servant_weapon", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "vigor", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "enchant_blade", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "aura_blade", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "twohand_quicken", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "parrying", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "concentration", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "ignition_break", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "hack_and_slasher", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "wind_cutter", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "bowling_bash", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "magnum_break", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "storm_slash", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sonic_wave", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "bash", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  rg_shield_tank: {
+    name: "🛡️ 盾反犧牲流規則 (雙盾反傷＋犧牲守護重盾)",
+    rules: [
+      { skKey: "cru_heal", targets: ["SQUAD"], hpPct: 55, stopSpPct: 10 },
+      { skKey: "ultimate_sacrifice", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "guardian_shield", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "holy_shield", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "gospel", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "devotion", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "guard_stance", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "rebound_shield", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "reflect_shield", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "auto_guard", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "defender", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "kings_grace", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "endure", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "earth_drive", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "shield_shooting", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "shield_press", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "shield_chain", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "shield_boomerang", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "martyr_reckoning", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  rg_holy_spear: {
+    name: "🔱 聖矛審判流規則 (長矛加速＋創世聖十字霸權)",
+    rules: [
+      { skKey: "gospel", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "piety", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "attack_stance", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "inspiration", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "exceed_break", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "spear_quicken", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "endure", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "sovereign_quake", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "judgement_cross", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "cross_rain", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "over_slash", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "genesis_ray", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "overbrand", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "moon_slasher", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "grand_cross", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "imperial_cross", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "radiant_spear", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "holy_cross", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  wz_elem_nuke: {
+    name: "☄️ 四象禁咒流規則 (魔力巔峰＋四元素核爆)",
+    rules: [
+      { skKey: "energy_conversion", targets: [String(idx)], renewSec: 15, stopSpPct: 5 },
+      { skKey: "climax", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "recognized_spell", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "mystical_amp", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_fire_ball", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_lightning_ball", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_water_ball", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_stone", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "energy_coat", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "astral_strike", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "tetra_vortex", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "all_bloom", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "destructive_hurricane", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "crystal_impact", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "crimson_rock", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "chain_lightning", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "jack_frost", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "storm_gust", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "lord_of_vermilion", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "meteor_storm", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "jupitel_thunder", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "fire_bolt", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  wz_ghost_prison: {
+    name: "👻 白色念力流規則 (白色監獄＋靈魂爆炸重力)",
+    rules: [
+      { skKey: "drain_life", targets: [String(idx)], hpPct: 55, stopSpPct: 10 },
+      { skKey: "energy_conversion", targets: [String(idx)], renewSec: 15, stopSpPct: 5 },
+      { skKey: "climax", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "recognized_spell", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "mystical_amp", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "safety_wall", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "energy_coat", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "white_imprison", mobs: ["ALL"], renewSec: 3, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "deadly_projection", mobs: ["ALL"], renewSec: 10, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "mystery_illusion", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "astral_strike", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "soul_expansion", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "gravitation", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "napalm_vulcan", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "soul_vulcan_strike", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "soul_strike", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  sg_spirit_wave: {
+    name: "✨ 自然波法流規則 (精靈王齊射＋超自然波)",
+    rules: [
+      { skKey: "warmer", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "striking", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "spell_enchanting", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "increasing_activity", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "land_protector", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "wall_of_fog", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_ardor", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_diluvio", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_procella", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_terremotus", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_agni", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_aqua", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_ventus", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_tera", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "elemental_shield", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "memorize", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "elemental_buster", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "conflagration", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "diamond_storm", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "psychic_wave", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "diamond_dust", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "earth_grave", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "varetyr_spear", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "fire_bolt", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  sg_spell_fist: {
+    name: "👊 魔拳暗詠流規則 (自動念咒＋魔力拳連打)",
+    rules: [
+      { skKey: "striking", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "spell_enchanting", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "spell_fist", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "hindsight", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "double_casting", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "elemental_shield", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_ardor", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_procella", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_agni", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "summon_ventus", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "memorize", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "elemental_buster", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "psychic_wave", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "vacuum_extreme", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "activity_burn", mobs: ["ALL"], maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "fire_bolt", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
   }
 };
-
-
 
 if (!state.customRulePresets || typeof state.customRulePresets !== "object") {
   state.customRulePresets = {};

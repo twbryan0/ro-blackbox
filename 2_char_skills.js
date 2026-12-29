@@ -311,11 +311,123 @@
         { stat: "STR", target: 115 }, { stat: "AGI", target: 110 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 70 },
         { stat: "STR", target: 130 }, { stat: "AGI", target: 120 }, { stat: "DEX", target: 95 }, { stat: "VIT", target: 90 }
       ]
+    },
+    hunter_adl_falcon: {
+      name: "🦅 鷹暴狼擊流 (主AGI/DEX/LUK後VIT/INT)",
+      steps: [
+        { stat: "DEX", target: 35 }, { stat: "AGI", target: 40 }, { stat: "LUK", target: 20 },
+        { stat: "DEX", target: 45 }, { stat: "AGI", target: 50 }, { stat: "LUK", target: 25 },
+        { stat: "AGI", target: 80 }, { stat: "DEX", target: 80 }, { stat: "LUK", target: 55 }, { stat: "VIT", target: 25 },
+        { stat: "AGI", target: 90 }, { stat: "DEX", target: 90 }, { stat: "LUK", target: 65 }, { stat: "VIT", target: 35 },
+        { stat: "AGI", target: 110 }, { stat: "DEX", target: 110 }, { stat: "LUK", target: 85 }, { stat: "VIT", target: 65 }, { stat: "INT", target: 40 },
+        { stat: "AGI", target: 120 }, { stat: "DEX", target: 120 }, { stat: "LUK", target: 100 }, { stat: "VIT", target: 85 }, { stat: "INT", target: 60 }
+      ]
+    },
+    hunter_trap_int: {
+      name: "🎯 陷阱清怪流 (主DEX/INT後VIT/AGI)",
+      steps: [
+        { stat: "DEX", target: 40 }, { stat: "INT", target: 35 }, { stat: "VIT", target: 20 },
+        { stat: "DEX", target: 50 }, { stat: "INT", target: 45 }, { stat: "VIT", target: 30 },
+        { stat: "DEX", target: 85 }, { stat: "INT", target: 80 }, { stat: "VIT", target: 45 }, { stat: "AGI", target: 35 },
+        { stat: "DEX", target: 95 }, { stat: "INT", target: 90 }, { stat: "VIT", target: 55 }, { stat: "AGI", target: 45 },
+        { stat: "DEX", target: 115 }, { stat: "INT", target: 115 }, { stat: "VIT", target: 80 }, { stat: "AGI", target: 65 },
+        { stat: "DEX", target: 125 }, { stat: "INT", target: 125 }, { stat: "VIT", target: 100 }, { stat: "AGI", target: 80 }
+      ]
+    },
+    rk_dragon_breath: {
+      name: "🐉 龍息體魔流 (三轉起主VIT/INT血魔核爆)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "STR", target: 35 }, { stat: "AGI", target: 30 }, { stat: "VIT", target: 20 },
+        { stat: "DEX", target: 35 }, { stat: "STR", target: 45 }, { stat: "AGI", target: 35 }, { stat: "VIT", target: 30 },
+        { stat: "VIT", target: 75 }, { stat: "STR", target: 65 }, { stat: "DEX", target: 55 }, { stat: "INT", target: 45 },
+        { stat: "VIT", target: 90 }, { stat: "INT", target: 65 }, { stat: "DEX", target: 65 }, { stat: "STR", target: 65 },
+        { stat: "VIT", target: 120 }, { stat: "INT", target: 110 }, { stat: "DEX", target: 85 }, { stat: "STR", target: 75 },
+        { stat: "VIT", target: 130 }, { stat: "INT", target: 130 }, { stat: "DEX", target: 100 }, { stat: "STR", target: 85 }
+      ]
+    },
+    rk_agi_crit: {
+      name: "⚔️ 速暴魔力劍流 (主AGI/STR/LUK後DEX/VIT)",
+      steps: [
+        { stat: "DEX", target: 20 }, { stat: "AGI", target: 40 }, { stat: "STR", target: 35 }, { stat: "LUK", target: 15 },
+        { stat: "DEX", target: 25 }, { stat: "AGI", target: 50 }, { stat: "STR", target: 45 }, { stat: "LUK", target: 25 },
+        { stat: "AGI", target: 85 }, { stat: "STR", target: 75 }, { stat: "LUK", target: 50 }, { stat: "DEX", target: 40 }, { stat: "VIT", target: 25 },
+        { stat: "AGI", target: 95 }, { stat: "STR", target: 85 }, { stat: "LUK", target: 60 }, { stat: "DEX", target: 50 }, { stat: "VIT", target: 35 },
+        { stat: "AGI", target: 115 }, { stat: "STR", target: 110 }, { stat: "LUK", target: 80 }, { stat: "VIT", target: 65 }, { stat: "DEX", target: 65 },
+        { stat: "AGI", target: 125 }, { stat: "STR", target: 125 }, { stat: "LUK", target: 95 }, { stat: "VIT", target: 85 }, { stat: "DEX", target: 80 }
+      ]
+    },
+    rg_shield_tank: {
+      name: "🛡️ 盾反犧牲流 (主VIT/DEX副INT重裝守護)",
+      steps: [
+        { stat: "VIT", target: 40 }, { stat: "DEX", target: 30 }, { stat: "INT", target: 20 },
+        { stat: "VIT", target: 50 }, { stat: "DEX", target: 35 }, { stat: "INT", target: 25 },
+        { stat: "VIT", target: 90 }, { stat: "DEX", target: 65 }, { stat: "INT", target: 50 }, { stat: "STR", target: 35 },
+        { stat: "VIT", target: 99 }, { stat: "DEX", target: 75 }, { stat: "INT", target: 60 }, { stat: "STR", target: 45 },
+        { stat: "VIT", target: 120 }, { stat: "DEX", target: 95 }, { stat: "INT", target: 85 }, { stat: "STR", target: 70 },
+        { stat: "VIT", target: 130 }, { stat: "DEX", target: 115 }, { stat: "INT", target: 105 }, { stat: "STR", target: 90 }
+      ]
+    },
+    rg_holy_spear: {
+      name: "🔱 聖矛審判流 (主STR/AGI/INT後DEX/VIT)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "STR", target: 35 }, { stat: "AGI", target: 30 }, { stat: "INT", target: 20 },
+        { stat: "DEX", target: 30 }, { stat: "STR", target: 45 }, { stat: "AGI", target: 40 }, { stat: "INT", target: 25 },
+        { stat: "STR", target: 75 }, { stat: "AGI", target: 70 }, { stat: "INT", target: 55 }, { stat: "DEX", target: 45 }, { stat: "VIT", target: 30 },
+        { stat: "STR", target: 85 }, { stat: "AGI", target: 80 }, { stat: "INT", target: 65 }, { stat: "DEX", target: 55 }, { stat: "VIT", target: 40 },
+        { stat: "STR", target: 110 }, { stat: "AGI", target: 100 }, { stat: "INT", target: 95 }, { stat: "DEX", target: 75 }, { stat: "VIT", target: 65 },
+        { stat: "STR", target: 125 }, { stat: "AGI", target: 115 }, { stat: "INT", target: 115 }, { stat: "DEX", target: 90 }, { stat: "VIT", target: 85 }
+      ]
+    },
+    wz_elem_nuke: {
+      name: "☄️ 四象禁咒流 (主INT/DEX後VIT全場核爆)",
+      steps: [
+        { stat: "INT", target: 45 }, { stat: "DEX", target: 35 }, { stat: "VIT", target: 15 },
+        { stat: "INT", target: 55 }, { stat: "DEX", target: 45 }, { stat: "VIT", target: 25 },
+        { stat: "INT", target: 95 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 40 },
+        { stat: "INT", target: 99 }, { stat: "DEX", target: 90 }, { stat: "VIT", target: 55 },
+        { stat: "INT", target: 120 }, { stat: "DEX", target: 115 }, { stat: "VIT", target: 80 },
+        { stat: "INT", target: 130 }, { stat: "DEX", target: 130 }, { stat: "VIT", target: 100 }
+      ]
+    },
+    wz_ghost_prison: {
+      name: "👻 白色念力流 (主INT/VIT/DEX念屬雙倍)",
+      steps: [
+        { stat: "INT", target: 40 }, { stat: "VIT", target: 30 }, { stat: "DEX", target: 25 },
+        { stat: "INT", target: 50 }, { stat: "VIT", target: 40 }, { stat: "DEX", target: 35 },
+        { stat: "INT", target: 90 }, { stat: "VIT", target: 65 }, { stat: "DEX", target: 65 },
+        { stat: "INT", target: 99 }, { stat: "VIT", target: 75 }, { stat: "DEX", target: 75 },
+        { stat: "INT", target: 120 }, { stat: "VIT", target: 100 }, { stat: "DEX", target: 95 },
+        { stat: "INT", target: 130 }, { stat: "VIT", target: 115 }, { stat: "DEX", target: 115 }
+      ]
+    },
+    sg_spirit_wave: {
+      name: "✨ 自然波法流 (主INT/DEX後VIT精靈齊射)",
+      steps: [
+        { stat: "INT", target: 45 }, { stat: "DEX", target: 35 }, { stat: "VIT", target: 15 },
+        { stat: "INT", target: 55 }, { stat: "DEX", target: 45 }, { stat: "VIT", target: 25 },
+        { stat: "INT", target: 95 }, { stat: "DEX", target: 75 }, { stat: "VIT", target: 45 },
+        { stat: "INT", target: 99 }, { stat: "DEX", target: 85 }, { stat: "VIT", target: 60 },
+        { stat: "INT", target: 120 }, { stat: "DEX", target: 110 }, { stat: "VIT", target: 85 },
+        { stat: "INT", target: 130 }, { stat: "DEX", target: 125 }, { stat: "VIT", target: 105 }
+      ]
+    },
+    sg_spell_fist: {
+      name: "👊 魔拳暗詠流 (主AGI/INT後DEX/VIT連打)",
+      steps: [
+        { stat: "AGI", target: 40 }, { stat: "INT", target: 35 }, { stat: "DEX", target: 20 },
+        { stat: "AGI", target: 50 }, { stat: "INT", target: 45 }, { stat: "DEX", target: 25 },
+        { stat: "AGI", target: 85 }, { stat: "INT", target: 80 }, { stat: "DEX", target: 45 }, { stat: "VIT", target: 25 },
+        { stat: "AGI", target: 95 }, { stat: "INT", target: 90 }, { stat: "DEX", target: 55 }, { stat: "VIT", target: 35 },
+        { stat: "INT", target: 115 }, { stat: "AGI", target: 110 }, { stat: "DEX", target: 75 }, { stat: "VIT", target: 65 },
+        { stat: "INT", target: 130 }, { stat: "AGI", target: 120 }, { stat: "DEX", target: 90 }, { stat: "VIT", target: 85 }
+      ]
     }
   };
 
-
   window.ensureCharAutoStatCfg = function (c) {
+
+
+
     if (!c) return null;
     if (!c.autoStatCfg || !Array.isArray(c.autoStatCfg.steps)) {
       c.autoStatCfg = {
@@ -7020,15 +7132,123 @@ window.SKILL_BUILD_PRESETS = {
       { skKey: "double_attack", target: 10 }, { skKey: "improve_dodge", target: 10 }, { skKey: "envenom", target: 10 }, { skKey: "steal_zeny", target: 10 },
       { skKey: "right_hand_mastery", target: 5 }, { skKey: "left_hand_mastery", target: 5 }, { skKey: "enchant_poison", target: 10 }, { skKey: "poison_react", target: 10 }, { skKey: "venom_dust", target: 10 },
       { skKey: "create_deadly_poison", target: 1 }, { skKey: "edp", target: 5 }, { skKey: "meteor_assault_sin", target: 10 },
-      { skKey: "weapon_blocking", target: 5 }, { skKey: "counter_slash", target: 5 }, { skKey: "dark_claw", target: 5 }, { skKey: "new_poison_research", target: 10 }, { skKey: "poisoning_weapon", target: 5 }, { skKey: "cross_impact", target: 5 }, { skKey: "poison_buster", target: 5 },
-      { skKey: "shadow_sense", target: 10 }, { skKey: "shadow_stab", target: 5 }, { skKey: "shadow_strike", target: 5 }, { skKey: "eternal_slash", target: 5 }, { skKey: "savage_impact", target: 10 }, { skKey: "fatal_shadow_claw", target: 10 }, { skKey: "enchanting_shadow", target: 10 }, { skKey: "shadow_exceed", target: 10 }
+      { skKey: "weapon_blocking", target: 5 }, { skKey: "counter_slash", target: 5 }, { skKey: "dark_claw", target: 5 }, { skKey: "new_poison_research", target: 10 }, { skKey: "poisoning_weapon", target: 5 }, { skKey: "cross_impact", target: 5 }, { skKey: "poison_buster", target: 5 },      { skKey: "shadow_sense", target: 10 }, { skKey: "shadow_stab", target: 5 }, { skKey: "shadow_strike", target: 5 }, { skKey: "eternal_slash", target: 5 }, { skKey: "savage_impact", target: 10 }, { skKey: "fatal_shadow_claw", target: 10 }, { skKey: "enchanting_shadow", target: 10 }, { skKey: "shadow_exceed", target: 10 }
+    ]
+  },
+  hunter_adl_falcon: {
+    name: "🦅 鷹暴狼擊流 (平A鷹狼追擊＋風暴狙擊)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "owls_eye", target: 10 }, { skKey: "vultures_eye", target: 10 }, { skKey: "improve_conc", target: 10 }, { skKey: "double_strafe", target: 10 }, { skKey: "arrow_shower", target: 9 },
+      { skKey: "falconry_mastery", target: 1 }, { skKey: "blitz_beat", target: 5 }, { skKey: "steel_crow", target: 10 }, { skKey: "beast_bane", target: 10 }, { skKey: "ankle_snare", target: 5 }, { skKey: "detect", target: 1 },
+      { skKey: "true_sight", target: 10 }, { skKey: "wind_walk", target: 10 }, { skKey: "falcon_assault", target: 5 }, { skKey: "sharp_shooting", target: 5 },
+      { skKey: "warg_mastery", target: 1 }, { skKey: "tooth_of_warg", target: 10 }, { skKey: "keen_nose", target: 5 }, { skKey: "warg_strike", target: 5 }, { skKey: "fear_breeze", target: 5 }, { skKey: "arrow_storm", target: 10 }, { skKey: "aimed_bolt", target: 10 }, { skKey: "unlimit", target: 5 }, { skKey: "camouflage", target: 5 }, { skKey: "ranger_main", target: 10 },
+      { skKey: "hawk_mastery", target: 5 }, { skKey: "calamity_gale", target: 5 }, { skKey: "wild_walk", target: 5 }, { skKey: "gale_mark", target: 5 }, { skKey: "crescive_bolt", target: 10 }, { skKey: "gale_storm", target: 10 }, { skKey: "hawk_boomerang", target: 5 }, { skKey: "hawk_rush", target: 5 }
+    ]
+  },
+  hunter_trap_int: {
+    name: "🎯 陷阱清怪流 (無視防禦元素陷阱爆破)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "owls_eye", target: 10 }, { skKey: "vultures_eye", target: 10 }, { skKey: "improve_conc", target: 10 }, { skKey: "double_strafe", target: 10 }, { skKey: "arrow_shower", target: 9 },
+      { skKey: "ankle_snare", target: 5 }, { skKey: "land_mine", target: 5 }, { skKey: "shockwave_trap", target: 5 }, { skKey: "blast_mine", target: 5 }, { skKey: "claymore_trap", target: 10 }, { skKey: "freezing_trap", target: 5 }, { skKey: "sandman", target: 5 }, { skKey: "spring_trap", target: 5 }, { skKey: "falconry_mastery", target: 1 }, { skKey: "steel_crow", target: 5 },
+      { skKey: "true_sight", target: 10 }, { skKey: "wind_walk", target: 10 }, { skKey: "falcon_assault", target: 5 },
+      { skKey: "trap_research", target: 5 }, { skKey: "cluster_bomb", target: 5 }, { skKey: "firing_trap", target: 5 }, { skKey: "icebound_trap", target: 5 }, { skKey: "electric_shocker", target: 5 }, { skKey: "detonator", target: 1 }, { skKey: "arrow_storm", target: 10 }, { skKey: "camouflage", target: 5 }, { skKey: "ranger_main", target: 10 },
+      { skKey: "advanced_trap", target: 5 }, { skKey: "flame_trap", target: 5 }, { skKey: "swift_trap", target: 5 }, { skKey: "solid_trap", target: 5 }, { skKey: "deep_blind_trap", target: 5 }, { skKey: "nature_friendly", target: 5 }, { skKey: "hawk_mastery", target: 5 }, { skKey: "gale_storm", target: 10 }
+    ]
+  },
+  rk_dragon_breath: {
+    name: "🐉 龍息體魔流 (雙龍氣息＋天龍光環清怪)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "bash", target: 10 }, { skKey: "hp_recovery", target: 10 }, { skKey: "endure", target: 10 }, { skKey: "magnum_break", target: 10 }, { skKey: "sword_mastery", target: 5 },
+      { skKey: "spear_mastery", target: 10 }, { skKey: "riding", target: 1 }, { skKey: "cavalier_mastery", target: 5 }, { skKey: "pierce", target: 10 }, { skKey: "brandish_spear", target: 10 }, { skKey: "twohand_mastery", target: 5 },
+      { skKey: "aura_blade", target: 5 }, { skKey: "concentration", target: 5 }, { skKey: "relax", target: 1 }, { skKey: "spiral_pierce", target: 5 },
+      { skKey: "dragon_training", target: 5 }, { skKey: "dragon_breath", target: 10 }, { skKey: "dragon_breath_water", target: 10 }, { skKey: "dragonic_flame", target: 5 }, { skKey: "dragon_howling", target: 5 }, { skKey: "enchant_blade", target: 5 }, { skKey: "rune_mastery", target: 10 }, { skKey: "hundred_spear", target: 10 },
+      { skKey: "dk_weapon_mastery", target: 10 }, { skKey: "dragonic_aura", target: 10 }, { skKey: "dragonic_aura_master", target: 5 }, { skKey: "servant_weapon", target: 5 }, { skKey: "vigor", target: 5 }, { skKey: "dragonic_pierce", target: 5 }
+    ]
+  },
+  rk_agi_crit: {
+    name: "⚔️ 速暴魔力劍流 (雙劍加速＋靈氣魔力僕從)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "sword_mastery", target: 10 }, { skKey: "twohand_mastery", target: 10 }, { skKey: "bash", target: 10 }, { skKey: "magnum_break", target: 10 }, { skKey: "hp_recovery", target: 9 },
+      { skKey: "twohand_quicken", target: 10 }, { skKey: "bowling_bash", target: 10 }, { skKey: "counter_attack", target: 5 }, { skKey: "riding", target: 1 }, { skKey: "cavalier_mastery", target: 5 },
+      { skKey: "aura_blade", target: 5 }, { skKey: "parrying", target: 10 }, { skKey: "concentration", target: 5 }, { skKey: "relax", target: 1 },
+      { skKey: "enchant_blade", target: 5 }, { skKey: "rune_mastery", target: 10 }, { skKey: "sonic_wave", target: 10 }, { skKey: "wind_cutter", target: 5 }, { skKey: "ignition_break", target: 5 }, { skKey: "death_bound", target: 5 },
+      { skKey: "dk_weapon_mastery", target: 10 }, { skKey: "servant_weapon", target: 5 }, { skKey: "vigor", target: 5 }, { skKey: "storm_slash", target: 5 }, { skKey: "hack_and_slasher", target: 10 }, { skKey: "twohand_defending", target: 5 }
+    ]
+  },
+  rg_shield_tank: {
+    name: "🛡️ 盾反犧牲流 (雙盾反傷＋犧牲守護精煉盾擊)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "endure", target: 10 }, { skKey: "hp_recovery", target: 10 }, { skKey: "bash", target: 10 }, { skKey: "provoke", target: 10 }, { skKey: "sword_mastery", target: 9 },
+      { skKey: "faith", target: 10 }, { skKey: "auto_guard", target: 10 }, { skKey: "shield_charge", target: 5 }, { skKey: "shield_boomerang", target: 5 }, { skKey: "reflect_shield", target: 10 }, { skKey: "defender", target: 5 }, { skKey: "devotion", target: 5 }, { skKey: "cru_heal", target: 5 },
+      { skKey: "shield_chain", target: 5 }, { skKey: "martyr_reckoning", target: 5 }, { skKey: "gospel", target: 10 }, { skKey: "pressure", target: 5 },
+      { skKey: "shield_press", target: 5 }, { skKey: "earth_drive", target: 5 }, { skKey: "shield_spell", target: 3 }, { skKey: "kings_grace", target: 5 }, { skKey: "force_of_vanguard", target: 5 }, { skKey: "prestige", target: 5 }, { skKey: "piety", target: 5 },
+      { skKey: "shield_mastery4", target: 10 }, { skKey: "guard_stance", target: 5 }, { skKey: "rebound_shield", target: 5 }, { skKey: "guardian_shield", target: 5 }, { skKey: "ultimate_sacrifice", target: 5 }, { skKey: "holy_shield", target: 5 }, { skKey: "shield_shooting", target: 5 }
+    ]
+  },
+  rg_holy_spear: {
+    name: "🔱 聖矛審判流 (長矛加速＋創世聖十字霸權)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "bash", target: 10 }, { skKey: "endure", target: 10 }, { skKey: "hp_recovery", target: 10 }, { skKey: "magnum_break", target: 10 }, { skKey: "sword_mastery", target: 9 },
+      { skKey: "faith", target: 10 }, { skKey: "spear_mastery", target: 10 }, { skKey: "spear_quicken", target: 10 }, { skKey: "holy_cross", target: 10 }, { skKey: "grand_cross", target: 10 }, { skKey: "riding", target: 1 }, { skKey: "cavalier_mastery", target: 5 },
+      { skKey: "gospel", target: 10 }, { skKey: "pressure", target: 5 }, { skKey: "cru_demon_bane", target: 10 },
+      { skKey: "banishing_point", target: 10 }, { skKey: "pinpoint_attack", target: 5 }, { skKey: "moon_slasher", target: 5 }, { skKey: "overbrand", target: 5 }, { skKey: "genesis_ray", target: 5 }, { skKey: "inspiration", target: 5 }, { skKey: "exceed_break", target: 5 }, { skKey: "piety", target: 5 },
+      { skKey: "spear_sword_mast4", target: 10 }, { skKey: "attack_stance", target: 5 }, { skKey: "cross_rain", target: 10 }, { skKey: "over_slash", target: 10 }, { skKey: "overslash_step", target: 5 }, { skKey: "imperial_cross", target: 5 }, { skKey: "radiant_spear", target: 5 }, { skKey: "judgement_cross", target: 5 }, { skKey: "sovereign_quake", target: 5 }
+    ]
+  },
+  wz_elem_nuke: {
+    name: "☄️ 四象禁咒流 (暴風隕石＋元素球屬性漩渦)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "sp_recovery", target: 10 }, { skKey: "fire_bolt", target: 10 }, { skKey: "cold_bolt", target: 10 }, { skKey: "lightning_bolt", target: 10 }, { skKey: "frost_diver", target: 5 }, { skKey: "fire_ball", target: 5 }, { skKey: "thunder_storm", target: 4 },
+      { skKey: "storm_gust", target: 10 }, { skKey: "lord_of_vermilion", target: 10 }, { skKey: "meteor_storm", target: 10 }, { skKey: "jupitel_thunder", target: 10 }, { skKey: "heavens_drive", target: 5 }, { skKey: "quagmire", target: 5 },
+      { skKey: "mystical_amp", target: 10 }, { skKey: "soul_drain", target: 10 },
+      { skKey: "reading_spellbook", target: 1 }, { skKey: "radius", target: 3 }, { skKey: "summon_fire_ball", target: 5 }, { skKey: "crimson_rock", target: 5 }, { skKey: "hell_inferno", target: 5 }, { skKey: "comet", target: 5 }, { skKey: "summon_lightning_ball", target: 5 }, { skKey: "chain_lightning", target: 5 }, { skKey: "summon_water_ball", target: 5 }, { skKey: "jack_frost", target: 5 }, { skKey: "summon_stone", target: 5 }, { skKey: "earth_strain", target: 5 }, { skKey: "tetra_vortex", target: 5 }, { skKey: "recognized_spell", target: 5 },
+      { skKey: "two_hand_staff_m", target: 10 }, { skKey: "climax", target: 5 }, { skKey: "astral_strike", target: 10 }, { skKey: "all_bloom", target: 5 }, { skKey: "destructive_hurricane", target: 5 }, { skKey: "crystal_impact", target: 5 }, { skKey: "violent_quake", target: 5 }, { skKey: "energy_conversion", target: 5 }
+    ]
+  },
+  wz_ghost_prison: {
+    name: "👻 白色念力流 (白色監獄＋靈魂爆炸重力場)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "sp_recovery", target: 10 }, { skKey: "napalm_beat", target: 10 }, { skKey: "soul_strike", target: 10 }, { skKey: "safety_wall", target: 10 }, { skKey: "cold_bolt", target: 5 }, { skKey: "frost_diver", target: 4 },
+      { skKey: "storm_gust", target: 10 }, { skKey: "quagmire", target: 5 }, { skKey: "heavens_drive", target: 5 }, { skKey: "jupitel_thunder", target: 10 }, { skKey: "frost_nova", target: 5 },
+      { skKey: "mystical_amp", target: 10 }, { skKey: "soul_drain", target: 10 }, { skKey: "napalm_vulcan", target: 5 }, { skKey: "gravitation", target: 5 },
+      { skKey: "reading_spellbook", target: 1 }, { skKey: "radius", target: 3 }, { skKey: "drain_life", target: 5 }, { skKey: "soul_expansion", target: 5 }, { skKey: "white_imprison", target: 5 }, { skKey: "stasis", target: 5 }, { skKey: "recognized_spell", target: 5 }, { skKey: "marsh_of_abyss", target: 5 },
+      { skKey: "two_hand_staff_m", target: 10 }, { skKey: "climax", target: 5 }, { skKey: "soul_vulcan_strike", target: 5 }, { skKey: "deadly_projection", target: 5 }, { skKey: "mystery_illusion", target: 5 }, { skKey: "astral_strike", target: 10 }, { skKey: "energy_conversion", target: 5 }
+    ]
+  },
+  sg_spirit_wave: {
+    name: "✨ 自然波法流 (精靈王齊射＋超自然波光環)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "sp_recovery", target: 10 }, { skKey: "fire_bolt", target: 10 }, { skKey: "cold_bolt", target: 10 }, { skKey: "lightning_bolt", target: 10 }, { skKey: "stone_curse", target: 5 }, { skKey: "napalm_beat", target: 4 },
+      { skKey: "study", target: 10 }, { skKey: "free_cast", target: 10 }, { skKey: "spell_breaker", target: 5 }, { skKey: "dispel", target: 5 }, { skKey: "volcano", target: 5 }, { skKey: "deluge", target: 5 }, { skKey: "violent_gale", target: 5 }, { skKey: "land_protector", target: 5 }, { skKey: "dragonology", target: 5 },
+      { skKey: "memorize", target: 1 }, { skKey: "health_conversion", target: 5 }, { skKey: "wall_of_fog", target: 1 }, { skKey: "spider_web", target: 1 }, { skKey: "soul_burn", target: 5 },
+      { skKey: "elemental_analysis", target: 2 }, { skKey: "spirit_control", target: 4 }, { skKey: "summon_agni", target: 3 }, { skKey: "summon_aqua", target: 3 }, { skKey: "summon_ventus", target: 3 }, { skKey: "summon_tera", target: 3 }, { skKey: "psychic_wave", target: 5 }, { skKey: "diamond_dust", target: 5 }, { skKey: "earth_grave", target: 5 }, { skKey: "varetyr_spear", target: 5 }, { skKey: "striking", target: 5 }, { skKey: "warmer", target: 5 }, { skKey: "elemental_shield", target: 5 },
+      { skKey: "magic_book_mastery", target: 10 }, { skKey: "elemental_spirit_mastery", target: 10 }, { skKey: "summon_ardor", target: 1 }, { skKey: "summon_diluvio", target: 1 }, { skKey: "summon_procella", target: 1 }, { skKey: "summon_terremotus", target: 1 }, { skKey: "spell_enchanting", target: 5 }, { skKey: "increasing_activity", target: 5 }, { skKey: "elemental_buster", target: 10 }, { skKey: "conflagration", target: 5 }, { skKey: "diamond_storm", target: 5 }
+    ]
+  },
+  sg_spell_fist: {
+    name: "👊 魔拳暗詠流 (自動念咒＋魔力拳元素連打)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "sp_recovery", target: 10 }, { skKey: "fire_bolt", target: 10 }, { skKey: "cold_bolt", target: 10 }, { skKey: "lightning_bolt", target: 10 }, { skKey: "stone_curse", target: 5 }, { skKey: "safety_wall", target: 4 },
+      { skKey: "study", target: 10 }, { skKey: "free_cast", target: 10 }, { skKey: "hindsight", target: 10 }, { skKey: "flame_launcher", target: 5 }, { skKey: "frost_weapon", target: 5 }, { skKey: "lightning_loader", target: 5 }, { skKey: "seismic_weapon", target: 5 }, { skKey: "dragonology", target: 5 },
+      { skKey: "double_casting", target: 5 }, { skKey: "memorize", target: 1 }, { skKey: "health_conversion", target: 5 }, { skKey: "wall_of_fog", target: 1 },
+      { skKey: "spell_fist", target: 10 }, { skKey: "elemental_analysis", target: 2 }, { skKey: "spirit_control", target: 4 }, { skKey: "summon_agni", target: 3 }, { skKey: "summon_ventus", target: 3 }, { skKey: "elemental_shield", target: 5 }, { skKey: "striking", target: 5 }, { skKey: "psychic_wave", target: 5 }, { skKey: "vacuum_extreme", target: 5 },
+      { skKey: "magic_book_mastery", target: 10 }, { skKey: "elemental_spirit_mastery", target: 10 }, { skKey: "summon_ardor", target: 1 }, { skKey: "summon_procella", target: 1 }, { skKey: "spell_enchanting", target: 5 }, { skKey: "activity_burn", target: 5 }, { skKey: "elemental_buster", target: 10 }, { skKey: "lightning_land", target: 5 }
     ]
   }
 };
 
-
-
 window.ensureCharAutoSkillCfg = function (c) {
+
   if (!c) return null;
   if (!c.autoSkillCfg || !Array.isArray(c.autoSkillCfg.steps)) {
     c.autoSkillCfg = {
