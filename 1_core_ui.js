@@ -6250,23 +6250,42 @@ window._safeSocketCardPicker = function (cardIdx) {
     return;
   }
 
-  let targetEq = candidates[0];
-  if (candidates.length > 1) {
-    const optLines = candidates.map(function (it, i) {
-      const db = EQ_DB.find(function (x) { return x.id === it.dbId; });
+  // 將同名稱、同精煉、同插卡的裝備合併分組，避免重複白裝洗版擠掉後面的裝備
+  const groupedCands = [];
+  const grpMap = new Map();
+  candidates.forEach(function (it) {
+    const db = EQ_DB.find(function (x) { return x.id === it.dbId; });
+    const eName = db ? db.name : it.dbId;
+    const cSig = Array.isArray(it.cards) ? it.cards.join(",") : "";
+    const gKey = eName + "|" + (it.refine || 0) + "|" + cSig;
+    if (!grpMap.has(gKey)) {
+      const entry = { rep: it, db: db, count: 1 };
+      grpMap.set(gKey, entry);
+      groupedCands.push(entry);
+    } else {
+      grpMap.get(gKey).count++;
+    }
+  });
+
+  let targetEq = groupedCands[0].rep;
+  if (groupedCands.length > 1) {
+    const optLines = groupedCands.map(function (g, i) {
+      const it = g.rep, db = g.db;
       const usedC = (it.cards || []).length;
       const cNames = usedC > 0 ? (" [已插:" + it.cards.map(function (c) { return resolveCardMeta(c).name; }).join(",") + "]") : "";
-      return (i + 1) + ". +" + (it.refine || 0) + " " + (db ? db.name : it.dbId) + " (空槽 " + (db.slots - usedC) + "/" + db.slots + ")" + cNames;
+      const cntTag = g.count > 1 ? (" × " + g.count + " 件") : "";
+      return (i + 1) + ". +" + (it.refine || 0) + " " + (db ? db.name : it.dbId) + " (空槽 " + (db.slots - usedC) + "/" + db.slots + ")" + cNames + cntTag;
     });
-    const pickRaw = prompt("🃏 請選擇要鑲嵌【" + cd.name + "】的目標裝備（輸入編號 1 ~ " + candidates.length + "）：\n\n" + optLines.join("\n"), "1");
+    const pickRaw = prompt("🃏 請選擇要鑲嵌【" + cd.name + "】的目標裝備（輸入編號 1 ~ " + groupedCands.length + "）：\n\n" + optLines.join("\n"), "1");
     if (pickRaw === null) return;
     const pickIdx = Math.floor(Number(pickRaw)) - 1;
-    if (!Number.isInteger(pickIdx) || pickIdx < 0 || pickIdx >= candidates.length) {
+    if (!Number.isInteger(pickIdx) || pickIdx < 0 || pickIdx >= groupedCands.length) {
       alert("⚠️ 輸入編號無效！");
       return;
     }
-    targetEq = candidates[pickIdx];
+    targetEq = groupedCands[pickIdx].rep;
   }
+
 
   const eqName = EQ_DB.find(function (x) { return x.id === targetEq.dbId; }).name;
   if (!confirm("🃏 第一次確認：確定要將【" + cd.name + "】鑲嵌進【+" + (targetEq.refine || 0) + " " + eqName + "】嗎？")) return;
