@@ -289,10 +289,30 @@
         { stat: "INT", target: 120 }, { stat: "STR", target: 105 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 70 },
         { stat: "INT", target: 130 }, { stat: "STR", target: 125 }, { stat: "DEX", target: 95 }, { stat: "VIT", target: 90 }
       ]
+    },
+    sin_crit_katar: {
+      name: "🗡️ 暴擊拳刃流 (主AGI/STR/LUK後DEX/VIT)",
+      steps: [
+        { stat: "DEX", target: 20 }, { stat: "AGI", target: 45 }, { stat: "STR", target: 30 }, { stat: "LUK", target: 20 },
+        { stat: "DEX", target: 25 }, { stat: "AGI", target: 55 }, { stat: "STR", target: 40 }, { stat: "LUK", target: 30 },
+        { stat: "AGI", target: 85 }, { stat: "STR", target: 75 }, { stat: "LUK", target: 55 }, { stat: "DEX", target: 40 }, { stat: "VIT", target: 25 },
+        { stat: "AGI", target: 95 }, { stat: "STR", target: 85 }, { stat: "LUK", target: 65 }, { stat: "DEX", target: 50 }, { stat: "VIT", target: 35 },
+        { stat: "AGI", target: 110 }, { stat: "STR", target: 105 }, { stat: "LUK", target: 80 }, { stat: "VIT", target: 65 }, { stat: "DEX", target: 65 },
+        { stat: "AGI", target: 120 }, { stat: "STR", target: 120 }, { stat: "LUK", target: 90 }, { stat: "VIT", target: 85 }, { stat: "DEX", target: 80 }
+      ]
+    },
+    sin_dual_dagger: {
+      name: "⚔️ 雙刀連斬流 (主STR/AGI/DEX後VIT)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "AGI", target: 40 }, { stat: "STR", target: 35 },
+        { stat: "DEX", target: 35 }, { stat: "AGI", target: 50 }, { stat: "STR", target: 45 },
+        { stat: "STR", target: 80 }, { stat: "AGI", target: 80 }, { stat: "DEX", target: 55 }, { stat: "VIT", target: 30 },
+        { stat: "STR", target: 95 }, { stat: "AGI", target: 90 }, { stat: "DEX", target: 65 }, { stat: "VIT", target: 40 },
+        { stat: "STR", target: 115 }, { stat: "AGI", target: 110 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 70 },
+        { stat: "STR", target: 130 }, { stat: "AGI", target: 120 }, { stat: "DEX", target: 95 }, { stat: "VIT", target: 90 }
+      ]
     }
   };
-
-
 
 
   window.ensureCharAutoStatCfg = function (c) {
@@ -6980,8 +7000,32 @@ window.SKILL_BUILD_PRESETS = {
       { skKey: "special_pharmacy", target: 10 }, { skKey: "cart_remodeling", target: 5 }, { skKey: "cart_cannon", target: 5 }, { skKey: "crazy_weed", target: 10 }, { skKey: "spore_explosion", target: 5 }, { skKey: "demonic_fire", target: 5 }, { skKey: "fire_expansion_boost", target: 5 },
       { skKey: "bionic_mastery", target: 10 }, { skKey: "bionic_pharmacy", target: 5 }, { skKey: "research_report", target: 5 }, { skKey: "total_chem_protect", target: 5 }, { skKey: "homun_remodel_4", target: 5 }, { skKey: "mayhemic_thorns", target: 10 }, { skKey: "explosive_powder", target: 5 }, { skKey: "dust_explosion", target: 10 }
     ]
+  },
+  sin_crit_katar: {
+
+    name: "🗡️ 暴擊拳刃流 (高暴平A＋迴旋十字神力)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "improve_dodge", target: 10 }, { skKey: "double_attack", target: 10 }, { skKey: "envenom", target: 10 }, { skKey: "steal_zeny", target: 5 }, { skKey: "hiding", target: 5 },
+      { skKey: "katar_mastery", target: 10 }, { skKey: "cloaking", target: 10 }, { skKey: "enchant_poison", target: 10 }, { skKey: "sonic_blow", target: 10 }, { skKey: "grimtooth", target: 5 },
+      { skKey: "adv_katar_mastery", target: 5 }, { skKey: "sonic_acceleration", target: 1 }, { skKey: "create_deadly_poison", target: 1 }, { skKey: "edp", target: 5 },
+      { skKey: "rolling_cutter", target: 5 }, { skKey: "cross_ripper_slasher", target: 5 }, { skKey: "dark_claw", target: 5 }, { skKey: "hallucination_walk", target: 5 }, { skKey: "cloaking_exceed", target: 5 }, { skKey: "cross_impact", target: 5 },
+      { skKey: "shadow_sense", target: 10 }, { skKey: "dancing_knife", target: 5 }, { skKey: "shadow_dance", target: 5 }, { skKey: "impact_crater", target: 5 }, { skKey: "fatal_shadow_claw", target: 10 }, { skKey: "enchanting_shadow", target: 5 }, { skKey: "shadow_exceed", target: 10 }
+    ]
+  },
+  sin_dual_dagger: {
+    name: "⚔️ 雙刀連斬流 (二刀雙斬＋致命塗毒連段)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "double_attack", target: 10 }, { skKey: "improve_dodge", target: 10 }, { skKey: "envenom", target: 10 }, { skKey: "steal_zeny", target: 10 },
+      { skKey: "right_hand_mastery", target: 5 }, { skKey: "left_hand_mastery", target: 5 }, { skKey: "enchant_poison", target: 10 }, { skKey: "poison_react", target: 10 }, { skKey: "venom_dust", target: 10 },
+      { skKey: "create_deadly_poison", target: 1 }, { skKey: "edp", target: 5 }, { skKey: "meteor_assault_sin", target: 10 },
+      { skKey: "weapon_blocking", target: 5 }, { skKey: "counter_slash", target: 5 }, { skKey: "dark_claw", target: 5 }, { skKey: "new_poison_research", target: 10 }, { skKey: "poisoning_weapon", target: 5 }, { skKey: "cross_impact", target: 5 }, { skKey: "poison_buster", target: 5 },
+      { skKey: "shadow_sense", target: 10 }, { skKey: "shadow_stab", target: 5 }, { skKey: "shadow_strike", target: 5 }, { skKey: "eternal_slash", target: 5 }, { skKey: "savage_impact", target: 10 }, { skKey: "fatal_shadow_claw", target: 10 }, { skKey: "enchanting_shadow", target: 10 }, { skKey: "shadow_exceed", target: 10 }
+    ]
   }
 };
+
 
 
 window.ensureCharAutoSkillCfg = function (c) {

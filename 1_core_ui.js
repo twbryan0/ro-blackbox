@@ -2718,6 +2718,7 @@ if ((c.sp / mSp) * 100 < cb.spPct) {
 
 state.chars.forEach(function (c, idx) {
 if (!c || c.hp <= 0 || c._deadUntil) return;
+if (c.autoSkillRulesEnabled === false) return;
 const cc = getCharBot(c);
 const rules = Array.isArray(c.skillRules) ? c.skillRules : [];
 if (rules.length === 0) return;
@@ -3177,9 +3178,24 @@ lastRuleCount = c.skillRules.length;
 box.innerHTML = "";
 const head = mk("div", "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #2d3748;padding-bottom:6px;margin-bottom:6px;");
 const headLeft = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
-headLeft.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（【" + c.name + "】已學主動/輔助技能）"));
+const masterRuleLbl = mk("label", "display:inline-flex;align-items:center;gap:4px;cursor:pointer;background:#0f172a;border:1px solid " + (c.autoSkillRulesEnabled !== false ? "#22c55e" : "#64748b") + ";padding:2px 7px;border-radius:4px;font-size:11px;font-weight:bold;color:" + (c.autoSkillRulesEnabled !== false ? "#4ade80" : "#94a3b8") + ";");
+const masterRuleChk = document.createElement("input");
+masterRuleChk.type = "checkbox";
+masterRuleChk.checked = (c.autoSkillRulesEnabled !== false);
+masterRuleChk.onchange = function () {
+  c.autoSkillRulesEnabled = masterRuleChk.checked;
+  if (typeof saveAll === "function") saveAll(true);
+  if (typeof addLog === "function") {
+    addLog(idx, (c.autoSkillRulesEnabled ? "▶ 已啟用" : "⏸️ 已暫停") + "【" + c.name + "】的技能自動施放規則！", "log-sys");
+  }
+  syncPage2SkillRulesUI(true);
+};
+masterRuleLbl.append(masterRuleChk, mk("span", "", c.autoSkillRulesEnabled !== false ? "✅ 已啟用" : "⏸️ 已停用"));
+headLeft.appendChild(masterRuleLbl);
+headLeft.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（【" + c.name + "】）"));
 const helpOrderBtn = mk("button", "background:#1e293b;border:1px solid #475569;color:#facc15;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:bold;cursor:pointer;", "❓ 順序說明");
 headLeft.appendChild(helpOrderBtn);
+
 head.appendChild(headLeft);
 const headBtns = mk("div", "display:flex;align-items:center;gap:5px;flex-wrap:wrap;");
 
