@@ -335,8 +335,10 @@
       c.jobExp += jExp;
       const tier = (typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].tier : 0;
       const maxB = tier >= 4 ? 250 : (tier === 3 ? 200 : 99);
+      const maxB = tier >= 4 ? 250 : (tier === 3 ? 200 : 99);
+      const rebExpMult = c.isRebirth ? 2.0 : 1.0;
       const calcReqBaseExp = function (lv) {
-        return Math.floor(lv * 350 + Math.pow(lv, 2) * 18);
+        return Math.floor((lv * 350 + Math.pow(lv, 2) * 18) * 14 * rebExpMult);
       };
       while (c.baseExp >= calcReqBaseExp(c.baseLv) && c.baseLv < maxB) {
         c.baseExp -= calcReqBaseExp(c.baseLv);
@@ -357,8 +359,9 @@
       const isAdvT2 = c.isRebirth && tier === 2;
       const maxJ = c.job === "novice" ? 10 : (tier >= 4 ? 50 : ((tier === 3 || isAdvT2) ? 70 : 50));
       const calcReqJobExp = function (jlv) {
-        return Math.floor(jlv * 260 + Math.pow(jlv, 2) * 14);
+        return Math.floor((jlv * 260 + Math.pow(jlv, 2) * 14) * 14 * rebExpMult);
       };
+
       while (c.jobExp >= calcReqJobExp(c.jobLv) && c.jobLv < maxJ) {
         c.jobExp -= calcReqJobExp(c.jobLv);
         c.jobLv++;
@@ -6348,7 +6351,7 @@ const RO_SET_DEFS = [
   { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
   { id: "set_abyss", name: "🌌 古代奧丁＆深淵四件套裝", kind: "eq", members: ["古代奧丁神鎧", "深淵支配者戰甲", "墮落天使斗篷", "亡者之主冥戒"], bonus: { atk: 350, matk: 350, def: 70, mdef: 70, maxHp: 18000, allDmgPct: 0.40 }, desc: "ATK/MATK+350, 雙防+70, MaxHP+18000, 全技能傷害+40%" }
 ];
-
+const maxB = tier >= 4 ? 250 : (tier === 3 ? 200 : 99);
 window.RO_SET_DEFS = RO_SET_DEFS;
 window.evalCharSetBonuses = function (c) {
   const res = { atk: 0, matk: 0, def: 0, mdef: 0, maxHp: 0, maxSp: 0, hit: 0, flee: 0, crit: 0, aspd: 0, healPct: 0, physPct: 0, magicPct: 0, allDmgPct: 0, zenyPct: 0, dropPct: 0, activeList: [] };

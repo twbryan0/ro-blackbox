@@ -6955,7 +6955,7 @@ setInterval(runAutoSellJunkTick, 3000);
       mobs.forEach(function (mb) { avgHp += (mb.hp || 50); });
       avgHp = Math.max(30, avgHp / mobs.length);
 
-      var secPerKill = Math.max(2.5, Math.min(7.5, (avgHp / Math.max(20, power)) * 1.5));
+      var secPerKill = Math.max(6.5, Math.min(15.0, (avgHp / Math.max(20, power)) * 3.5));
       var kills = (cMode === "support") ? 0 : Math.max(1, Math.floor(cappedSec / secPerKill));
 
       var killCounts = new Array(mobs.length).fill(0);

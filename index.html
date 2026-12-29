@@ -47,7 +47,8 @@
       <b style="color:#f1c40f;">📜 組隊均分規則：</b><br>
       1. 須在<b>同一隊伍</b>且位於<b>同一張地圖</b>。<br>
       2. 與擊殺者 Base 等級差距在 <b>15 級以內</b>。<br>
-      3. 每多 1 名符合條件的存活隊友，總經驗 <b>+10%</b> 後平分。
+      3. 每多 1 名符合條件的存活隊友，總經驗 <b>+2%</b> 後平分（18人滿編最高 +34%）。
+
     </div>
   </span>
   <div style="display:flex; flex-direction:column; gap:3px; flex-shrink:0;">
@@ -566,12 +567,13 @@ return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 
 
 if (state.partyShare && activeMembers.length > 1) {
 const extraCount = activeMembers.length - 1;
-const bonus = 1 + extraCount * 0.10;
+const bonus = 1 + extraCount * 0.02;
 const shareB = Math.max(1, Math.floor((m.exp * bonus) / activeMembers.length));
 const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / activeMembers.length));
 activeMembers.forEach(function(mi) { giveExp(mi, shareB, shareJ); });
-addLog(idx, "隊伍均分經驗(同圖15等內 " + activeMembers.length + "人, +" + (extraCount * 10) + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
+addLog(idx, "隊伍均分經驗(同圖15等內 " + activeMembers.length + "人, +" + (extraCount * 2) + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
 } else {
+
 giveExp(idx, m.exp, m.jexp);
 }
 
@@ -721,8 +723,9 @@ function renderUI() {
   const c = state.chars[activeIdx], st = getStats(c), jInfo = JOBS[c.job];
   document.getElementById("char-name").value = c.name;
   document.getElementById("c-job").innerText = jInfo.name;
-  const reqBExp = Math.floor(c.baseLv * 350 + Math.pow(c.baseLv, 2) * 18);
-  const reqJExp = Math.floor(c.jobLv * 260 + Math.pow(c.jobLv, 2) * 14);
+  const rebMultUi = c.isRebirth ? 2.0 : 1.0;
+  const reqBExp = Math.floor((c.baseLv * 350 + Math.pow(c.baseLv, 2) * 18) * 14 * rebMultUi);
+  const reqJExp = Math.floor((c.jobLv * 260 + Math.pow(c.jobLv, 2) * 14) * 14 * rebMultUi);
   document.getElementById("c-blv").innerText = c.baseLv;
   document.getElementById("c-bexp").innerText = Math.min(99, Math.floor((c.baseExp / reqBExp) * 100));
   document.getElementById("c-jlv").innerText = c.jobLv;
