@@ -1035,7 +1035,8 @@ const pageSkill = mk("div", "display:none;flex-direction:column;gap:8px;width:10
 pageSkill.id = "ro-page-skill";
 const subTabBar = mk("div", "display:flex;gap:6px;background:#0f172a;padding:4px;border-radius:6px;border:1px solid #334155;");
 const subBtnTree = mk("button", "flex:1;padding:6px;border:none;border-radius:4px;font-weight:bold;font-size:12px;cursor:pointer;background:#1d4ed8;color:#fff;", "📖 技能樹配點");
-const subBtnRule = mk("button", "flex:1;padding:6px;border:none;border-radius:4px;font-weight:bold;font-size:12px;cursor:pointer;background:transparent;color:#94a3b8;", "🤖 自動施放規則");
+const subBtnRule = mk("button", "flex:1;padding:6px;border:none;border-radius:4px;font-weight:bold;font-size:12px;cursor:pointer;background:transparent;color:#94a3b8;", "🤖 自動施放技能");
+
 subTabBar.append(subBtnTree, subBtnRule);
 pageSkill.appendChild(subTabBar);
 const subViewTree = mk("div", "display:flex;flex-direction:column;gap:8px;width:100%;");
@@ -3286,7 +3287,7 @@ masterRuleChk.onchange = function () {
 };
 masterRuleLbl.append(masterRuleChk, mk("span", "", c.autoSkillRulesEnabled !== false ? "✅ 已啟用" : "⏸️ 已停用"));
 headLeft.appendChild(masterRuleLbl);
-headLeft.appendChild(mk("b", "color:#60a5fa;", "⚡ 技能自動施放規則（【" + c.name + "】）"));
+headLeft.appendChild(mk("b", "color:#60a5fa;", "⚡ 自動施放技能（【" + c.name + "】）"));
 const helpOrderBtn = mk("button", "background:#1e293b;border:1px solid #475569;color:#facc15;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:bold;cursor:pointer;", "❓ 順序說明");
 headLeft.appendChild(helpOrderBtn);
 
