@@ -2685,8 +2685,8 @@ addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🧪 全隊自動飲�
 }
 }
 const discRate = hasMerc ? 0.8 : 1.0;
-const discRate = hasMerc ? 0.8 : 1.0;
 const RED_POT_SHOP = {
+
   red_pot:    { cost: 500,  toSlim: false, hpAdd: 65,  hpRatio: 0.25 },
   orange_pot: { cost: 1500, toSlim: false, hpAdd: 130, hpRatio: 0.30 },
   yellow_pot: { cost: 4000, toSlim: false, hpAdd: 220, hpRatio: 0.35 },
