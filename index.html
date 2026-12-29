@@ -47,7 +47,7 @@
       <b style="color:#f1c40f;">📜 組隊均分規則：</b><br>
       1. 須在<b>同一隊伍</b>且位於<b>同一張地圖</b>。<br>
       2. 與擊殺者 Base 等級差距在 <b>15 級以內</b>。<br>
-      3. 每多 1 名符合條件的存活隊友，總經驗 <b>+2%</b> 後平分（18人滿編最高 +34%）。
+      3. 每多 1 名符合條件的存活隊友 <b>+10%</b>，且滿 6 人 <b>+100%</b>、滿 12 人 <b>+200%</b>、滿 18 人最高 <b>+300%</b>！
 
     </div>
   </span>
@@ -566,12 +566,16 @@ return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 
 });
 
 if (state.partyShare && activeMembers.length > 1) {
-const extraCount = activeMembers.length - 1;
-const bonus = 1 + extraCount * 0.02;
-const shareB = Math.max(1, Math.floor((m.exp * bonus) / activeMembers.length));
-const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / activeMembers.length));
+const pCnt = activeMembers.length;
+const extraCount = pCnt - 1;
+const tierBonusPct = pCnt >= 18 ? 130 : (pCnt >= 12 ? 90 : (pCnt >= 6 ? 50 : 0));
+const totalBonusPct = extraCount * 10 + tierBonusPct;
+const bonus = 1 + totalBonusPct / 100;
+const shareB = Math.max(1, Math.floor((m.exp * bonus) / pCnt));
+const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / pCnt));
 activeMembers.forEach(function(mi) { giveExp(mi, shareB, shareJ); });
-addLog(idx, "隊伍均分經驗(同圖15等內 " + activeMembers.length + "人, +" + (extraCount * 2) + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
+addLog(idx, "隊伍均分經驗(同圖15等內 " + pCnt + "人, +" + totalBonusPct + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
+
 } else {
 
 giveExp(idx, m.exp, m.jexp);
