@@ -741,12 +741,14 @@
   };
 
   let _dragCharFromIdx = -1;
-  if (typeof renderUI === "function" && !renderUI._partyWrapped) {
+if (typeof renderUI === "function" && !renderUI._partyWrapped) {
     const origRenderParty = renderUI;
     renderUI = function () {
       origRenderParty.apply(this, arguments);
       renderPartyBar();
       if (typeof syncRebirthUI === "function") syncRebirthUI();
+      if (typeof window.renderAutoSkillBuilderPanel === "function") window.renderAutoSkillBuilderPanel(false);
+
       try {
         ensurePartyData();
         const visList = getVisibleCharIndices();
@@ -1176,7 +1178,7 @@ if ((ch.jobLv || 1) >= maxJ && (ch.jobExp || 0) > 0) ch.jobExp = 0;
 }, 200);
 
 let autoSkFolded = false;
-window.renderAutoSkillBuilderPanel = function () {
+window.renderAutoSkillBuilderPanel = function (forceRefresh) {
   try {
     if (typeof state === "undefined" || !Array.isArray(state.chars) || typeof window.ensureCharAutoSkillCfg !== "function") return;
     const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
@@ -1190,16 +1192,19 @@ window.renderAutoSkillBuilderPanel = function () {
       subViewTree.insertBefore(panel, skWrap);
     }
     const sig = [
-      idx, c.job, c.jobLv, c.skillPts || 0, c.isRebirth ? 1 : 0,
+      idx, c.name || "", c.job, c.jobLv, c.skillPts || 0, c.isRebirth ? 1 : 0,
       sCfg.enabled ? 1 : 0, sCfg.preset || "", autoSkFolded ? 1 : 0,
       JSON.stringify(sCfg.steps || []), JSON.stringify(c.skills || {}),
       Object.keys(state.customSkillPresets || {}).join(",")
     ].join("|");
-    if (panel.dataset.lastSig === sig) return;
+    if (!forceRefresh && panel.dataset.lastSig === sig) return;
     panel.dataset.lastSig = sig;
     panel.innerHTML = "";
 
     const topBar = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;");
+    const ownerTag = mk("span", "background:#1e3a8a;color:#93c5fd;padding:1px 6px;border-radius:4px;font-weight:bold;font-size:11px;", "👤 " + (c.name || ("角色" + (idx + 1))));
+    topBar.appendChild(ownerTag);
+
     const leftGroup = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
     const chkLbl = mk("label", "display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#4ade80;font-weight:bold;");
     const chk = document.createElement("input");
@@ -2010,7 +2015,7 @@ if (typeof window.ensureCharAutoStatCfg === "function") {
       const target = customPresets[pSel.value];
       if (!target || !confirm("確定要刪除自訂方案【" + target.name + "】嗎？")) return;
       delete customPresets[pSel.value];
-      aCfg.preset = "phys_agi";
+      aCfg.preset = "priest_main_heal";
       if (typeof saveAll === "function") saveAll();
       win.dataset.lastSig = "";
       renderClassicLayout();

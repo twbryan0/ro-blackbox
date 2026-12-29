@@ -190,55 +190,8 @@
 
   // ==================== 階梯式順序目標自動配點引擎 ====================
   window.STAT_BUILD_PRESETS = {
-    phys_agi: {
-      name: "⚔️ 平A攻速暴擊流 (先AGI/DEX後STR/LUK)",
-      steps: [
-        { stat: "DEX", target: 20 }, { stat: "AGI", target: 30 }, { stat: "STR", target: 20 },
-        { stat: "AGI", target: 60 }, { stat: "STR", target: 50 }, { stat: "DEX", target: 40 },
-        { stat: "AGI", target: 85 }, { stat: "STR", target: 85 }, { stat: "LUK", target: 50 }, { stat: "VIT", target: 30 }
-      ]
-    },
-    phys_skl: {
-      name: "💥 技能爆發物理流 (先STR/DEX後VIT)",
-      steps: [
-        { stat: "DEX", target: 25 }, { stat: "STR", target: 40 }, { stat: "VIT", target: 20 },
-        { stat: "DEX", target: 50 }, { stat: "STR", target: 75 }, { stat: "VIT", target: 50 },
-        { stat: "DEX", target: 75 }, { stat: "STR", target: 95 }, { stat: "INT", target: 25 }
-      ]
-    },
-    magic_int: {
-      name: "🔮 高詠唱法系流 (先INT/DEX後VIT)",
-      steps: [
-        { stat: "INT", target: 30 }, { stat: "DEX", target: 25 }, { stat: "INT", target: 60 },
-        { stat: "DEX", target: 50 }, { stat: "VIT", target: 30 }, { stat: "INT", target: 90 },
-        { stat: "DEX", target: 85 }, { stat: "VIT", target: 55 }, { stat: "INT", target: 99 }
-      ]
-    },
-    tank_sup: {
-      name: "🛡️ 重裝坦補輔助流 (先VIT/DEX後INT)",
-      steps: [
-        { stat: "VIT", target: 35 }, { stat: "DEX", target: 30 }, { stat: "INT", target: 25 },
-        { stat: "VIT", target: 70 }, { stat: "DEX", target: 45 }, { stat: "INT", target: 60 },
-        { stat: "VIT", target: 95 }, { stat: "INT", target: 85 }, { stat: "DEX", target: 65 }
-      ]
-    },
-    ranged_adl: {
-      name: "🏹 獵鷹/暴擊弓手流 (先DEX/AGI後LUK)",
-      steps: [
-        { stat: "DEX", target: 35 }, { stat: "AGI", target: 35 }, { stat: "DEX", target: 65 },
-        { stat: "AGI", target: 65 }, { stat: "LUK", target: 30 }, { stat: "DEX", target: 90 },
-        { stat: "AGI", target: 90 }, { stat: "LUK", target: 55 }, { stat: "VIT", target: 25 }
-      ]
-    },
-    hybrid_ass: {
-      name: "🌑 暗詠/雙修流 (先AGI/DEX後INT)",
-      steps: [
-        { stat: "DEX", target: 25 }, { stat: "AGI", target: 40 }, { stat: "INT", target: 30 },
-        { stat: "AGI", target: 75 }, { stat: "INT", target: 65 }, { stat: "DEX", target: 55 },
-        { stat: "AGI", target: 85 }, { stat: "INT", target: 85 }, { stat: "STR", target: 45 }, { stat: "VIT", target: 30 }
-      ]
-    },
     priest_main_heal: {
+
       name: "✝️ 主坦補祭司流 (雙輔A·高血高補)",
       steps: [
         { stat: "INT", target: 45 }, { stat: "VIT", target: 35 }, { stat: "DEX", target: 20 },
@@ -347,7 +300,7 @@
     if (!c.autoStatCfg || !Array.isArray(c.autoStatCfg.steps)) {
       c.autoStatCfg = {
         enabled: false,
-        preset: "phys_agi",
+        preset: "priest_main_heal",
         steps: [
           { stat: "AGI", target: 20 },
           { stat: "DEX", target: 20 },
