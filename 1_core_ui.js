@@ -7702,13 +7702,16 @@ window.renderBankWith12Cats = function () {
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
       const leftInfo = mk("div", "min-width:0;flex:1;");
       const roSpec = typeof window.getROEquipSpecByName === "function" ? window.getROEquipSpecByName(cleanName) : null;
+      const slotCnt = db.slots || 0;
       const titleLine = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
       titleLine.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "+" + (item.refine || 0) + " " + cleanName));
+      titleLine.appendChild(mk("span", "background:" + (slotCnt > 0 ? "#1e3a8a" : "#334155") + ";color:" + (slotCnt > 0 ? "#93c5fd" : "#94a3b8") + ";border:1px solid " + (slotCnt > 0 ? "#3b82f6" : "#475569") + ";font-size:10px;font-weight:bold;padding:0 5px;border-radius:4px;", "[" + slotCnt + "洞]"));
       if (stackCnt > 1) {
         titleLine.appendChild(mk("span", "background:#0f766e;color:#ccfbf1;border:1px solid #14b8a6;font-size:11px;font-weight:bold;padding:0 6px;border-radius:10px;", "× " + stackCnt + " 件"));
       }
       leftInfo.appendChild(titleLine);
-      leftInfo.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", "ATK:" + (db.atk || 0) + " MATK:" + (db.matk || 0) + " DEF:" + (db.def || 0) + (cNames ? " | 插卡:" + cNames : "")));
+      leftInfo.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", "ATK:" + (db.atk || 0) + " MATK:" + (db.matk || 0) + " DEF:" + (db.def || 0) + " 洞:" + slotCnt + (cNames ? " | 插卡:" + cNames : "")));
+
       const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[cleanName]) ? window.NEW_EQUIPS[cleanName] : null;
       if (newEqSpec && newEqSpec.specialDesc) {
         leftInfo.appendChild(mk("div", "font-size:10px;color:#e879f9;margin-top:2px;font-weight:bold;", "✨ " + newEqSpec.specialDesc));
