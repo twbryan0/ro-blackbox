@@ -2461,7 +2461,8 @@ const stopSpPct = (rule.stopSpPct !== undefined) ? Number(rule.stopSpPct) : 10;
 if (((c.sp || 0) / maxSpSelf) * 100 < stopSpPct) continue;
 const castLv = Math.max(1, Math.min(learnedLv, Number(rule.lv) || 1));
 const baseSp = skInfo.sp || 15;
-const manaSaveMult = 1 - ((c.skills && c.skills.mana_recharge) || 0) * 0.04;
+const sfySave = (stSelf && stSelf._spCostReducePct) ? stSelf._spCostReducePct : 0;
+const manaSaveMult = Math.max(0.25, 1 - ((c.skills && c.skills.mana_recharge) || 0) * 0.04 - sfySave);
 const spCost = Math.max(5, Math.floor(baseSp * (0.4 + castLv * 0.08) * manaSaveMult));
 if ((c.sp || 0) < spCost) continue;
 const isReviveSkill = (rule.skKey === "resurrection" || rule.skKey === "redemptio" || rule.skKey === "epiclesis" || rule.skKey === "valley_of_death");
@@ -2727,7 +2728,22 @@ if (t.activeBuffs) delete t.activeBuffs[rule.skKey];
 const beforeSt = (typeof getStats === "function") ? getStats(t) : null;
 const durSec = 60 + castLv * 18;
 t.activeBuffs[rule.skKey] = now + durSec * 1000;
+if (!t._buffMeta || typeof t._buffMeta !== "object") t._buffMeta = {};
+const cBaseSt = (c && c.stats) || {};
+t._buffMeta[rule.skKey] = {
+  lv: castLv,
+  jobLv: c.jobLv || 1,
+  stats: {
+    STR: cBaseSt.STR || 1,
+    AGI: cBaseSt.AGI || 1,
+    VIT: cBaseSt.VIT || 1,
+    INT: cBaseSt.INT || 1,
+    DEX: cBaseSt.DEX || 1,
+    LUK: cBaseSt.LUK || 1
+  }
+};
 castedBuff = true;
+
 
 let effectTag = "";
 try {

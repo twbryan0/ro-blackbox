@@ -4474,10 +4474,13 @@ setInterval(function () {
               const gLv = Math.max(1, (c.skills && c.skills.gospel) || 5);
               c.hp = Math.min(st.maxHp, c.hp + gLv * 15);
             }
-            if (c.activeBuffs && (c.activeBuffs.apple_of_idun || 0) > nowT && c.hp < st.maxHp) {
-              const apLv = Math.max(1, (c.skills && c.skills.apple_of_idun) || 8);
-              c.hp = Math.min(st.maxHp, c.hp + apLv * 12);
-            }
+if (c.activeBuffs && (c.activeBuffs.apple_of_idun || 0) > nowT && c.hp < st.maxHp) {
+  const apMeta = (c._buffMeta && c._buffMeta.apple_of_idun) || null;
+  const apLv = apMeta ? apMeta.lv : Math.max(1, (c.skills && c.skills.apple_of_idun) || 8);
+  const apVit = (apMeta && apMeta.stats) ? (apMeta.stats.VIT || 1) : ((c.stats && c.stats.VIT) || 1);
+  c.hp = Math.min(st.maxHp, c.hp + apLv * 12 + Math.floor(apVit / 5));
+}
+
             if (c.activeBuffs && (c.activeBuffs.circle_of_nature || 0) > nowT && c.hp < st.maxHp) {
               const cnLv = Math.max(1, (c.skills && c.skills.circle_of_nature) || 5);
               c.hp = Math.min(st.maxHp, c.hp + cnLv * 15);
@@ -4784,29 +4787,29 @@ talkie_box:       { name: "留言箱", jobs: ["hunter", "ranger", "windhawk"], t
 trap_research:    { name: "陷阱研究", jobs: ["ranger", "windhawk"], type: "passive", max: 5, desc: "三轉遊俠專屬：精研高階陷阱構造，每級永久提升 10 MATK、60 MaxSP，並使所有陷阱傷害額外 +6%！" },
 musical_strike:   { name: "樂器攻擊", jobs: ["bard", "minstrel", "troubadour"], type: "active", sp: 15, mult: 3.2, max: 5, req: { instrument_mastery: 3 }, desc: "【樂器限定】撥動樂器琴弦高速射出音波箭矢攻擊敵人（Lv.5 達 320% 遠距離物理傷害）。" },
 frost_joke:       { name: "冷笑話", jobs: ["bard", "minstrel", "troubadour"], type: "magic", sp: 16, mult: 2.6, max: 5, req: { encore: 1 }, desc: "講出冷到極點的笑話橫掃全場怪群（260% 水屬性範圍魔法傷害），並有最高 65% 機率使敵人陷入凍結狀態 (3秒)！" },
-apple_of_idun:    { name: "伊甸園的蘋果", jobs: ["bard", "minstrel"], type: "buff", sp: 35, max: 10, desc: "【原版演奏】提升全小隊 MaxHP +250/級（滿級 +2500）並於演奏期間每秒持續自然恢復 +12 HP/級（滿級每秒 +120 HP）。" },
-assassin_cross:   { name: "刺客的黃昏", jobs: ["bard", "minstrel"], type: "buff", sp: 35, max: 10, desc: "【原版演奏】大幅提升隊友攻擊速度（縮短攻擊間隔 -0.02s/級，滿級 -0.20s），依正版規則演奏者自身不受此加速加成。" },
-poems_bragi:      { name: "布萊奇之詩", jobs: ["bard", "minstrel"], type: "buff", sp: 40, max: 10, desc: "【原版演奏】大幅縮短全小隊技能延遲（攻速間隔縮短 -0.015s/級）並提升詠唱威力（全隊 MATK +10/級）。" },
+apple_of_idun:    { name: "伊甸園的蘋果", jobs: ["bard", "minstrel"], type: "buff", sp: 35, max: 10, desc: "【原版演奏｜受施放者基礎 VIT 加成】基礎 MaxHP +250/級、每秒回血 +12/級；額外依白字 VIT 追加 MaxHP +⌊VIT÷10⌋×1.5%、每秒回血 +⌊VIT÷5⌋。" },
+assassin_cross:   { name: "刺客的黃昏", jobs: ["bard", "minstrel"], type: "buff", sp: 35, max: 10, desc: "【原版演奏｜受施放者基礎 AGI 加成】基礎攻速間隔 -0.02s/級；額外依白字 AGI 再減 ⌊AGI÷10⌋×0.004s（依正版規則演奏者自身不受此加速加成）。" },
+poems_bragi:      { name: "布萊奇之詩", jobs: ["bard", "minstrel"], type: "buff", sp: 40, max: 10, desc: "【原版演奏｜受施放者基礎 INT、DEX 加成】基礎 MATK +10/級、攻速間隔 -0.015s/級；額外依白字追加 MATK +⌊DEX÷10⌋×1.5%、攻速間隔再減 ⌊INT÷5⌋×0.0025s。" },
 instrument_mastery:{ name: "操控樂器", jobs: ["bard", "minstrel", "troubadour"], type: "passive", max: 10, desc: "詩人核心被動，每級永久提升 6 ATK、6 MATK 與 2% Crit(暴擊率)。" },
-whistle:          { name: "吹口哨", jobs: ["bard", "minstrel", "troubadour"], type: "buff", sp: 24, max: 10, req: { instrument_mastery: 1 }, desc: "【原版演奏】吹奏輕快口哨，開啟 Buff 期間每級提升全小隊 4 點 Flee(迴避) 與 1% 完全迴避（滿級 Flee+40、完迴+10%）。" },
+whistle:          { name: "吹口哨", jobs: ["bard", "minstrel", "troubadour"], type: "buff", sp: 24, max: 10, req: { instrument_mastery: 1 }, desc: "【原版演奏｜受施放者基礎 AGI、LUK 加成】基礎 Flee +4/級、完迴 +1%/級；額外依白字追加 Flee +⌊AGI÷10⌋×1.5、完迴 +⌊LUK÷10⌋%。" },
 slinging_arrow:   { name: "纏箭投擲", jobs: ["dancer", "wanderer"], type: "active", sp: 15, mult: 3.2, max: 5, req: { dance_lessons: 3 }, desc: "【鞭子限定】將箭矢纏繞在鞭梢高速甩射出去，造成 320% 遠距離物理傷害。" },
-kiss_of_fortune:  { name: "女神之吻", jobs: ["dancer", "wanderer"], type: "buff", sp: 35, max: 10, req: { dance_lessons: 3 }, desc: "跳起幸運之舞為全小隊祝福，開啟 Buff 期間每級提升全隊 2% Crit(暴擊率)（Lv.10 達全隊 +20% Crit）。" },
-dont_forget_me:   { name: "勿忘我", jobs: ["dancer", "wanderer"], type: "buff", sp: 30, max: 10, req: { dance_lessons: 3 }, desc: "在敵陣展開遲緩舞步干擾怪物攻速（怪物反擊 25% 機率錯失攻擊），並每級永久提升自身 3 點 Flee。" },
-humming:          { name: "哼唱之音", jobs: ["dancer", "wanderer"], type: "buff", sp: 35, max: 10, req: { dance_lessons: 3 }, desc: "跳起集中之舞強化全小隊準度，開啟 Buff 期間每級提升全隊 4 Hit 與 5 ATK（Lv.10 達全隊 Hit+40、ATK+50）。" },
-service_for_you:  { name: "為您服務", jobs: ["dancer", "wanderer"], type: "buff", sp: 40, max: 10, req: { dance_lessons: 3 }, desc: "跳起魔力奉獻之舞，開啟 Buff 期間每級提升全小隊 100 MaxSP 與每秒回魔 +1.5 SP（Lv.10 達 MaxSP+1000、SP回復+15/秒）。" },
+kiss_of_fortune:  { name: "女神之吻", jobs: ["dancer", "wanderer"], type: "buff", sp: 35, max: 10, req: { dance_lessons: 3 }, desc: "【原版舞蹈｜受施放者基礎 LUK 加成】基礎全隊 Crit +2%/級；額外依白字 LUK 追加 Crit +⌊LUK÷10⌋×1.5%。" },
+dont_forget_me:   { name: "勿忘我", jobs: ["dancer", "wanderer"], type: "buff", sp: 30, max: 10, req: { dance_lessons: 3 }, desc: "【原版舞蹈｜受施放者基礎 AGI、DEX 影響】在敵陣展開遲緩舞步干擾怪物攻速（怪物反擊 25% 機率錯失攻擊），並每級永久提升自身 3 點 Flee。" },
+humming:          { name: "哼唱之音", jobs: ["dancer", "wanderer"], type: "buff", sp: 35, max: 10, req: { dance_lessons: 3 }, desc: "【原版舞蹈｜受施放者基礎 DEX 加成】基礎全隊 Hit +4/級、ATK +5/級；額外依白字 DEX 追加 Hit +⌊DEX÷10⌋×1.5、ATK +⌊DEX÷10⌋×1.5%。" },
+service_for_you:  { name: "為您服務", jobs: ["dancer", "wanderer"], type: "buff", sp: 40, max: 10, req: { dance_lessons: 3 }, desc: "【原版舞蹈｜受施放者基礎 INT 加成】基礎全隊 MaxSP +100/級、回魔 +1.5/級；額外依白字 INT 追加 MaxSP +⌊INT÷10⌋×1.5%、技能 SP 消耗減少 ⌊INT÷10⌋×1.5%（上限40%）、每秒回魔 +⌊INT÷10⌋。" },
 dance_lessons:    { name: "練習舞蹈", jobs: ["dancer", "wanderer", "trouvere"], type: "passive", max: 10, desc: "舞孃核心被動，每級永久提升 6 ATK、6 MATK 與 2% Crit(暴擊率)。" },
 adaptation:       { name: "臨機應變", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 10, max: 1, desc: "原版演奏控制技：自由切換與中斷演奏／舞蹈僵直，施放時立即恢復 +35 SP，並永久提升 6 點 Flee(迴避)。" },
 encore:           { name: "安可", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 10, max: 1, req: { adaptation: 1 }, desc: "原版安可再演技：開啟 Buff 期間所有主動技能威力額外 +15% 並節省消耗，且永久提升 60 點 MaxSP。" },
 scream:           { name: "驚聲尖叫", jobs: ["dancer", "wanderer", "trouvere"], type: "active", sp: 20, mult: 3.0, max: 5, req: { encore: 1 }, desc: "發出高分貝尖叫橫掃全場怪群（300% 範圍傷害），並有 60% 機率使敵人陷入暈眩狀態 (3秒)！" },
 ugly_dance:       { name: "醜陋之舞", jobs: ["dancer", "wanderer", "trouvere"], type: "buff", sp: 25, max: 5, req: { dance_lessons: 1 }, desc: "跳出滑稽舞步干擾怪物專注力（怪物物理/魔法攻擊力下降 15%），並每級永久提升自身 3 點 Flee。" },
-loki_veil:        { name: "洛奇的悲鳴", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 40, max: 1, desc: "【原版合奏領域】展開沉默封印領域使敵方無法施放特殊技，怪物攻擊力下降 20%。" },
-siegfried:        { name: "不死神齊格弗里德", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 45, max: 5, desc: "【原版合奏】提升全小隊全屬性與異常抗性，開啟合奏期間每級提升全隊 12 DEF 與 15 MDEF（Lv.5 達 DEF+60、MDEF+75）。" },
-mr_kim:           { name: "經驗值倍增", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 45, max: 5, desc: "【原版合奏】吟唱祝福祝賀曲，開啟合奏期間全小隊獲得 Base/Job 經驗值額外 +25%（與雙人合奏疊加最高 +50%）！" },
-drum_battle:      { name: "戰鼓震天", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 40, max: 5, desc: "【原版合奏】激昂戰鼓軍樂，開啟合奏期間每級提升全小隊 18 ATK 與 8 DEF（Lv.5 達全隊 ATK+90、DEF+40）。" },
-ring_nibelungen:  { name: "尼貝隆根之戒指", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 50, max: 5, desc: "【原版合奏】神話武器祝福合奏，開啟合奏期間每級提升全小隊 22 ATK 與 22 MATK（Lv.5 達全隊 ATK+110、MATK+110）。" },
-eternal_chaos:    { name: "落花伴著月光下的水車小屋", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 45, max: 1, desc: "【原版合奏】將領域內敵方防禦力歸零，開啟合奏期間全小隊對目標造成 +25% 破甲重擊傷害！" },
-lullaby:          { name: "搖籃曲", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 35, max: 1, req: { whistle: 10 }, desc: "【原版合奏】吹奏與舞動催眠旋律，65% 機率使敵人陷入沉睡定身 (3秒)，並提升全小隊 15 點 Flee（原版前置：詩人系需吹口哨 Lv.10／舞孃系需哼唱之音 Lv.10）。" },
-into_the_abyss:   { name: "無限之歌", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 50, max: 1, req: { lullaby: 1 }, desc: "【原版合奏】吟唱深淵魔力樂章，開啟合奏期間提升全小隊 30 MATK 並每秒額外回復 8 點 SP！" },
+loki_veil:        { name: "洛奇的悲鳴", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 40, max: 1, desc: "【原版雙人合奏｜不吃素質倍率】展開沉默封印領域使敵方無法施放特殊技，怪物攻擊力下降 20%。" },
+siegfried:        { name: "不死神齊格弗里德", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 45, max: 5, desc: "【原版雙人合奏｜不吃素質倍率，依技能等級計算】開啟合奏期間每級提升全隊 12 DEF 與 15 MDEF（Lv.5 達 DEF+60、MDEF+75）。" },
+mr_kim:           { name: "經驗值倍增", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 45, max: 5, desc: "【原版雙人合奏｜不吃素質倍率】吟唱祝福祝賀曲，開啟合奏期間全小隊獲得 Base/Job 經驗值額外 +25%（與雙人合奏疊加最高 +50%）！" },
+drum_battle:      { name: "戰鼓震天", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 40, max: 5, desc: "【原版雙人合奏｜不吃素質倍率，依技能等級計算】開啟合奏期間每級提升全小隊 18 ATK 與 8 DEF（Lv.5 達全隊 ATK+90、DEF+40）。" },
+ring_nibelungen:  { name: "尼貝隆根之戒指", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 50, max: 5, desc: "【原版雙人合奏｜不吃素質倍率，依技能等級計算】開啟合奏期間每級提升全小隊 22 ATK 與 22 MATK（Lv.5 達全隊 ATK+110、MATK+110）。" },
+eternal_chaos:    { name: "落花伴著月光下的水車小屋", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 45, max: 1, desc: "【原版雙人合奏｜不吃素質倍率】將領域內敵方防禦力歸零，開啟合奏期間全小隊對目標造成 +25% 破甲重擊傷害！" },
+lullaby:          { name: "搖籃曲", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 35, max: 1, req: { whistle: 10 }, desc: "【原版雙人合奏｜不吃素質倍率】吹奏與舞動催眠旋律，65% 機率使敵人陷入沉睡定身 (3秒)，並提升全小隊 15 點 Flee（前置：詩人吹口哨 Lv.10／舞孃哼唱之音 Lv.10）。" },
+into_the_abyss:   { name: "無限之歌", jobs: ["bard", "dancer", "minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 50, max: 1, req: { lullaby: 1 }, desc: "【原版雙人合奏｜不吃素質倍率】吟唱深淵魔力樂章，開啟合奏期間提升全小隊 30 MATK 並每秒額外回復 8 點 SP！" },
 tarot_card:       { name: "命運的塔羅牌", jobs: ["bard", "minstrel", "troubadour"], type: "magic", sp: 42, mult: 6.5, max: 5, requireRebirth: true, req: { instrument_mastery: 3 }, desc: "進階二轉專屬：抽出神秘命運塔羅牌造成 650% 魔法傷害，並隨機觸發原版大阿爾克那命運牌組（死神削血／倒吊人定身／太陽致盲／惡魔降攻／戰車破防易傷／戀人回血／審判追傷）！" },
 wink_charm:       { name: "眨眼之誘", jobs: ["dancer", "wanderer", "trouvere"], type: "buff", sp: 25, max: 1, desc: "魅惑敵人使其混亂，永久提升 4% Crit(暴擊率)。" },
 warg_mastery:     { name: "馴狼術", jobs: ["ranger"], type: "passive", max: 1, desc: "召喚戰狼並肩作戰，永久增加 35 ATK 與 5% Crit，普攻依 LUK 與敏銳嗅覺自動觸發《狼突擊》。" },
@@ -4831,18 +4834,18 @@ metallic_sound:   { name: "重金屬音樂", jobs: ["minstrel", "wanderer"], typ
 reverberation:    { name: "殘響", jobs: ["wanderer"], type: "magic", sp: 60, mult: 5.8, max: 5, req: { wanderer_lesson: 1 }, desc: "【鞭子限定】在敵陣設置共鳴音場並引爆高頻聲波，橫掃全場怪群造成 580% 無屬性魔法傷害。" },
 dominion_impulse: { name: "支配者之舞", jobs: ["minstrel", "wanderer", "trouvere"], type: "magic", sp: 64, mult: 6.2, max: 5, req: { wanderer_lesson: 1 }, desc: "【樂器/鞭子限定】引爆戰場殘餘音波引發連鎖音爆，橫掃全場怪群造成 620% 魔法傷害＋MATK×1.5 共鳴追傷（命中殘響共鳴目標再 +30%）！" },
 reverberation_b:  { name: "殘響(樂師)", jobs: ["minstrel", "troubadour"], type: "magic", sp: 60, mult: 5.8, max: 5, req: { wanderer_lesson: 1 }, desc: "【樂器限定】在敵陣設置共鳴音場並引爆高頻聲波，橫掃全場怪群造成 580% 無屬性魔法傷害，並賦予目標 10 秒音場共鳴狀態。" },
-windmill_rush:    { name: "朝風車突擊", jobs: ["minstrel", "troubadour"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人獨奏】奏響激昂進軍曲，開啟 Buff 期間每級提升全小隊 18 點物理攻擊力 (ATK)（Lv.5 達全隊 ATK+90）。" },
-echo_song:        { name: "迴音之歌", jobs: ["minstrel", "troubadour"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人獨奏】奏響共鳴守護曲，開啟 Buff 期間每級提升全小隊 10 點物理防禦力 (DEF)（Lv.5 達全隊 DEF+50）。" },
-harmonize:        { name: "協調", jobs: ["minstrel"], type: "buff", sp: 50, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人獨奏】調和全隊戰鬥節奏，開啟 Buff 期間每級提升全小隊 15 ATK/MATK、8 DEF/MDEF 與 6 Hit/Flee。" },
-gloomy_day:       { name: "羞怯一天的憂鬱", jobs: ["minstrel", "wanderer"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 3 }, desc: "【原版增益曲】大幅激發全隊物攻與槍技威力，開啟期間全小隊 ATK +28/級、Hit +8/級（滿級 ATK+140、Hit+40），但依原版代價降低 15 點 Flee 與微幅降低攻速 (+0.04s)。" },
-swing_dance:      { name: "搖擺舞", jobs: ["wanderer"], type: "buff", sp: 48, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人舞曲】跳起輕快搖擺舞，開啟 Buff 期間每級大幅提升全小隊攻速（縮短間隔 -0.02s，Lv.5 達全隊 -0.10s）。" },
-moonlight_serenade:{ name: "月光小夜曲", jobs: ["wanderer"], type: "buff", sp: 48, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人舞曲】跳起優雅月光小夜曲，開啟 Buff 期間每級提升全小隊 22 點 MATK（Lv.5 達全隊 MATK+110）。" },
+windmill_rush:    { name: "朝風車突擊", jobs: ["minstrel", "troubadour"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人獨奏｜受施放者基礎 DEX 與 JobLv 加成】基礎全隊 ATK +18/級；額外依白字 DEX 與 JobLv 追加 ATK +⌊(DEX÷8)×(JobLv÷50)⌋×3。" },
+echo_song:        { name: "迴音之歌", jobs: ["minstrel", "troubadour"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人獨奏｜受施放者基礎 VIT 與 JobLv 加成】基礎全隊 DEF +10/級；額外依白字 VIT 與 JobLv 追加 DEF +⌊(VIT÷8)×(JobLv÷50)⌋×2。" },
+harmonize:        { name: "協調", jobs: ["minstrel"], type: "buff", sp: 50, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人獨奏｜受施放者基礎 INT、DEX 與 JobLv 加成】基礎全隊 15 ATK/MATK、8 DEF/MDEF、6 Hit/Flee；額外依白字 (INT+DEX) 與 JobLv 提升全能力。" },
+gloomy_day:       { name: "羞怯一天的憂鬱", jobs: ["minstrel", "wanderer"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 3 }, desc: "【原版增益曲｜不吃素質倍率】大幅激發全隊物攻威力，開啟期間全小隊 ATK +28/級、Hit +8/級（滿級 ATK+140、Hit+40），但降低 15 點 Flee 與攻速 (+0.04s)。" },
+swing_dance:      { name: "搖擺舞", jobs: ["wanderer"], type: "buff", sp: 48, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人舞曲｜受施放者基礎 AGI 與 JobLv 加成】基礎全隊攻速間隔 -0.02s/級；額外依白字 AGI 與 JobLv 再減 ⌊(AGI÷8)×(JobLv÷50)⌋×0.004s。" },
+moonlight_serenade:{ name: "月光小夜曲", jobs: ["wanderer"], type: "buff", sp: 48, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人舞曲｜受施放者基礎 INT 與 JobLv 加成】基礎全隊 MATK +22/級；額外依白字 INT 與 JobLv 追加 MATK +⌊(INT÷8)×(JobLv÷50)⌋×3。" },
 severe_rainstorm: { name: "大暴雨", jobs: ["minstrel", "wanderer"], type: "active", sp: 70, mult: 6.6, max: 5, req: { wanderer_lesson: 1 }, desc: "【弓/樂器/鞭子】練功招牌清怪神技！向空中射出無數箭矢傾瀉橫掃全場怪群（660% 範圍傷害＋AGI/DEX 箭雨追傷）。" },
 wanderer_lesson:  { name: "課程", jobs: ["minstrel", "wanderer", "troubadour", "trouvere"], type: "passive", max: 10, desc: "三轉演奏核心被動，每級永久提升 100 MaxSP 與 10 MATK。" },
 siren_voice:      { name: "塞王之音", jobs: ["minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 45, max: 5, req: { wanderer_lesson: 1 }, desc: "唱出魅惑海妖之音，70% 機率使敵人陷入魅惑狀態 (3秒無法攻擊)，並每級永久提升 5 Flee。" },
 deep_sleep_lullaby:{ name: "沉睡搖籃曲", jobs: ["minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 50, max: 5, req: { wanderer_lesson: 3 }, desc: "唱出深沉催眠曲，70% 機率使敵人陷入深度睡眠 (4秒無法行動且承受傷害 +25%)，每級永久提升 4 Hit 與 4 Flee。" },
 valley_of_death:  { name: "死亡峽谷", jobs: ["minstrel", "wanderer", "troubadour", "trouvere"], type: "heal", sp: 75, max: 5, req: { wanderer_lesson: 5 }, desc: "詠唱鎮魂曲喚醒並治癒隊友，每級永久提升 250 MaxHP。" },
-symphony_of_lover:{ name: "戀人交響樂", jobs: ["wanderer", "trouvere"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人舞曲】奏響浪漫戀人交響樂，開啟 Buff 期間每級提升全小隊 10 MDEF 與 14 MATK（Lv.5 達全隊 MDEF+50、MATK+70）。" },
+symphony_of_lover:{ name: "戀人交響樂", jobs: ["wanderer", "trouvere"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 1 }, desc: "【個人舞曲｜受施放者基礎 INT 與 JobLv 加成】基礎全隊 MDEF +10/級、MATK +14/級；額外依白字 INT 與 JobLv 追加 MDEF +⌊INT÷10⌋、MATK +⌊(INT÷8)×(JobLv÷50)⌋×2。" },
 lerad_dew:        { name: "雷拉多露水", jobs: ["minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 55, max: 5, req: { wanderer_lesson: 1 }, desc: "【三轉合唱】滋潤全軍的生命合唱，開啟合唱期間每級提升全小隊 500 點 MaxHP（Lv.5 達全隊 MaxHP+2500）。" },
 mana_song:        { name: "魔力之歌", jobs: ["minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 60, max: 5, req: { wanderer_lesson: 3 }, desc: "【三轉合唱】魔力源泉合唱，開啟合唱期間每級提升全小隊 150 MaxSP 與每秒額外回魔 +4 點 SP。" },
 dance_with_warg:  { name: "與狼共舞", jobs: ["minstrel", "wanderer", "troubadour", "trouvere"], type: "buff", sp: 60, max: 5, req: { wanderer_lesson: 3 }, desc: "【三轉合唱】狂野戰狼節奏合唱，開啟合唱期間每級提升全小隊 20 ATK 與攻速縮短 (-0.015s)。" },
@@ -5023,9 +5026,8 @@ arbitrium:        { name: "制裁謳歌", jobs: ["cardinal"], type: "magic", sp:
 pneumaticus_procella:{ name: "驅魔風暴", jobs: ["cardinal"], type: "magic", sp: 110, mult: 10.6, max: 10, desc: "樞機主教終極神聖禁咒！掀起聖光風暴持續淨化全場敵軍（聖屬性魔法傷害）。" },
 reparatio:        { name: "聖光治癒", jobs: ["cardinal"], type: "heal", sp: 80, max: 5, req: { highness_heal: 3 }, desc: "樞機主教頂級聖光恢復術，瞬間回滿目標生命。" },
 religio:          { name: "神聖權能", jobs: ["cardinal"], type: "buff", sp: 85, max: 5, req: { clementia: 3 }, desc: "賦予神聖全能祝福，每級提升 25 ATK/MATK 與 5 DEF。" },
-blazing_flame_bomb:{ name: "烈焰爆彈", jobs: ["inquisitor"], type: "active", sp: 85, mult: 9.5, max: 5, desc: "聖裁者四轉炎氣爆破拳！將熾熱真氣打入敵體引發劇烈爆炸。" },
-third_flame_bomb: { name: "第三擊:火焰彈", jobs: ["inquisitor"], type: "active", sp: 105, mult: 11.0, max: 5, desc: "聖裁者終極連段必殺技！凝聚業火真氣發出毀滅性第三擊重創敵軍。" },
 // === 商人系（一轉商人 ➔ 二轉鐵匠 ➔ 轉生神工匠） ===
+
 loud_voice:       { name: "大聲吶喊", jobs: ["merchant", "blacksmith", "alchemist", "mechanic", "genetic"], type: "buff", sp: 8, max: 1, desc: "開啟 Buff 期間提升 20 ATK 與 8 Hit（且永久提升 10 點基礎 ATK）。" },
 mammonite:        { name: "金錢攻擊", jobs: ["merchant", "blacksmith", "alchemist", "mechanic", "genetic"], type: "active", sp: 15, mult: 6.0, max: 10, desc: "消耗 Zeny 揮出強力重擊（Lv.10 達 600% 單體物理傷害，消耗等級×30z 額外追加 15% 重擊傷）。" },
 cart_revolution:  { name: "手推車攻擊", jobs: ["merchant", "blacksmith", "alchemist", "mechanic", "genetic"], type: "active", sp: 20, mult: 3.0, max: 1, desc: "揮動滿載手推車橫掃全場怪群（300% 範圍物理傷害），並有 50% 機率將怪物向後擊退硬直 1.5 秒。" },
@@ -5581,8 +5583,67 @@ const REBIRTH_LOCK_KEYS = Object.keys(REBIRTH_EXPANSION_SKILLS).concat(["soul_dr
       if (REBIRTH_LOCK_KEYS.includes(k)) item.requireRebirth = true;
       SKILLS[k] = item;
     }
+
+    // === 轉職階級分層 ＋ 前置技能拓撲排序（保證所有前置技一定排在衍生技前面） ===
+    const SORT_TIER_MAP = {
+      novice: 0,
+      swordman: 1, mage: 1, archer: 1, thief: 1, acolyte: 1, merchant: 1,
+      knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2,
+      rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3,
+      dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4
+    };
+    const getSortWeight = function (key, skObj) {
+      if (key === "basic" || key === "first_aid" || key === "play_dead") return 0;
+      if (!skObj || !Array.isArray(skObj.jobs) || skObj.jobs.includes("all")) return 0;
+      let minT = 4;
+      skObj.jobs.forEach(function (j) {
+        if (typeof SORT_TIER_MAP[j] === "number" && SORT_TIER_MAP[j] < minT) minT = SORT_TIER_MAP[j];
+      });
+      if (minT === 2 && skObj.requireRebirth) return 2.5;
+      return minT;
+    };
+
+    const allKeys = Object.keys(SKILLS);
+    const origIdxMap = {};
+    allKeys.forEach(function (k, i) { origIdxMap[k] = i; });
+
+    const baseOrder = allKeys.slice().sort(function (a, b) {
+      const skA = SKILLS[a], skB = SKILLS[b];
+      const wA = getSortWeight(a, skA), wB = getSortWeight(b, skB);
+      if (wA !== wB) return wA - wB;
+      const qA = skA && skA.isQuest ? 1 : 0;
+      const qB = skB && skB.isQuest ? 1 : 0;
+      if (qA !== qB) return qA - qB;
+      return origIdxMap[a] - origIdxMap[b];
+    });
+
+    const topoKeys = [];
+    const visited = new Set();
+    const visiting = new Set();
+    const visitSkill = function (k) {
+      if (visited.has(k) || visiting.has(k) || !SKILLS[k]) return;
+      visiting.add(k);
+      const sk = SKILLS[k];
+      if (sk.req && typeof sk.req === "object") {
+        Object.keys(sk.req).forEach(function (rk) {
+          if (SKILLS[rk]) visitSkill(rk);
+          if (k === "lullaby" && rk === "whistle" && SKILLS.humming) visitSkill("humming");
+        });
+      }
+      visiting.delete(k);
+      visited.add(k);
+      topoKeys.push(k);
+    };
+    baseOrder.forEach(visitSkill);
+
+    const sortedSkillsObj = {};
+    topoKeys.forEach(function (k) { sortedSkillsObj[k] = SKILLS[k]; });
+    for (const k in SKILLS) delete SKILLS[k];
+    for (const k in sortedSkillsObj) SKILLS[k] = sortedSkillsObj[k];
   }
 if (typeof getStats === "function" && !getStats._fullPatched) {
+
+
 const origGetStats = getStats;
 getStats = function (c) {
 const st = origGetStats(c);
@@ -6010,9 +6071,15 @@ st.flee += 8 + duoLv * 2;
 }
 if (c.activeBuffs) {
 const nowB = Date.now();
-if ((c.activeBuffs.drum_battle || 0) > nowB) { const lv = Math.max(1, sk.drum_battle || 5); st.atk += lv * 18; st.def += lv * 8; }
-if ((c.activeBuffs.ring_nibelungen || 0) > nowB) { const lv = Math.max(1, sk.ring_nibelungen || 5); st.atk += lv * 22; st.matk += lv * 22; }
-if ((c.activeBuffs.siegfried || 0) > nowB) { const lv = Math.max(1, sk.siegfried || 5); st.def += lv * 12; st.mdef += lv * 15; }
+const bm = c._buffMeta || {};
+const getMetaLv = function (k, defLv) { return (bm[k] && bm[k].lv) ? bm[k].lv : Math.max(1, sk[k] || defLv); };
+const getMetaStat = function (k, statKey) { return (bm[k] && bm[k].stats && bm[k].stats[statKey]) ? bm[k].stats[statKey] : ((c.stats && c.stats[statKey]) || 1); };
+const getMetaJobRatio = function (k) { return ((bm[k] && bm[k].jobLv) ? bm[k].jobLv : (c.jobLv || 50)) / 50; };
+
+// 1. 雙人合奏（完全比照原版：不吃素質倍率，依施放者真實技能等級計算）
+if ((c.activeBuffs.drum_battle || 0) > nowB) { const lv = getMetaLv("drum_battle", 5); st.atk += lv * 18; st.def += lv * 8; }
+if ((c.activeBuffs.ring_nibelungen || 0) > nowB) { const lv = getMetaLv("ring_nibelungen", 5); st.atk += lv * 22; st.matk += lv * 22; }
+if ((c.activeBuffs.siegfried || 0) > nowB) { const lv = getMetaLv("siegfried", 5); st.def += lv * 12; st.mdef += lv * 15; }
 if ((c.activeBuffs.lullaby || 0) > nowB) { st.flee += 15; }
 if ((c.activeBuffs.into_the_abyss || 0) > nowB) { st.matk += 30; }
 if ((c.activeBuffs.marionette_control || 0) > nowB) {
@@ -6025,32 +6092,103 @@ if ((c.activeBuffs.marionette_control || 0) > nowB) {
   st.crit += 5;
 }
 if ((c.activeBuffs.hermode_wand || 0) > nowB) {
-  const lv = Math.max(1, sk.hermode_wand || 3);
+  const lv = getMetaLv("hermode_wand", 3);
   st.mdef = (st.mdef || 0) + lv * 8;
   st.flee += lv * 4;
   st.maxHp += lv * 200;
 }
-if ((c.activeBuffs.apple_of_idun || 0) > nowB) { const lv = Math.max(1, sk.apple_of_idun || 8); st.maxHp += lv * 250; }
-if ((c.activeBuffs.poems_bragi || 0) > nowB) { const lv = Math.max(1, sk.poems_bragi || 8); st.matk += lv * 10; }
-if ((c.activeBuffs.whistle || 0) > nowB) { const lv = Math.max(1, sk.whistle || 8); st.flee += lv * 4; st.luckyDodge = (st.luckyDodge || 1) + lv; }
-if ((c.activeBuffs.kiss_of_fortune || 0) > nowB) { const lv = Math.max(1, sk.kiss_of_fortune || 8); st.crit += lv * 2; }
-if ((c.activeBuffs.humming || 0) > nowB) { const lv = Math.max(1, sk.humming || 8); st.hit += lv * 4; st.atk += lv * 5; }
-if ((c.activeBuffs.service_for_you || 0) > nowB) { const lv = Math.max(1, sk.service_for_you || 8); st.maxSp += lv * 100; st.spRegen = (st.spRegen || 1) + Math.floor(lv * 1.5); }
-if ((c.activeBuffs.moonlight_serenade || 0) > nowB) { const lv = Math.max(1, sk.moonlight_serenade || 5); st.matk += lv * 22; }
-if ((c.activeBuffs.symphony_of_lover || 0) > nowB) { const lv = Math.max(1, sk.symphony_of_lover || 5); st.mdef = (st.mdef || 0) + lv * 10; st.matk += lv * 14; }
-if ((c.activeBuffs.lerad_dew || 0) > nowB) { const lv = Math.max(1, sk.lerad_dew || 5); st.maxHp += lv * 500; }
-if ((c.activeBuffs.mana_song || 0) > nowB) { const lv = Math.max(1, sk.mana_song || 5); st.maxSp += lv * 150; st.spRegen = (st.spRegen || 1) + lv * 4; }
-if ((c.activeBuffs.dance_with_warg || 0) > nowB) { const lv = Math.max(1, sk.dance_with_warg || 5); st.atk += lv * 20; }
-if ((c.activeBuffs.song_of_abundance || 0) > nowB) { const lv = Math.max(1, sk.song_of_abundance || 5); st.atk += lv * 24; st.matk += lv * 24; }
-if ((c.activeBuffs.war_cry_beyond || 0) > nowB) { const lv = Math.max(1, sk.war_cry_beyond || 5); st.atk += lv * 22; st.maxHp += lv * 600; }
-if ((c.activeBuffs.sinking_melody || 0) > nowB) { const lv = Math.max(1, sk.sinking_melody || 5); st.matk += lv * 22; st.mdef = (st.mdef || 0) + lv * 12; }
-if ((c.activeBuffs.saturday_night_fever || 0) > nowB) { const lv = Math.max(1, sk.saturday_night_fever || 5); st.atk += lv * 32; st.crit += lv * 4; st.def = Math.max(0, st.def - 15); }
-if ((c.activeBuffs.unlimited_humming_voice || 0) > nowB) { const lv = Math.max(1, sk.unlimited_humming_voice || 5); st.matk += lv * 26; st.hit += lv * 8; }
-if ((c.activeBuffs.windmill_rush || 0) > nowB) { const lv = Math.max(1, sk.windmill_rush || 5); st.atk += lv * 18; }
-if ((c.activeBuffs.echo_song || 0) > nowB) { const lv = Math.max(1, sk.echo_song || 5); st.def += lv * 10; }
-if ((c.activeBuffs.harmonize || 0) > nowB) { const lv = Math.max(1, sk.harmonize || 5); st.atk += lv * 15; st.matk += lv * 15; st.def += lv * 8; st.mdef = (st.mdef || 0) + lv * 8; st.hit += lv * 6; st.flee += lv * 6; }
-if ((c.activeBuffs.gloomy_day || 0) > nowB) { const lv = Math.max(1, sk.gloomy_day || 5); st.atk += lv * 28; st.hit += lv * 8; st.flee = Math.max(1, st.flee - 15); }
+if ((c.activeBuffs.lerad_dew || 0) > nowB) { const lv = getMetaLv("lerad_dew", 5); st.maxHp += lv * 500; }
+if ((c.activeBuffs.mana_song || 0) > nowB) { const lv = getMetaLv("mana_song", 5); st.maxSp += lv * 150; st.spRegen = (st.spRegen || 1) + lv * 4; }
+if ((c.activeBuffs.dance_with_warg || 0) > nowB) { const lv = getMetaLv("dance_with_warg", 5); st.atk += lv * 20; }
+if ((c.activeBuffs.song_of_abundance || 0) > nowB) { const lv = getMetaLv("song_of_abundance", 5); st.atk += lv * 24; st.matk += lv * 24; }
+if ((c.activeBuffs.war_cry_beyond || 0) > nowB) { const lv = getMetaLv("war_cry_beyond", 5); st.atk += lv * 22; st.maxHp += lv * 600; }
+if ((c.activeBuffs.sinking_melody || 0) > nowB) { const lv = getMetaLv("sinking_melody", 5); st.matk += lv * 22; st.mdef = (st.mdef || 0) + lv * 12; }
+if ((c.activeBuffs.saturday_night_fever || 0) > nowB) { const lv = getMetaLv("saturday_night_fever", 5); st.atk += lv * 32; st.crit += lv * 4; st.def = Math.max(0, st.def - 15); }
+if ((c.activeBuffs.unlimited_humming_voice || 0) > nowB) { const lv = getMetaLv("unlimited_humming_voice", 5); st.matk += lv * 26; st.hit += lv * 8; }
+if ((c.activeBuffs.gloomy_day || 0) > nowB) { const lv = getMetaLv("gloomy_day", 5); st.atk += lv * 28; st.hit += lv * 8; st.flee = Math.max(1, st.flee - 15); }
+
+// 2. 二轉獨奏光環（吃施放者基礎白字素質 ×1.5 倍率紅利）
+if ((c.activeBuffs.apple_of_idun || 0) > nowB) {
+  const lv = getMetaLv("apple_of_idun", 8);
+  const cVit = getMetaStat("apple_of_idun", "VIT");
+  const hpPctBonus = Math.floor(cVit / 10) * 0.015;
+  st.maxHp = Math.floor((st.maxHp + lv * 250) * (1 + hpPctBonus));
 }
+if ((c.activeBuffs.poems_bragi || 0) > nowB) {
+  const lv = getMetaLv("poems_bragi", 8);
+  const cDex = getMetaStat("poems_bragi", "DEX");
+  const matkPctBonus = Math.floor(cDex / 10) * 0.015;
+  st.matk = Math.floor((st.matk + lv * 10) * (1 + matkPctBonus));
+}
+if ((c.activeBuffs.whistle || 0) > nowB) {
+  const lv = getMetaLv("whistle", 8);
+  const cAgi = getMetaStat("whistle", "AGI");
+  const cLuk = getMetaStat("whistle", "LUK");
+  st.flee += lv * 4 + Math.floor(Math.floor(cAgi / 10) * 1.5);
+  st.luckyDodge = (st.luckyDodge || 1) + lv + Math.floor(cLuk / 10);
+}
+if ((c.activeBuffs.kiss_of_fortune || 0) > nowB) {
+  const lv = getMetaLv("kiss_of_fortune", 8);
+  const cLuk = getMetaStat("kiss_of_fortune", "LUK");
+  st.crit += lv * 2 + Math.floor(Math.floor(cLuk / 10) * 1.5);
+}
+if ((c.activeBuffs.humming || 0) > nowB) {
+  const lv = getMetaLv("humming", 8);
+  const cDex = getMetaStat("humming", "DEX");
+  const atkPctBonus = Math.floor(cDex / 10) * 0.015;
+  st.hit += lv * 4 + Math.floor(Math.floor(cDex / 10) * 1.5);
+  st.atk = Math.floor((st.atk + lv * 5) * (1 + atkPctBonus));
+}
+if ((c.activeBuffs.service_for_you || 0) > nowB) {
+  const lv = getMetaLv("service_for_you", 8);
+  const cInt = getMetaStat("service_for_you", "INT");
+  const spPctBonus = Math.floor(cInt / 10) * 0.015;
+  st.maxSp = Math.floor((st.maxSp + lv * 100) * (1 + spPctBonus));
+  st.spRegen = (st.spRegen || 1) + Math.floor(lv * 1.5) + Math.floor(cInt / 10);
+  st._spCostReducePct = Math.min(0.40, Math.floor(cInt / 10) * 0.015);
+}
+
+// 3. 三轉獨奏曲（吃施放者基礎白字主素質 + JobLv/50 成長）
+if ((c.activeBuffs.moonlight_serenade || 0) > nowB) {
+  const lv = getMetaLv("moonlight_serenade", 5);
+  const cInt = getMetaStat("moonlight_serenade", "INT");
+  const jRatio = getMetaJobRatio("moonlight_serenade");
+  st.matk += lv * 22 + Math.floor((cInt / 8) * jRatio) * 3;
+}
+if ((c.activeBuffs.symphony_of_lover || 0) > nowB) {
+  const lv = getMetaLv("symphony_of_lover", 5);
+  const cInt = getMetaStat("symphony_of_lover", "INT");
+  const jRatio = getMetaJobRatio("symphony_of_lover");
+  st.mdef = (st.mdef || 0) + lv * 10 + Math.floor(cInt / 10);
+  st.matk += lv * 14 + Math.floor((cInt / 8) * jRatio) * 2;
+}
+if ((c.activeBuffs.windmill_rush || 0) > nowB) {
+  const lv = getMetaLv("windmill_rush", 5);
+  const cDex = getMetaStat("windmill_rush", "DEX");
+  const jRatio = getMetaJobRatio("windmill_rush");
+  st.atk += lv * 18 + Math.floor((cDex / 8) * jRatio) * 3;
+}
+if ((c.activeBuffs.echo_song || 0) > nowB) {
+  const lv = getMetaLv("echo_song", 5);
+  const cVit = getMetaStat("echo_song", "VIT");
+  const jRatio = getMetaJobRatio("echo_song");
+  st.def += lv * 10 + Math.floor((cVit / 8) * jRatio) * 2;
+}
+if ((c.activeBuffs.harmonize || 0) > nowB) {
+  const lv = getMetaLv("harmonize", 5);
+  const cInt = getMetaStat("harmonize", "INT");
+  const cDex = getMetaStat("harmonize", "DEX");
+  const jRatio = getMetaJobRatio("harmonize");
+  const harmStatAdd = Math.floor(((cInt + cDex) / 16) * jRatio) * 2;
+  st.atk += lv * 15 + harmStatAdd;
+  st.matk += lv * 15 + harmStatAdd;
+  st.def += lv * 8 + Math.floor(harmStatAdd / 2);
+  st.mdef = (st.mdef || 0) + lv * 8 + Math.floor(harmStatAdd / 2);
+  st.hit += lv * 6 + Math.floor(harmStatAdd / 2);
+  st.flee += lv * 6 + Math.floor(harmStatAdd / 2);
+}
+}
+
 if (c.activeBuffs && (c.activeBuffs.chem_protect_helm || 0) > Date.now()) { const lv = Math.max(1, sk.chem_protect_helm || 5); st.mdef = (st.mdef || 0) + lv * 4; }
 if (c.activeBuffs && (c.activeBuffs.chem_protect_shield || 0) > Date.now()) { const lv = Math.max(1, sk.chem_protect_shield || 5); st.def += lv * 5; }
 if (c.activeBuffs && (c.activeBuffs.chem_protect_armor || 0) > Date.now()) { const lv = Math.max(1, sk.chem_protect_armor || 5); st.maxHp += lv * 200; }
@@ -6336,16 +6474,27 @@ const spd = ((sk.twohand_quicken && c.activeBuffs && (c.activeBuffs.twohand_quic
 ((sk.berserk && c.activeBuffs && (c.activeBuffs.berserk || 0) > Date.now()) ? 0.09 : 0) +
 ((c.activeBuffs && (c.activeBuffs.wind_walk || 0) > Date.now()) ? Math.max(1, sk.wind_walk || 5) * 0.005 : 0) + ((c.activeBuffs && (c.activeBuffs.sincere_faith || 0) > Date.now()) ? Math.max(1, sk.sincere_faith || 5) * 0.02 : 0) +
 ((sk.fear_breeze && c.activeBuffs && (c.activeBuffs.fear_breeze || 0) > Date.now()) ? sk.fear_breeze * 0.02 : 0) + ((sk.calamity_gale && c.activeBuffs && (c.activeBuffs.calamity_gale || 0) > Date.now()) ? sk.calamity_gale * 0.015 : 0) + ((sk.wild_walk && c.activeBuffs && (c.activeBuffs.wild_walk || 0) > Date.now()) ? sk.wild_walk * 0.015 : 0) + (sk.swing_dance || 0) * 0.025 +
-((c.activeBuffs && (c.activeBuffs.swing_dance || 0) > Date.now()) ? Math.max(1, sk.swing_dance || 5) * 0.02 : 0) + (sk.longing_for_freedom || 0) * 0.015 +
-((c.activeBuffs && (c.activeBuffs.dance_with_warg || 0) > Date.now()) ? Math.max(1, sk.dance_with_warg || 5) * 0.015 : 0) + Math.max(((c.activeBuffs && (c.activeBuffs.inc_agi || 0) > Date.now()) ? Math.max(1, sk.inc_agi || 10) * 0.015 : 0), ((c.activeBuffs && (c.activeBuffs.canto_candidus || 0) > Date.now()) ? Math.max(1, sk.canto_candidus || 3) * 0.02 : 0)) + ((c.activeBuffs && (c.activeBuffs.suffragium || 0) > Date.now()) ? Math.max(1, sk.suffragium || 3) * 0.015 : 0) + ((c.activeBuffs && (c.activeBuffs.sacrament || 0) > Date.now()) ? Math.max(1, sk.sacrament || 5) * 0.02 : 0) +
+((c.activeBuffs && (c.activeBuffs.swing_dance || 0) > Date.now()) ? (
+  (((c._buffMeta && c._buffMeta.swing_dance && c._buffMeta.swing_dance.lv) || Math.max(1, sk.swing_dance || 5)) * 0.02) +
+  (Math.floor((((c._buffMeta && c._buffMeta.swing_dance && c._buffMeta.swing_dance.stats && c._buffMeta.swing_dance.stats.AGI) || (c.stats && c.stats.AGI) || 1) / 8) * (((c._buffMeta && c._buffMeta.swing_dance && c._buffMeta.swing_dance.jobLv) || c.jobLv || 50) / 50)) * 0.004)
+) : 0) + (sk.longing_for_freedom || 0) * 0.015 +
+((c.activeBuffs && (c.activeBuffs.dance_with_warg || 0) > Date.now()) ? (((c._buffMeta && c._buffMeta.dance_with_warg && c._buffMeta.dance_with_warg.lv) || Math.max(1, sk.dance_with_warg || 5)) * 0.015) : 0) +
+Math.max(((c.activeBuffs && (c.activeBuffs.inc_agi || 0) > Date.now()) ? Math.max(1, sk.inc_agi || 10) * 0.015 : 0), ((c.activeBuffs && (c.activeBuffs.canto_candidus || 0) > Date.now()) ? Math.max(1, sk.canto_candidus || 3) * 0.02 : 0)) + ((c.activeBuffs && (c.activeBuffs.suffragium || 0) > Date.now()) ? Math.max(1, sk.suffragium || 3) * 0.015 : 0) + ((c.activeBuffs && (c.activeBuffs.sacrament || 0) > Date.now()) ? Math.max(1, sk.sacrament || 5) * 0.02 : 0) +
 ((c.activeBuffs && (c.activeBuffs.adrenaline_rush || 0) > Date.now()) ? Math.max(1, sk.adrenaline_rush || 5) * 0.025 : 0) + ((c.activeBuffs && (c.activeBuffs.full_adrenaline || 0) > Date.now()) ? 0.06 : 0) + (sk.study || 0) * 0.01 +
 ((sk.cart_boost && c.activeBuffs && (c.activeBuffs.cart_boost || 0) > Date.now()) ? 0.06 : 0) + ((sk.mado_accel && c.activeBuffs && (c.activeBuffs.mado_accel || 0) > Date.now()) ? sk.mado_accel * 0.02 : 0) + (sk.auto_shadow_spell || 0) * 0.015 + (sk.illusion_shadow || 0) * 0.02 + (sk.radius || 0) * 0.015 +
 (sk.cart_remodeling || 0) * 0.015 + ((sk.cart_boost_genetic && c.activeBuffs && (c.activeBuffs.cart_boost_genetic || 0) > Date.now()) ? sk.cart_boost_genetic * 0.015 : 0) + ((sk.hallucination_drug && c.activeBuffs && (c.activeBuffs.hallucination_drug || 0) > Date.now()) ? 0.04 : 0) + (sk.mado_hover_slide || 0) * 0.015 + ((sk.berserk_pitcher && c.activeBuffs && (c.activeBuffs.berserk_pitcher || 0) > Date.now()) ? 0.04 : 0) + (sk.free_cast || 0) * 0.015 + ((c.activeBuffs && (c.activeBuffs.memorize || 0) > Date.now()) ? 0.08 : 0) +
 ((c.activeBuffs && (c.activeBuffs.summon_ventus || 0) > Date.now()) ? 0.03 : 0) + ((c.activeBuffs && (c.activeBuffs.summon_procella || 0) > Date.now()) ? 0.04 : 0) + (sk.plagiarism || 0) * 0.01 +
 ((c.activeBuffs && (c.activeBuffs.bloody_lust || 0) > Date.now()) ? 0.03 : 0) +
 
-((c.activeBuffs && (c.activeBuffs.poems_bragi || 0) > Date.now()) ? Math.max(1, sk.poems_bragi || 8) * 0.015 : 0) +
-((c.activeBuffs && (c.activeBuffs.assassin_cross || 0) > Date.now() && !["bard", "clown", "minstrel", "troubadour"].includes(c.job)) ? Math.max(1, sk.assassin_cross || 8) * 0.02 : 0) -
+((c.activeBuffs && (c.activeBuffs.poems_bragi || 0) > Date.now()) ? (
+  (((c._buffMeta && c._buffMeta.poems_bragi && c._buffMeta.poems_bragi.lv) || Math.max(1, sk.poems_bragi || 8)) * 0.015) +
+  (Math.floor((((c._buffMeta && c._buffMeta.poems_bragi && c._buffMeta.poems_bragi.stats && c._buffMeta.poems_bragi.stats.INT) || (c.stats && c.stats.INT) || 1) / 5)) * 0.0025)
+) : 0) +
+((c.activeBuffs && (c.activeBuffs.assassin_cross || 0) > Date.now() && !["bard", "clown", "minstrel", "troubadour"].includes(c.job)) ? (
+  (((c._buffMeta && c._buffMeta.assassin_cross && c._buffMeta.assassin_cross.lv) || Math.max(1, sk.assassin_cross || 8)) * 0.02) +
+  (Math.floor((((c._buffMeta && c._buffMeta.assassin_cross && c._buffMeta.assassin_cross.stats && c._buffMeta.assassin_cross.stats.AGI) || (c.stats && c.stats.AGI) || 1) / 10)) * 0.004)
+) : 0) -
+
 ((c.activeBuffs && (c.activeBuffs.gloomy_day || 0) > Date.now()) ? 0.04 : 0) -
 ((c.activeBuffs && (c.activeBuffs.mental_strength || 0) > Date.now()) ? 0.06 : 0);
 
