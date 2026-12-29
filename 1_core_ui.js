@@ -7484,12 +7484,56 @@ setInterval(renderPlagiarismSelector, 400);
     unequipSlot._protectWrapped = true;
   }
 
+  function auditAllCharsEquipCompliance() {
+    try {
+      if (typeof state === "undefined" || !Array.isArray(state.chars) || typeof window.checkCharCanEquip !== "function") return;
+      let anyStripped = false;
+      state.chars.forEach(function (c, cIdx) {
+        if (!c || !c.equip) return;
+        const stripped = [];
+        Object.keys(c.equip).forEach(function (sl) {
+          const eqIt = c.equip[sl];
+          if (!eqIt) return;
+          const chk = window.checkCharCanEquip(c, eqIt.dbId);
+          if (!chk.ok) {
+            const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eqIt.dbId; }) : null;
+            stripped.push((eqIt.refine > 0 ? "+" + eqIt.refine + " " : "") + (dbObj ? dbObj.name : eqIt.dbId));
+            if (Array.isArray(state.invEq)) {
+              const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+              state.invEq.push({
+                uid: newUid,
+                dbId: eqIt.dbId,
+                refine: eqIt.refine || 0,
+                cards: Array.isArray(eqIt.cards) ? eqIt.cards.slice() : [],
+                _unequipped: true
+              });
+            }
+            delete c.equip[sl];
+            anyStripped = true;
+          }
+        });
+        if (stripped.length > 0 && typeof addLog === "function") {
+          addLog(cIdx, "🛡️ 【裝備合規巡檢】已自動將【" + c.name + "】不符合目前職業／等級條件的裝備：【" + stripped.join("、") + "】卸回共用倉庫！", "log-sys");
+        }
+      });
+      if (anyStripped) {
+        const win = document.getElementById("ro-classic-mid-win");
+        if (win) win.dataset.lastSig = "";
+        if (typeof saveAll === "function") saveAll(true);
+        if (typeof renderUI === "function") renderUI();
+      }
+    } catch (e) {}
+  }
+  window.auditAllCharsEquipCompliance = auditAllCharsEquipCompliance;
+
   wrapEquipItem();
   wrapUnequipSlot();
+  setTimeout(auditAllCharsEquipCompliance, 700);
   setInterval(function () {
     wrapEquipItem();
     wrapUnequipSlot();
   }, 500);
 })();
+
 
 

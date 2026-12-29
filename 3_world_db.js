@@ -3385,9 +3385,10 @@ return { ok: false, msg: "❌ 等級不足：【" + eqName + "】需要 Base Lv.
 if (sp.reqRebirth && !c.isRebirth && curTier < 3) {
 return { ok: false, msg: "❌ 轉生限制：【" + eqName + "】需要完成「華爾基里轉生」後方可裝備！" };
 }
-if (sp.reqTier && curTier < sp.reqTier && !c.isRebirth) {
+if (sp.reqTier && curTier < sp.reqTier) {
 return { ok: false, msg: "❌ 階級限制：【" + eqName + "】需要達成「" + sp.reqTier + "轉」以上職業才可裝備！" };
 }
+
 if (Array.isArray(sp.jobs) && sp.jobs.length > 0) {
 if (!sp.jobs.includes(c.job)) {
 return { ok: false, msg: "❌ 職業不符：【" + eqName + "】僅限「" + sp.label + "」裝備！" };
