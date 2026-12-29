@@ -5324,8 +5324,10 @@ function calcEquipSellPrice(it) {
 const db = (typeof EQ_DB !== "undefined" && it) ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
 const power = db ? ((db.atk || 0) + (db.matk || 0) + (db.def || 0) * 2) : 30;
 const baseVal = Math.max(250, Math.floor(power * 4.5) + (it.refine || 0) * 600);
-return hasMerchantDiscount() ? Math.floor(baseVal * 1.24) : baseVal;
+const sellMult = (window.RO_ECONOMY && window.RO_ECONOMY.merchantSellRate) || 1.24;
+return hasMerchantDiscount() ? Math.floor(baseVal * sellMult) : baseVal;
 }
+
 function ensureAllShopEquipsInDB() {
   if (typeof EQ_DB === "undefined" || !Array.isArray(EQ_DB) || !Array.isArray(SHOP_CATALOG)) return;
   SHOP_CATALOG.forEach(function (item) {
@@ -8359,8 +8361,7 @@ setInterval(runAutoSellJunkTick, 3000);
       for (var d = 0; d < dropKills; d++) {
         var dIdx = d % normalMobs.length;
         var dMb = normalMobs[dIdx];
-        sumZeny += Math.floor((dMb.zeny || 10) * 3.5);
-
+        sumZeny += typeof window.calcMobZenyDrop === "function" ? window.calcMobZenyDrop(dMb.zeny) : Math.floor((dMb.zeny || 10) * 3.5);
 
         if (dMb.eq && Math.random() < 0.008 && Array.isArray(state.invEq)) {
           var offEqPick = Array.isArray(dMb.eq) ? dMb.eq[Math.floor(Math.random() * dMb.eq.length)] : dMb.eq;

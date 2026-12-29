@@ -801,7 +801,8 @@
                     killedPack++;
                     bonusExp += pm.exp || 0;
                     bonusJexp += pm.jexp || 0;
-                    bonusZeny += Math.floor((pm.zeny || 0) * 3.5);
+                    bonusZeny += typeof window.calcMobZenyDrop === "function" ? window.calcMobZenyDrop(pm.zeny) : Math.floor((pm.zeny || 0) * 3.5);
+
 
                     // 伴隨小怪完整掉寶判定（卡片 / 裝備 / 神之金屬與鋁 / 雜物折現，嚴禁誤賣礦石與裝備）
                     const dName = pm.drop || "";

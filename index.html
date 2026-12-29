@@ -550,9 +550,10 @@ mobs[idx].curHp -= dmg;
 if (mobs[idx].curHp <= 0) {
 c._deathStreak = 0;
 const m = mobs[idx];
-const zGain = Math.max(1, Math.floor((m.zeny || 10) * 3.5));
+const zGain = typeof window.calcMobZenyDrop === "function" ? window.calcMobZenyDrop(m.zeny) : Math.floor((m.zeny || 10) * 3.5);
 addLog(idx, "擊倒【" + m.name + "】！Zeny +" + zGain);
 state.zeny += zGain;
+
 
 const killer = state.chars[idx];
 const myPid = killer.partyId === undefined ? 1 : killer.partyId;
