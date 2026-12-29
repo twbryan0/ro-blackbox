@@ -1719,7 +1719,14 @@ if (it && openEqSlotDesc === k) {
   if (eqRoSpec) {
     descBox.appendChild(mk("div", "color:#93c5fd;margin-top:2px;", "📋 Lv." + (eqRoSpec.reqLv || 1) + (eqRoSpec.reqRebirth ? "·需轉生" : "") + "｜" + eqRoSpec.label));
   }
+  const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[cleanEqLabel]) ? window.NEW_EQUIPS[cleanEqLabel] : null;
+  if (newEqSpec && newEqSpec.specialDesc) {
+    descBox.appendChild(mk("div", "color:#e879f9;margin-top:2px;font-weight:bold;", "✨ " + newEqSpec.specialDesc));
+  } else if (db && db.desc) {
+    descBox.appendChild(mk("div", "color:#cbd5e1;margin-top:2px;", "📝 " + db.desc.replace(/^【[^】]+】/, "")));
+  }
   if (Array.isArray(it.cards) && it.cards.length > 0) {
+
 
     it.cards.forEach(function (cid) {
       const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : { name: cid, desc: "" };
@@ -5089,13 +5096,15 @@ const SHOP_CATALOG = [
   { cat: "consume", type: "awake", name: "覺醒/菠色克藥水組 (10瓶)", price: 3500, reqTier: 2, desc: "【需二轉】消耗品｜軍用高濃度活力藥水包（補充紅水 ×10 與藍水 ×5）" },
   { cat: "consume", type: "pot10", name: "冒險者綜合回復箱 (10瓶)", price: 900, desc: "消耗品｜新手冒險者緊急補給箱（直接補充回復藥水 ×10）" },
 
-   // 2. 武器 (weapon) — 一轉入門全武器（嚴格對齊 STRICT_EQ_SPECS）
+   // 2. 武器 (weapon) — 一轉入門 ➔ 二轉中階 ➔ 轉生進階全武器（嚴格對齊 STRICT_EQ_SPECS）
   { cat: "weapon", eqName: "短劍", name: "短劍 [4]", price: 2000, desc: "入門單手短劍｜ATK +17 ｜ 4 洞（初心者/劍/法/弓/盜/商）" },
   { cat: "weapon", eqName: "長柄短劍", name: "長柄短劍 [3]", price: 8500, desc: "入門單手短劍｜ATK +39 ｜ 3 洞（初心者/劍/法/弓/盜/商）" },
   { cat: "weapon", eqName: "長劍", name: "長劍 [3]", price: 9500, desc: "入門單手劍｜ATK +49 ｜ 3 洞（劍士/盜賊/商人系）" },
   { cat: "weapon", eqName: "長矛", name: "長矛 [3]", price: 10500, desc: "入門長矛｜ATK +44 ｜ 3 洞（劍士/騎士/十字軍系）" },
   { cat: "weapon", eqName: "手杖", name: "手杖 [3]", price: 9000, desc: "入門單手法杖｜ATK +15, MATK +30 ｜ 3 洞（初心者/魔法師/服事系）" },
+  { cat: "weapon", eqName: "長杖", name: "長杖 [2]", price: 14000, desc: "入門單手法杖｜ATK +40, MATK +70 ｜ 2 洞（魔法師/服事系）" },
   { cat: "weapon", eqName: "弓", name: "弓 [4]", price: 7500, desc: "入門雙手弓｜ATK +15, HIT +8 ｜ 4 洞（弓箭手/盜賊系）" },
+  { cat: "weapon", eqName: "短弓", name: "短弓 [2]", price: 9500, desc: "入門雙手弓｜ATK +30, HIT +8 ｜ 2 洞（弓箭手/盜賊系）" },
   { cat: "weapon", eqName: "十字弓", name: "十字弓 [3]", price: 12000, desc: "入門雙手弓｜ATK +65, HIT +12 ｜ 3 洞（弓箭手/盜賊系）" },
   { cat: "weapon", eqName: "鐵錘", name: "鐵錘 [3]", price: 9500, desc: "入門單手鈍器｜ATK +59 ｜ 3 洞（初心者/劍士/服事/商人系）" },
   { cat: "weapon", eqName: "戰斧", name: "戰斧 [3]", price: 11000, desc: "入門單手斧｜ATK +75 ｜ 3 洞（初心者/劍士/商人系）" },
@@ -5103,56 +5112,94 @@ const SHOP_CATALOG = [
   { cat: "weapon", eqName: "雙手巨劍", name: "雙手巨劍 [2]", price: 25000, reqTier: 2, desc: "【需二轉】中階雙手劍｜ATK +160 ｜ 2 洞（劍士/騎士/十字軍系）" },
   { cat: "weapon", eqName: "三叉戟", name: "三叉戟 [3]", price: 32000, reqTier: 2, desc: "【需二轉】中階雙手長矛｜ATK +150, HIT +10 ｜ 3 洞（劍士/騎士/十字軍系）" },
   { cat: "weapon", eqName: "魯特琴", name: "魯特琴 [2]", price: 30000, reqTier: 2, desc: "【需二轉】中階樂器｜ATK +105, MATK +80 ｜ 2 洞（詩人/藝人/宮廷/吟遊）" },
-  { cat: "weapon", eqName: "女王的鞭子", name: "女王的鞭子 [2]", price: 31000, reqRebirth: true, desc: "【需轉生】進階鞭子｜ATK +150, MATK +85 ｜ 2 洞（冷豔舞姬/浪跡/絢麗舞者）" },
   { cat: "weapon", eqName: "虎爪拳套", name: "虎爪拳套 [2]", price: 34000, reqTier: 2, desc: "【需二轉】中階拳套｜ATK +115, CRIT +10 ｜ 2 洞（武道家/宗師/修羅/聖裁者）" },
+  { cat: "weapon", eqName: "連擊拳套", name: "連擊拳套 [3]", price: 46000, reqTier: 2, desc: "【需二轉】中階攻速拳套｜ATK +30, HIT +15, ASPD +5% ｜ 3 洞（武道家/宗師/修羅/聖裁者）" },
   { cat: "weapon", eqName: "騎士長矛", name: "騎士長矛 [1]", price: 42000, reqTier: 2, desc: "【需二轉】中階單手長矛｜ATK +165, DEF +5 ｜ 1 洞（騎士/十字軍系）" },
   { cat: "weapon", eqName: "大馬士革短劍", name: "大馬士革短劍 [2]", price: 28000, reqTier: 2, desc: "【需二轉】中階單手短劍｜ATK +118 ｜ 2 洞（初心者/劍/法/弓/盜/商）" },
+  { cat: "weapon", eqName: "破甲短錐", name: "破甲短錐 [1]", price: 62000, reqTier: 2, desc: "【需二轉】無視防禦短劍｜ATK +80, CRIT +15 ｜ 1 洞（劍士/盜賊/商人系）" },
   { cat: "weapon", eqName: "拳刃", name: "拳刃 [2]", price: 26000, reqTier: 2, desc: "【需二轉】中階雙手拳刃｜ATK +148, CRIT +12 ｜ 2 洞（刺客/十字刺客/斬首/影武）" },
+  { cat: "weapon", eqName: "血淚拳刃", name: "血淚拳刃 [2]", price: 48000, reqTier: 2, desc: "【需二轉】出血雙手拳刃｜ATK +120, CRIT +12 ｜ 2 洞（刺客/十字刺客/斬首/影武）" },
+  { cat: "weapon", eqName: "刺殺拳刃", name: "刺殺拳刃 [1]", price: 68000, reqTier: 2, desc: "【需二轉】人形特攻拳刃｜ATK +140, CRIT +18 ｜ 1 洞（刺客/十字刺客/斬首/影武）" },
   { cat: "weapon", eqName: "獵人之弓", name: "獵人之弓 [1]", price: 36000, reqTier: 2, desc: "【需二轉】中階雙手弓｜ATK +125, CRIT +12 ｜ 1 洞（獵人/神射手/遊俠/風鷹師）" },
-  { cat: "weapon", eqName: "巫師之杖", name: "巫師之杖 [2]", price: 32000, reqRebirth: true, desc: "【需轉生】進階單手法杖｜ATK +120, MATK +200 ｜ 2 洞（超魔導師/咒術/大魔導士）" },
+  { cat: "weapon", eqName: "紅蓮劍", name: "紅蓮劍 [2]", price: 54000, reqTier: 2, desc: "【需二轉】火屬性單手魔劍｜ATK +150, MATK +100 ｜ 2 洞（劍士/盜賊/商人系）" },
+  { cat: "weapon", eqName: "緋紅戰劍", name: "緋紅戰劍 [2]", price: 64000, reqTier: 2, desc: "【需二轉】高攻單手戰劍｜ATK +165, MATK +40 ｜ 2 洞（劍士/盜賊/商人系）" },
   { cat: "weapon", eqName: "聖言之書", name: "聖言之書 [2]", price: 44000, reqTier: 2, desc: "【需二轉】中階魔導書｜ATK +90, MATK +145 ｜ 2 洞（賢者/祭司進階系）" },
+  { cat: "weapon", eqName: "賢者日記", name: "賢者日記 [2]", price: 56000, reqTier: 2, desc: "【需二轉】攻速念咒魔書｜ATK +100, MATK +120, ASPD +5% ｜ 2 洞（賢者/智者/妖術/元素支配）" },
   { cat: "weapon", eqName: "雙手斧", name: "雙手斧 [2]", price: 38000, reqTier: 2, desc: "【需二轉】中階雙手巨斧｜ATK +185 ｜ 2 洞（劍士/商人系）" },
+  { cat: "weapon", eqName: "毀滅之斧", name: "毀滅之斧 [2]", price: 48000, reqTier: 2, desc: "【需二轉】重型雙手斧｜ATK +195, HIT +10 ｜ 2 洞（鐵匠/鍊金/機匠/基因系）" },
+  { cat: "weapon", eqName: "緋紅戰斧", name: "緋紅戰斧 [2]", price: 62000, reqTier: 2, desc: "【需二轉】高暴單手戰斧｜ATK +190, CRIT +12 ｜ 2 洞（劍士/商人二轉以上）" },
   { cat: "weapon", eqName: "亞爾特劍", name: "亞爾特劍 [2]", price: 68000, reqTier: 2, desc: "【需二轉】中階雙手劍｜ATK +170, CRIT +10 ｜ 2 洞（騎士/十字軍系）" },
-  { cat: "weapon", eqName: "剛尼爾長矛", name: "剛尼爾長矛 [2]", price: 75000, reqTier: 2, desc: "【需二轉】中階雙手長矛｜ATK +120, HIT +30 ｜ 2 洞（騎士/十字軍系）" },
-  { cat: "weapon", eqName: "刺殺拳刃", name: "刺殺拳刃 [1]", price: 68000, reqTier: 2, desc: "【需二轉】中階雙手拳刃｜ATK +140, CRIT +18 ｜ 1 洞（刺客/十字刺客/斬首/影武）" },
-  { cat: "weapon", eqName: "精靈弓", name: "精靈弓 [1]", price: 72000, reqRebirth: true, desc: "【需轉生】進階雙手弓｜ATK +160, HIT +20 ｜ 1 洞（神射手/遊俠/風鷹師）" },
-  { cat: "weapon", eqName: "元素魔杖", name: "元素魔杖 [2]", price: 78000, reqRebirth: true, desc: "【需轉生】進階單手法杖｜ATK +60, MATK +180 ｜ 2 洞（智者/妖術師/元素支配者）" },
-  { cat: "weapon", eqName: "大主教聖杖", name: "大主教聖杖 [2]", price: 76000, reqRebirth: true, desc: "【需轉生】進階單手權杖｜ATK +80, MATK +185, HP +500 ｜ 2 洞（神官/大主教/樞機主教）" },
-  { cat: "weapon", eqName: "狂暴颶風斧", name: "狂暴颶風斧 [1]", price: 85000, reqRebirth: true, desc: "【需轉生】進階雙手巨斧｜ATK +332, ASPD +8% ｜ 1 洞（轉生劍士/轉生商人系）" },
+  { cat: "weapon", eqName: "剛尼爾長矛", name: "剛尼爾長矛 [2]", price: 75000, reqTier: 2, desc: "【需二轉】風屬性雙手長矛｜ATK +120, HIT +30 ｜ 2 洞（騎士/十字軍系）" },
+   { cat: "weapon", eqName: "大駒短劍", name: "大駒短劍 [2]", price: 82000, reqRebirth: true, desc: "【需轉生·Lv.70】魔法技能+12%｜ATK +150, MATK +80 ｜ 2 洞（轉生全職業·初心者除外）" },
+  { cat: "weapon", eqName: "紫電雙手劍", name: "紫電雙手劍 [2]", price: 88000, reqRebirth: true, desc: "【需轉生·Lv.80】風屬性·水屬傷+15%｜ATK +220, CRIT +15 ｜ 2 洞（轉生劍士系）" },
+  { cat: "weapon", eqName: "長角之矛", name: "長角之矛 [2]", price: 78000, reqRebirth: true, desc: "【需轉生·Lv.65】聖屬性·惡魔/不死+15%｜ATK +150, HIT +15 ｜ 2 洞（轉生劍士系）" },
+  { cat: "weapon", eqName: "恰克蘭拳刃", name: "恰克蘭拳刃 [2]", price: 86000, reqRebirth: true, desc: "【需轉生·Lv.50】暴擊傷害+20%｜ATK +130, CRIT +25 ｜ 2 洞（十字刺客/斬首者/影武）" },
+  { cat: "weapon", eqName: "精靈弓", name: "精靈弓 [1]", price: 72000, reqRebirth: true, desc: "【需轉生·Lv.50】遠距離物傷+15%｜ATK +160, HIT +20 ｜ 1 洞（神射手/遊俠/風鷹師）" },
+  { cat: "weapon", eqName: "電子吉他", name: "電子吉他 [1]", price: 76000, reqRebirth: true, desc: "【需轉生·Lv.70】遠距/音波傷+12%｜ATK +110, MATK +95, ASPD +6% ｜ 1 洞（搞笑藝人/宮廷/吟遊）" },
+  { cat: "weapon", eqName: "女王的鞭子", name: "女王的鞭子 [2]", price: 68000, reqRebirth: true, desc: "【需轉生·Lv.65】遠距/舞蹈傷+8%｜ATK +150, MATK +85 ｜ 2 洞（冷豔舞姬/浪跡/絢麗舞者）" },
+  { cat: "weapon", eqName: "薔薇軟鞭", name: "薔薇軟鞭 [1]", price: 76000, reqRebirth: true, desc: "【需轉生·Lv.65】遠距/舞蹈傷+12%｜ATK +130, MATK +105, CRIT +12 ｜ 1 洞（冷豔舞姬/浪跡/絢麗舞者）" },
+  { cat: "weapon", eqName: "巫師之杖", name: "巫師之杖 [2]", price: 72000, reqRebirth: true, desc: "【需轉生·Lv.90】進階單手法杖｜ATK +120, MATK +200 ｜ 2 洞（超魔導師/咒術/大魔導士）" },
+  { cat: "weapon", eqName: "大巫師之杖", name: "大巫師之杖 [1]", price: 84000, reqRebirth: true, desc: "【需轉生·Lv.70】全魔法傷害+18%｜ATK +110, MATK +215 ｜ 1 洞（超魔導師/咒術/大魔導士）" },
+  { cat: "weapon", eqName: "毀滅之杖", name: "毀滅之杖 [2]", price: 92000, reqRebirth: true, desc: "【需轉生·Lv.80】魔法技能+15%｜ATK +60, MATK +210 ｜ 2 洞（超魔導師/咒術/大魔導士）" },
+  { cat: "weapon", eqName: "元素魔杖", name: "元素魔杖 [2]", price: 78000, reqRebirth: true, desc: "【需轉生·Lv.70】四元素魔傷+12%｜ATK +60, MATK +180 ｜ 2 洞（智者/妖術師/元素支配者）" },
+  { cat: "weapon", eqName: "大主教聖杖", name: "大主教聖杖 [2]", price: 76000, reqRebirth: true, desc: "【需轉生·Lv.80】治癒/聖光治療+20%｜ATK +80, MATK +185, HP +500 ｜ 2 洞（神官/大主教/樞機主教）" },
+  { cat: "weapon", eqName: "狂暴颶風斧", name: "狂暴颶風斧 [1]", price: 85000, reqRebirth: true, desc: "【需轉生·Lv.80】物理技能+15%｜ATK +332, ASPD +8% ｜ 1 洞（轉生劍士/轉生商人系）" },
 
   // 3. 盾牌 (shield)
   { cat: "shield", eqName: "木盾", name: "木盾 [1]", price: 2500, desc: "入門防禦盾牌｜DEF +10 ｜ 1 洞（全職業通用·含初心者）" },
   { cat: "shield", eqName: "圓盾", name: "圓盾 [1]", price: 6000, desc: "入門防禦盾牌｜DEF +20, HP +120 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "shield", eqName: "鐵盾", name: "鐵盾 [1]", price: 14000, desc: "入門重型盾牌｜DEF +30, HP +200 ｜ 1 洞（劍士/商人系）" },
   { cat: "shield", eqName: "鋼盾", name: "鋼盾 [1]", price: 28000, reqTier: 2, desc: "【需二轉】中階防禦盾牌｜DEF +40, MDEF +5 ｜ 1 洞（劍士/盜賊/商人系）" },
-  { cat: "shield", eqName: "巴基力亞鋼盾", name: "巴基力亞鋼盾 [1]", price: 65000, reqRebirth: true, desc: "【需轉生】進階重型盾牌｜DEF +80 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "shield", eqName: "薔薇鋼盾", name: "薔薇鋼盾 [1]", price: 56000, reqRebirth: true, desc: "【需轉生·Lv.65】BOSS減傷+10%｜DEF +55, HP +600 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "shield", eqName: "巴基力亞鋼盾", name: "巴基力亞鋼盾 [1]", price: 65000, reqTier: 2, desc: "【需二轉·Lv.65】重型神聖鋼盾｜DEF +80 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "shield", eqName: "白銀神盾", name: "白銀神盾 [1]", price: 78000, reqRebirth: true, desc: "【需轉生·Lv.80】全屬性減傷+10%｜DEF +60, HP +1200 ｜ 1 洞（轉生劍士/服事/商人系）" },
 
   // 4. 頭飾 (head)
   { cat: "head", eqName: "無邊帽", name: "無邊帽 [1]", price: 8000, desc: "入門頭上防具｜DEF +4, MDEF +2 ｜ 1 洞（全職業通用·含初心者）" },
+  { cat: "head", eqName: "海盜頭巾", name: "海盜頭巾 [1]", price: 9500, desc: "入門頭上防具｜DEF +3, ATK +8 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "head", eqName: "安全帽", name: "安全帽 [1]", price: 11000, desc: "入門高防頭飾｜DEF +10, HP +150 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "head", eqName: "聖誕帽", name: "聖誕帽 [1]", price: 12000, desc: "入門暴擊頭飾｜DEF +5, CRIT +6 ｜ 1 洞（全職業通用·含初心者）" },
   { cat: "head", eqName: "防風鏡", name: "防風鏡 [1]", price: 15000, reqTier: 2, desc: "【需二轉】中階頭中防具｜DEF +2, HIT +8 ｜ 1 洞（弓箭手/盜賊/商人系）" },
   { cat: "head", eqName: "蘋果頭飾", name: "蘋果頭飾", price: 22000, reqTier: 2, desc: "【需二轉】中階頭上防具｜DEF +3, HIT +12, CRIT +5（全職業通用·含初心者）" },
-  { cat: "head", eqName: "鐵釘口罩", name: "鐵釘口罩", price: 26000, reqTier: 2, desc: "【需二轉】中階頭下防具｜DEF +1, ATK +8（除初心者外全職業）" },
-  { cat: "head", eqName: "望遠鏡", name: "望遠鏡", price: 38000, reqRebirth: true, desc: "【需轉生】進階頭中防具｜DEF +2, ATK +10, HIT +15（弓箭手/盜賊/商人系）" },
+  { cat: "head", eqName: "鐵釘口罩", name: "鐵釘口罩", price: 26000, reqTier: 2, desc: "【需二轉·Lv.50】中階頭下防具｜DEF +1, ATK +8（除初心者外全職業）" },
+  { cat: "head", eqName: "幸運草咬花", name: "幸運草咬花", price: 32000, reqTier: 2, desc: "【需二轉·Lv.50】中階暴擊頭下｜ATK +10, CRIT +8（除初心者外全職業）" },
+  { cat: "head", eqName: "忍者卷軸", name: "忍者卷軸", price: 36000, reqTier: 2, desc: "【需二轉·Lv.60】中階魔攻頭下｜MATK +15, HIT +10（法師/服事/盜賊系）" },
+  { cat: "head", eqName: "望遠鏡", name: "望遠鏡", price: 38000, reqTier: 2, desc: "【需二轉】進階頭中防具｜DEF +2, ATK +10, HIT +15（弓箭手/盜賊/商人系）" },
+  { cat: "head", eqName: "太陽神頭盔", name: "太陽神頭盔 [1]", price: 68000, reqTier: 2, desc: "【需二轉·Lv.70】進階雙攻頭上｜DEF +12, ATK +25, MATK +25 ｜ 1 洞（劍士/商人系）" },
+  { cat: "head", eqName: "天使羽翼耳飾", name: "天使羽翼耳飾 [1]", price: 64000, reqTier: 2, desc: "【需二轉·Lv.70】進階雙攻頭中｜DEF +1, ATK +12, MATK +12, FLEE +10 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "head", eqName: "惡魔小翅膀", name: "惡魔小翅膀 [1]", price: 66000, reqTier: 2, desc: "【需二轉·Lv.70】進階物攻頭中｜DEF +1, ATK +18, CRIT +5 ｜ 1 洞（除初心者外全職業）" },
 
   // 5. 鎧甲 (armor)
   { cat: "armor", eqName: "棉襯衣", name: "棉襯衣 [1]", price: 3000, desc: "入門身體鎧甲｜DEF +10, HP +80 ｜ 1 洞（全職業通用·含初心者）" },
+  { cat: "armor", eqName: "絲質外袍", name: "絲質外袍 [1]", price: 8500, desc: "入門魔防外袍｜DEF +20, MATK +18, HP +180 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "armor", eqName: "聖職之衣", name: "聖職之衣 [1]", price: 11000, desc: "入門服事鎧甲｜DEF +40, MATK +15, HP +280 ｜ 1 洞（服事/祭司/武道家系）" },
   { cat: "armor", eqName: "鎖子甲", name: "鎖子甲 [1]", price: 15000, reqTier: 2, desc: "【需二轉】中階身體鎧甲｜DEF +55, HP +220 ｜ 1 洞（劍士/盜賊/商人系）" },
-  { cat: "armor", eqName: "秘銀鎖子甲", name: "秘銀鎖子甲 [1]", price: 36000, reqTier: 2, desc: "【需二轉】中階重型鎧甲｜DEF +62, MDEF +8 ｜ 1 洞（劍士/盜賊/商人系）" },
-  { cat: "armor", eqName: "奔跑鎧甲", name: "奔跑鎧甲 [1]", price: 58000, reqRebirth: true, desc: "【需轉生】進階身體鎧甲｜DEF +68, ATK +10, MATK +10 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "armor", eqName: "秘銀鎖子甲", name: "秘銀鎖子甲 [1]", price: 36000, reqTier: 2, desc: "【需二轉·Lv.40】中階重型鎧甲｜DEF +62, MDEF +8 ｜ 1 洞（劍士/盜賊/商人系）" },
+  { cat: "armor", eqName: "奔跑鎧甲", name: "奔跑鎧甲 [1]", price: 58000, reqRebirth: true, desc: "【需轉生·Lv.70】進階身體鎧甲｜DEF +68, ATK +10, MATK +10 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "armor", eqName: "巴基力鎧甲", name: "巴基力鎧甲 [1]", price: 78000, reqRebirth: true, desc: "【需轉生】全屬性減傷+8%·套裝雙攻+80｜DEF +55, ATK +25, HP +1500 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "armor", eqName: "魔王的外袍", name: "魔王的外袍 [1]", price: 82000, reqRebirth: true, desc: "【需轉生·Lv.80】魔傷+8%·套裝全傷+20%｜DEF +57, MATK +25, HP +1200 ｜ 1 洞（轉生全職業·初心者除外）" },
 
   // 6. 披肩 (garment)
   { cat: "garment", eqName: "披肩", name: "披肩 [1]", price: 9000, desc: "入門披肩防具｜DEF +7, FLEE(迴避) +6 ｜ 1 洞（全職業通用·含初心者）" },
   { cat: "garment", eqName: "斗篷", name: "斗篷 [1]", price: 22000, reqTier: 2, desc: "【需二轉】中階披肩防具｜DEF +13, FLEE +12 ｜ 1 洞（除初心者外全職業）" },
-  { cat: "garment", eqName: "羊毛圍巾", name: "羊毛圍巾 [1]", price: 42000, reqRebirth: true, desc: "【需轉生】進階披肩防具｜DEF +11 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "garment", eqName: "羊毛圍巾", name: "羊毛圍巾 [1]", price: 42000, reqRebirth: true, desc: "【需轉生·Lv.55】進階披肩防具｜DEF +11 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "garment", eqName: "代批之斗篷", name: "代批之斗篷 [1]", price: 68000, reqRebirth: true, desc: "【需轉生】無屬性減傷+10%｜DEF +16, FLEE +20, HP +500 ｜ 1 洞（轉生全職業·初心者除外）" },
 
   // 7. 鞋子 (shoes)
+  { cat: "shoes", eqName: "涼鞋", name: "涼鞋 [1]", price: 4500, desc: "入門輕便鞋子｜DEF +5, HP +50 ｜ 1 洞（全職業通用·含初心者/法師/服事）" },
   { cat: "shoes", eqName: "長靴", name: "長靴 [1]", price: 11000, desc: "入門鞋子防具｜DEF +16, HP +60 ｜ 1 洞（劍士/弓箭手/盜賊/商人系）" },
-  { cat: "shoes", eqName: "戰士長靴", name: "戰士長靴 [1]", price: 25000, reqTier: 2, desc: "【需二轉】中階鞋子防具｜DEF +20, HP +250 ｜ 1 洞（劍士/盜賊/商人系）" },
-  { cat: "shoes", eqName: "潮汐戰靴", name: "潮汐戰靴 [1]", price: 45000, reqRebirth: true, desc: "【需轉生】進階鞋子防具｜DEF +13 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "shoes", eqName: "戰士長靴", name: "戰士長靴 [1]", price: 25000, reqTier: 2, desc: "【需二轉·Lv.40】中階鞋子防具｜DEF +20, HP +250 ｜ 1 洞（劍士/盜賊/商人系）" },
+  { cat: "shoes", eqName: "潮汐戰靴", name: "潮汐戰靴 [1]", price: 45000, reqRebirth: true, desc: "【需轉生·Lv.55】進階鞋子防具｜DEF +13 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "shoes", eqName: "變形長靴", name: "變形長靴 [1]", price: 74000, reqRebirth: true, desc: "【需轉生·Lv.85】MaxHP/MaxSP+10%｜DEF +13, HP +800, FLEE +10 ｜ 1 洞（轉生全職業·初心者除外）" },
 
   // 8. 飾品 (acc)
   { cat: "acc", eqName: "髮夾", name: "髮夾 [1]", price: 14000, desc: "入門飾品｜ATK +5, MATK +5 ｜ 1 洞（全職業通用·含初心者）" },
-  { cat: "acc", eqName: "敏銳別針", name: "敏銳別針 [1]", price: 32000, reqTier: 2, desc: "【需二轉】中階飾品｜FLEE +10, CRIT +6 ｜ 1 洞（除初心者外全職業）" },
-  { cat: "acc", eqName: "力量戒指", name: "力量戒指 [1]", price: 48000, reqRebirth: true, desc: "【需轉生】進階飾品｜ATK +15, DEF +3 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "acc", eqName: "防禦戒指", name: "防禦戒指 [1]", price: 24000, reqTier: 2, desc: "【需二轉·Lv.20】中階生存飾品｜DEF +3, HP +150 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "acc", eqName: "敏銳別針", name: "敏銳別針 [1]", price: 32000, reqTier: 2, desc: "【需二轉·Lv.20】中階飾品｜FLEE +10, CRIT +6 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "acc", eqName: "力量戒指", name: "力量戒指 [1]", price: 48000, reqTier: 2, desc: "【需二轉·Lv.20】進階飾品｜ATK +15, DEF +3 ｜ 1 洞（除初心者外全職業）" },
+  { cat: "acc", eqName: "魔王的戒指", name: "魔王的戒指 [1]", price: 76000, reqRebirth: true, desc: "【需轉生·Lv.80】物/魔傷+6%·套裝全傷+20%｜ATK +22, MATK +22, CRIT +5 ｜ 1 洞（轉生全職業·初心者除外）" },
+  { cat: "acc", eqName: "專家戒指", name: "專家戒指 [1]", price: 78000, reqRebirth: true, desc: "【需轉生·Lv.85】技能傷害+6%｜ATK +18, MATK +18, HIT +15 ｜ 1 洞（轉生全職業·初心者除外）" },
+
 
 
   // 9. 箭矢 (arrow) — 每筒補充 500 支箭矢（射箭真實消耗支數，可重複購買囤積）
@@ -6754,9 +6801,15 @@ function renderVAuctionModal(onlyBody) {
           if (meta.db.sp) extraParts.push("MaxSP:+" + meta.db.sp);
           extraParts.push("洞:" + (meta.db.slots || 0));
           showDesc = extraParts.join(" ");
-          if (meta.db.desc) showDesc += " ｜ " + meta.db.desc.replace(/^【[^】]+】/, "");
+          const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[meta.rawName]) ? window.NEW_EQUIPS[meta.rawName] : null;
+          if (newEqSpec && newEqSpec.specialDesc) {
+            showDesc += " ｜ " + newEqSpec.specialDesc;
+          } else if (meta.db.desc) {
+            showDesc += " ｜ " + meta.db.desc.replace(/^【[^】]+】/, "");
+          }
         }
       }
+
       left.appendChild(mk("div", "color:#94a3b8;", showDesc));
 
       left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
@@ -7409,9 +7462,14 @@ window.renderBankWith12Cats = function () {
       }
       leftInfo.appendChild(titleLine);
       leftInfo.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", "ATK:" + (db.atk || 0) + " MATK:" + (db.matk || 0) + " DEF:" + (db.def || 0) + (cNames ? " | 插卡:" + cNames : "")));
+      const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[db.name]) ? window.NEW_EQUIPS[db.name] : null;
+      if (newEqSpec && newEqSpec.specialDesc) {
+        leftInfo.appendChild(mk("div", "font-size:10px;color:#e879f9;margin-top:2px;font-weight:bold;", "✨ " + newEqSpec.specialDesc));
+      }
       if (roSpec) {
         leftInfo.appendChild(mk("div", "font-size:10px;color:#93c5fd;margin-top:2px;", "📋 Lv." + (roSpec.reqLv || 1) + (roSpec.reqRebirth ? "·需轉生" : "") + "｜" + roSpec.label));
       }
+
       const btns = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;");
       const bEq = mk("button", "white-space:nowrap;", "裝備");
       bEq.onclick = function () {
