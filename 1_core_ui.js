@@ -5378,10 +5378,14 @@ function cleanInvalidInvEq() {
 
     usedUids.add(String(it.uid));
 
-    if (EQ_DB.some(function (e) { return e.id === it.dbId; })) {
+    const matchedDb = EQ_DB.find(function (e) { return e.id === it.dbId; });
+    if (matchedDb) {
+      const canonical = EQ_DB.find(function (e) { return String(e.name || "").trim() === String(matchedDb.name || "").trim(); });
+      if (canonical) it.dbId = canonical.id;
       fixedList.push(it);
       return;
     }
+
 
     const rawParts = String(it.dbId).split(",");
     rawParts.forEach(function (part) {
@@ -7671,10 +7675,11 @@ window.renderBankWith12Cats = function () {
       if (curBankCat !== "all" && !matchBankEqCategory(db, curBankCat)) return;
       if (curBankCat === "weapon" && curBankSubCat !== "all" && getWeaponSubTypeKey(db) !== curBankSubCat) return;
 
+        const cleanDbName = String(db.name || "").trim();
       const cardSig = Array.isArray(item.cards) ? item.cards.join(",") : "";
-      const gKey = db.name + "|" + (item.refine || 0) + "|" + cardSig;
+      const gKey = cleanDbName + "|" + (item.refine || 0) + "|" + cardSig;
       if (!eqGroupMap.has(gKey)) {
-        const grp = { rep: item, db: db, items: [item] };
+        const grp = { rep: item, db: db, cleanName: cleanDbName, items: [item] };
         eqGroupMap.set(gKey, grp);
         eqGroups.push(grp);
       } else {
@@ -7685,6 +7690,7 @@ window.renderBankWith12Cats = function () {
     eqGroups.forEach(function (grp) {
       const item = grp.rep;
       const db = grp.db;
+      const cleanName = grp.cleanName;
       const stackCnt = grp.items.length;
       renderedCnt++;
       const cNames = (item.cards || []).map(function (cid) {
@@ -7694,15 +7700,15 @@ window.renderBankWith12Cats = function () {
       const row = mk("div", "inv-item", "");
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:#1e293b;border:1px solid #334155;border-radius:5px;";
       const leftInfo = mk("div", "min-width:0;flex:1;");
-      const roSpec = typeof window.getROEquipSpecByName === "function" ? window.getROEquipSpecByName(db.name) : null;
+      const roSpec = typeof window.getROEquipSpecByName === "function" ? window.getROEquipSpecByName(cleanName) : null;
       const titleLine = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
-      titleLine.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "+" + (item.refine || 0) + " " + db.name));
+      titleLine.appendChild(mk("b", "color:#f8fafc;font-size:12px;", "+" + (item.refine || 0) + " " + cleanName));
       if (stackCnt > 1) {
         titleLine.appendChild(mk("span", "background:#0f766e;color:#ccfbf1;border:1px solid #14b8a6;font-size:11px;font-weight:bold;padding:0 6px;border-radius:10px;", "× " + stackCnt + " 件"));
       }
       leftInfo.appendChild(titleLine);
       leftInfo.appendChild(mk("div", "font-size:11px;color:#94a3b8;margin-top:2px;", "ATK:" + (db.atk || 0) + " MATK:" + (db.matk || 0) + " DEF:" + (db.def || 0) + (cNames ? " | 插卡:" + cNames : "")));
-      const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[db.name]) ? window.NEW_EQUIPS[db.name] : null;
+      const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[cleanName]) ? window.NEW_EQUIPS[cleanName] : null;
       if (newEqSpec && newEqSpec.specialDesc) {
         leftInfo.appendChild(mk("div", "font-size:10px;color:#e879f9;margin-top:2px;font-weight:bold;", "✨ " + newEqSpec.specialDesc));
       }
@@ -7726,10 +7732,18 @@ window.renderBankWith12Cats = function () {
       const bRef = mk("button", "white-space:nowrap;", "精煉");
       bRef.setAttribute("onclick", "refineEq('" + item.uid + "')");
       btns.append(bEq, bRef);
+
+      if (Array.isArray(item.cards) && item.cards.length > 0) {
+        const bUncard = mk("button", "white-space:nowrap;background:#7e22ce;border-color:#c084fc;color:#fff;font-size:11px;", "💎拔卡(1億z)");
+        bUncard.className = "ro-uncard-btn";
+        bUncard.onclick = function () { window._unsocketCards(item.uid); };
+        btns.appendChild(bUncard);
+      }
+
       if (stackCnt > 1 && (!item.cards || item.cards.length === 0)) {
         const isRefinedStack = (item.refine || 0) > 0;
         const execSellEqStack = function (sellNum) {
-          if (isRefinedStack && !confirm("⚠️ 確定要賣出 " + sellNum + " 件【+" + item.refine + " " + db.name + "】嗎？")) return;
+          if (isRefinedStack && !confirm("⚠️ 確定要賣出 " + sellNum + " 件【+" + item.refine + " " + cleanName + "】嗎？")) return;
           let gain = 0;
           const uidSet = new Set(grp.items.slice(0, sellNum).map(function (x) { return String(x.uid); }));
           for (let i = state.invEq.length - 1; i >= 0; i--) {
@@ -7739,14 +7753,14 @@ window.renderBankWith12Cats = function () {
             }
           }
           state.zeny = (state.zeny || 0) + gain;
-          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【+" + (item.refine || 0) + " " + db.name + " ×" + sellNum + "】獲得 +" + gain.toLocaleString() + " Zeny！", "log-sys");
-          if (typeof saveAll === "function") saveAll();
+          if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【+" + (item.refine || 0) + " " + cleanName + " ×" + sellNum + "】獲得 +" + gain.toLocaleString() + " Zeny！", "log-sys");
+          if (typeof saveAll === "function") saveAll(true);
           if (typeof renderUI === "function") renderUI();
         };
         const bSellCustom = mk("button", "white-space:nowrap;background:#0369a1;border-color:#38bdf8;color:#fff;font-size:11px;", "賣N件");
         bSellCustom.title = "自填要賣出的裝備件數（1 ~ " + stackCnt + "）";
         bSellCustom.onclick = function () {
-          const raw = prompt("請輸入要賣出的【+" + (item.refine || 0) + " " + db.name + "】件數（1 ~ " + stackCnt + "）：", String(stackCnt - 1));
+          const raw = prompt("請輸入要賣出的【+" + (item.refine || 0) + " " + cleanName + "】件數（1 ~ " + stackCnt + "）：", String(stackCnt - 1));
           if (raw === null) return;
           const n = Math.floor(Number(raw));
           if (!Number.isInteger(n) || n < 1 || n > stackCnt) { alert("⚠️ 請輸入 1 到 " + stackCnt + " 之間的有效整數！"); return; }
@@ -7758,8 +7772,19 @@ window.renderBankWith12Cats = function () {
         btns.append(bSellCustom, bSellAll);
       }
 
+      const bSellOne = mk("button", "white-space:nowrap;background:#b91c1c;border-color:#ef4444;color:#fff;font-size:11px;", "賣出");
+      bSellOne.className = "ro-sell-one-btn";
+      bSellOne.onclick = function () { window._sellSingleEquip(item.uid); };
+      btns.appendChild(bSellOne);
+
+      const bAutoSell = mk("button", "white-space:nowrap;background:#78350f;border-color:#f59e0b;color:#fde68a;font-size:11px;", "🚫自動賣");
+      bAutoSell.className = "ro-block-sell-btn";
+      bAutoSell.title = "加入黑名單：立刻賣出所有同名未強化裝備，且以後打到直接自動賣掉換 Zeny！";
+      bAutoSell.onclick = function () { window._addEquipAutoSellBlocklist(item.dbId); };
+      btns.appendChild(bAutoSell);
 
       row.append(leftInfo, btns);
+
       invBox.appendChild(row);
     });
   }
