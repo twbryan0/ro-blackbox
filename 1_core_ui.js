@@ -174,16 +174,17 @@
       const st = typeof getStats === "function" ? getStats(c) : c;
       c.hp = st.maxHp || 100;
       c.sp = st.maxSp || 50;
-      const win = document.getElementById("ro-classic-mid-win");
+       const win = document.getElementById("ro-classic-mid-win");
       if (win) win.dataset.lastSig = "";
       if (c.autoSkillCfg) c.autoSkillCfg.enabled = false;
-      if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】花費 " + cost.toLocaleString() + "z 完成技能重置，退還 " + refundSk + " 點技能點！", "log-sys");
-      if (typeof saveAll === "function") saveAll();
+      if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】已單獨重置回初心者 Lv.1（裝備已自動卸下至倉庫）！", "log-sys");
+      if (typeof saveAll === "function") saveAll(true);
       if (typeof renderUI === "function") renderUI();
       if (typeof window.renderAutoSkillBuilderPanel === "function") window.renderAutoSkillBuilderPanel();
       if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
 
     } catch (e) {}
+
   };
 
   function getResetWashCost(c) {
@@ -3319,8 +3320,72 @@ const BUILTIN_RULE_PRESETS = {
       { skKey: "lerad_dew", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
       { skKey: "dance_with_warg", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 }
     ]
+  },
+  rogue_farm_loot: {
+    name: "🗡️ 打寶尋寶流氓規則 (暗詠＋範圍連斬)",
+    rules: [
+      { skKey: "abyss_slayer", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "from_the_abyss", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "auto_shadow_spell", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "chase_walk", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "sword_reject", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "deadly_infect", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "graffiti", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "deft_stab", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "abyss_flame", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "abyss_square", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "fatal_menace", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sightless_mind", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "chase_break", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "back_stab", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  smith_farm_axe: {
+    name: "⚒️ 戰斧打寶鐵匠規則 (速度激發＋戰斧颶風)",
+    rules: [
+      { skKey: "energy_manipulation", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "activate_attack_dev", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "abr_infinity", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "abr_dual_cannon", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "abr_battle_warrior", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "faw_turret", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "full_adrenaline", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "adrenaline_rush", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "overthrust", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "weapon_perfection", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "meltdown", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "maximize_power_adv", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "cart_boost", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "loud_voice", targets: [String(idx)], renewSec: 8, stopSpPct: 10 },
+      { skKey: "rush_quake", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "axe_stomp", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "axe_tornado", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "hammer_fall", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "mighty_smash", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "power_swing", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  alchemist_farm_pot: {
+    name: "🧪 藥水打寶煉金規則 (全體護膜＋手推車砲)",
+    rules: [
+      { skKey: "call_homunculus", targets: [String(idx)], renewSec: 8, stopSpPct: 10 },
+      { skKey: "research_report", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "total_chem_protect", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "full_chem_protect", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "chem_protect_weapon", targets: ["SQUAD"], renewSec: 8, stopSpPct: 15 },
+      { skKey: "cart_boost_genetic", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "cart_boost", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "dust_explosion", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 20 },
+      { skKey: "explosive_powder", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "mayhemic_thorns", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "cart_cannon", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "crazy_weed", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "acid_demonstration", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 20 },
+      { skKey: "acid_terror", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 15 }
+    ]
   }
 };
+
 
 if (!state.customRulePresets || typeof state.customRulePresets !== "object") {
   state.customRulePresets = {};

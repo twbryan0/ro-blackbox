@@ -303,8 +303,42 @@
         { stat: "INT", target: 120 }, { stat: "DEX", target: 110 }, { stat: "VIT", target: 75 }, { stat: "AGI", target: 55 },
         { stat: "INT", target: 130 }, { stat: "DEX", target: 120 }, { stat: "VIT", target: 95 }, { stat: "AGI", target: 80 }
       ]
+    },
+    rogue_farm_loot: {
+      name: "🗡️ 打寶尋寶流氓流 (先AGI/DEX後STR/INT)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "AGI", target: 45 }, { stat: "STR", target: 30 },
+        { stat: "DEX", target: 35 }, { stat: "AGI", target: 55 }, { stat: "STR", target: 40 },
+        { stat: "AGI", target: 85 }, { stat: "STR", target: 70 }, { stat: "DEX", target: 50 }, { stat: "VIT", target: 25 },
+        { stat: "AGI", target: 90 }, { stat: "STR", target: 85 }, { stat: "DEX", target: 60 }, { stat: "VIT", target: 35 },
+        { stat: "AGI", target: 110 }, { stat: "STR", target: 105 }, { stat: "INT", target: 70 }, { stat: "DEX", target: 75 }, { stat: "VIT", target: 55 },
+        { stat: "STR", target: 125 }, { stat: "AGI", target: 120 }, { stat: "INT", target: 95 }, { stat: "DEX", target: 90 }, { stat: "VIT", target: 75 }
+      ]
+    },
+    smith_farm_axe: {
+      name: "⚒️ 戰斧打寶鐵匠流 (主STR/AGI後VIT/DEX)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "STR", target: 40 }, { stat: "AGI", target: 35 },
+        { stat: "DEX", target: 30 }, { stat: "STR", target: 50 }, { stat: "AGI", target: 45 },
+        { stat: "STR", target: 80 }, { stat: "AGI", target: 75 }, { stat: "DEX", target: 45 }, { stat: "VIT", target: 35 },
+        { stat: "STR", target: 95 }, { stat: "AGI", target: 85 }, { stat: "DEX", target: 55 }, { stat: "VIT", target: 45 },
+        { stat: "STR", target: 115 }, { stat: "AGI", target: 100 }, { stat: "VIT", target: 80 }, { stat: "DEX", target: 70 }, { stat: "LUK", target: 40 },
+        { stat: "STR", target: 130 }, { stat: "AGI", target: 115 }, { stat: "VIT", target: 100 }, { stat: "DEX", target: 85 }, { stat: "LUK", target: 60 }
+      ]
+    },
+    alchemist_farm_pot: {
+      name: "🧪 藥水打寶煉金流 (主INT/STR後DEX/VIT)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "INT", target: 40 }, { stat: "STR", target: 35 },
+        { stat: "DEX", target: 35 }, { stat: "INT", target: 50 }, { stat: "STR", target: 45 },
+        { stat: "INT", target: 85 }, { stat: "STR", target: 75 }, { stat: "DEX", target: 50 }, { stat: "VIT", target: 30 },
+        { stat: "INT", target: 95 }, { stat: "STR", target: 85 }, { stat: "DEX", target: 60 }, { stat: "VIT", target: 45 },
+        { stat: "INT", target: 120 }, { stat: "STR", target: 105 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 70 },
+        { stat: "INT", target: 130 }, { stat: "STR", target: 125 }, { stat: "DEX", target: 95 }, { stat: "VIT", target: 90 }
+      ]
     }
   };
+
 
 
 
@@ -6960,8 +6994,42 @@ window.SKILL_BUILD_PRESETS = {
       { skKey: "wanderer_lesson", target: 10 }, { skKey: "severe_rainstorm", target: 5 }, { skKey: "swing_dance", target: 5 }, { skKey: "moonlight_serenade", target: 5 }, { skKey: "symphony_of_lover", target: 5 }, { skKey: "lerad_dew", target: 5 }, { skKey: "dance_with_warg", target: 5 },
       { skKey: "stage_manners", target: 5 }, { skKey: "mystic_symphony", target: 5 }, { skKey: "kvasir_sonata", target: 5 }, { skKey: "gaia_rhapsody", target: 5 }, { skKey: "evening_serenade", target: 5 }, { skKey: "enchanting_dance", target: 5 }
     ]
+  },
+  rogue_farm_loot: {
+    name: "🗡️ 打寶尋寶流氓流 (偷錢尋寶＋抄襲連擊)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "double_attack", target: 10 }, { skKey: "improve_dodge", target: 10 }, { skKey: "steal_zeny", target: 10 }, { skKey: "envenom", target: 10 }, { skKey: "hiding", target: 5 },
+      { skKey: "gank", target: 10 }, { skKey: "compulsion_discount", target: 5 }, { skKey: "gangster_paradise", target: 1 }, { skKey: "flag_graffiti", target: 1 }, { skKey: "rogue_sword_mastery", target: 10 }, { skKey: "plagiarism", target: 10 }, { skKey: "sightless_mind", target: 5 },
+      { skKey: "preserve", target: 1 }, { skKey: "sword_reject", target: 5 }, { skKey: "chase_walk", target: 5 },
+      { skKey: "reproduce", target: 10 }, { skKey: "auto_shadow_spell", target: 10 }, { skKey: "fatal_menace", target: 10 }, { skKey: "shadow_form_adv", target: 5 }, { skKey: "deadly_infect", target: 5 },
+      { skKey: "dagger_bow_mastery", target: 10 }, { skKey: "magic_sword_mastery", target: 10 }, { skKey: "abyss_slayer", target: 5 }, { skKey: "deft_stab", target: 10 }, { skKey: "abyss_flame", target: 5 }, { skKey: "from_the_abyss", target: 5 }
+    ]
+  },
+  smith_farm_axe: {
+    name: "⚒️ 戰斧打寶鐵匠流 (探礦掉寶＋團隊速度激發)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "enlarge_weight", target: 10 }, { skKey: "pushcart", target: 10 }, { skKey: "discount", target: 10 }, { skKey: "overcharge", target: 10 }, { skKey: "vending", target: 1 }, { skKey: "buying_store", target: 1 },
+      { skKey: "hilt_binding", target: 1 }, { skKey: "weaponry_research", target: 10 }, { skKey: "adrenaline_rush", target: 5 }, { skKey: "overthrust", target: 5 }, { skKey: "weapon_perfection", target: 5 }, { skKey: "skin_tempering", target: 5 }, { skKey: "find_ore", target: 1 }, { skKey: "iron_tempering", target: 5 }, { skKey: "steel_tempering", target: 5 }, { skKey: "enchanted_stone", target: 5 }, { skKey: "hammer_fall", target: 5 }, { skKey: "smith_forging", target: 10 },
+      { skKey: "meltdown", target: 10 }, { skKey: "weapon_refine_sk", target: 10 }, { skKey: "refine_ore_mastery", target: 5 }, { skKey: "full_adrenaline", target: 1 }, { skKey: "cart_boost", target: 1 },
+      { skKey: "axe_training", target: 10 }, { skKey: "axe_tornado", target: 5 }, { skKey: "power_swing", target: 10 }, { skKey: "fire_earth_research", target: 5 }, { skKey: "faw_turret", target: 5 }, { skKey: "madogear_license", target: 5 },
+      { skKey: "two_hand_axe_def", target: 10 }, { skKey: "axe_stomp", target: 5 }, { skKey: "mighty_smash", target: 10 }, { skKey: "rush_quake", target: 5 }, { skKey: "energy_manipulation", target: 5 }, { skKey: "craft_device_m4", target: 5 }, { skKey: "abr_mastery", target: 10 }, { skKey: "abr_battle_warrior", target: 4 }, { skKey: "abr_dual_cannon", target: 4 }, { skKey: "abr_infinity", target: 4 }
+    ]
+  },
+  alchemist_farm_pot: {
+    name: "🧪 藥水打寶煉金流 (掉寶提煉＋生命體加農砲)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "enlarge_weight", target: 10 }, { skKey: "pushcart", target: 10 }, { skKey: "discount", target: 10 }, { skKey: "overcharge", target: 10 }, { skKey: "vending", target: 1 }, { skKey: "buying_store", target: 1 },
+      { skKey: "potion_research", target: 10 }, { skKey: "prepare_potion", target: 10 }, { skKey: "homun_evolution", target: 5 }, { skKey: "bio_cannibalize", target: 5 }, { skKey: "acid_terror", target: 10 }, { skKey: "bomb_demonstration", target: 5 }, { skKey: "chem_protect_weapon", target: 5 },
+      { skKey: "alchemy_mastery", target: 10 }, { skKey: "potion_synthesis", target: 1 }, { skKey: "full_chem_protect", target: 5 }, { skKey: "acid_demonstration", target: 10 }, { skKey: "plant_cultivation", target: 2 },
+      { skKey: "special_pharmacy", target: 10 }, { skKey: "cart_remodeling", target: 5 }, { skKey: "cart_cannon", target: 5 }, { skKey: "crazy_weed", target: 10 }, { skKey: "spore_explosion", target: 5 }, { skKey: "demonic_fire", target: 5 }, { skKey: "fire_expansion_boost", target: 5 },
+      { skKey: "bionic_mastery", target: 10 }, { skKey: "bionic_pharmacy", target: 5 }, { skKey: "research_report", target: 5 }, { skKey: "total_chem_protect", target: 5 }, { skKey: "homun_remodel_4", target: 5 }, { skKey: "mayhemic_thorns", target: 10 }, { skKey: "explosive_powder", target: 5 }, { skKey: "dust_explosion", target: 10 }
+    ]
   }
 };
+
 
 window.ensureCharAutoSkillCfg = function (c) {
   if (!c) return null;
