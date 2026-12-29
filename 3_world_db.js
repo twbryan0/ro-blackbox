@@ -1163,7 +1163,7 @@ const fullMaps = {
   window.NEW_EQUIPS = NEW_EQUIPS;
 
   const NORMAL_EQUIPS = {
-    "棉襯衫": { slot: "armor", twoHand: false, def: 4, hp: 40, slots: 1 },
+    "棉襯衫": { slot: "armor", twoHand: false, def: 4, hp: 80, slots: 1 },
     "短劍": { slot: "rHand", twoHand: false, atk: 28, slots: 3 },
     "木盾": { slot: "lHand", twoHand: false, def: 6, hp: 30, slots: 1 },
     "長靴": { slot: "shoes", twoHand: false, def: 5, hp: 60, slots: 1 },

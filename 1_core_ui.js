@@ -6424,11 +6424,17 @@ window._equipSlotFromBankPicker = function (slotKey, slotLabel) {
 
     const optLines = grouped.map(function (g, i) {
       const it = g.rep, db = g.db;
+      const exMeta = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[db.name]) || (typeof NORMAL_EQUIPS !== "undefined" && NORMAL_EQUIPS[db.name]) || db;
       const statsArr = [];
       if (db.atk) statsArr.push("ATK+" + db.atk);
       if (db.matk) statsArr.push("MATK+" + db.matk);
       if (db.def) statsArr.push("DEF+" + db.def);
+      if (exMeta.hp) statsArr.push("HP+" + exMeta.hp);
+      if (exMeta.hit) statsArr.push("HIT+" + exMeta.hit);
+      if (exMeta.flee) statsArr.push("FLEE+" + exMeta.flee);
+      if (exMeta.crit) statsArr.push("CRIT+" + exMeta.crit);
       statsArr.push("洞:" + (db.slots || 0));
+
       const cNames = (Array.isArray(it.cards) && it.cards.length > 0)
         ? (" [插卡:" + it.cards.map(function (cid) { return typeof resolveCardMeta === "function" ? resolveCardMeta(cid).name : cid; }).join(",") + "]")
         : "";
