@@ -7261,7 +7261,11 @@ window.renderBankWith12Cats = function () {
     catBar.id = "ro-bank-12cat-bar";
     invBox.parentElement.insertBefore(catBar, invBox);
   }
-  if (catBar) {
+  const activeEl = document.activeElement;
+  const isInteractingCatBar = !!(catBar && activeEl && catBar.contains(activeEl));
+  const barSig = curBankCat + "|" + curBankSubCat + "|" + curBankSort;
+  if (catBar && !isInteractingCatBar && catBar.dataset.lastSig !== barSig) {
+    catBar.dataset.lastSig = barSig;
     catBar.innerHTML = "";
     BANK_CATS.forEach(function (cObj) {
       const active = curBankCat === cObj.key;
@@ -7303,10 +7307,12 @@ window.renderBankWith12Cats = function () {
     });
     sortSel.onchange = function () {
       curBankSort = sortSel.value;
+      sortSel.blur();
       window.renderBankWith12Cats();
     };
     catBar.appendChild(sortSel);
   }
+  if (isInteractingCatBar) return;
   invBox.innerHTML = "";
 
   let renderedCnt = 0;
