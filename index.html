@@ -791,8 +791,8 @@ function setInvTab(t) {
 function renameChar() { state.chars[activeIdx].name = document.getElementById("char-name").value || ("角色" + (activeIdx + 1)); saveAll(); renderUI(); }
 function upStat(s) { const c = state.chars[activeIdx]; if (c.statPts > 0) { c.stats[s]++; c.statPts--; saveAll(); renderUI(); } }
 function upSkill(k) { const c = state.chars[activeIdx]; if (c.skillPts > 0) { c.skills[k] = (c.skills[k] || 0) + 1; c.skillPts--; saveAll(); renderUI(); } }
-function doJob(nj) { const c = state.chars[activeIdx]; c.job = nj; c.jobLv = 1; c.jobExp = 0; addLog(activeIdx, "🎊 轉職為【" + JOBS[nj].name + "】！", "log-sys"); saveAll(); renderUI(); }
-function changeMap() { state.chars[activeIdx].map = document.getElementById("c-map").value; mobs[activeIdx] = null; addLog(activeIdx, "傳送至：【" + MAPS[state.chars[activeIdx].map].name + "】", "log-sys"); saveAll(); renderUI(); }
+function doJob(nj) { const c = state.chars[activeIdx]; c.job = nj; c.jobLv = 1; c.jobExp = 0; addLog(activeIdx, "🎊 轉職為【" + JOBS[nj].name + "】！", "log-sys"); saveAll(true); renderUI(); }
+function changeMap() { state.chars[activeIdx].map = document.getElementById("c-map").value; mobs[activeIdx] = null; addLog(activeIdx, "傳送至：【" + MAPS[state.chars[activeIdx].map].name + "】", "log-sys"); saveAll(true); renderUI(); }
 function buyPot() { if (state.zeny >= 500) { state.zeny -= 500; state.potions += 10; saveAll(); renderUI(); } }
 function toggleCurrent() { running[activeIdx] ? stopChar(activeIdx) : startChar(activeIdx); }
 function startChar(i) {

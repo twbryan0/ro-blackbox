@@ -52,7 +52,7 @@
         }
       });
 
-      if (typeof saveAll === "function") saveAll();
+      if (typeof saveAll === "function") saveAll(true);
       if (typeof renderUI === "function") renderUI();
       if (!silent && typeof addLog === "function") {
         const mapName = (typeof MAPS !== "undefined" && MAPS[targetMap]) ? MAPS[targetMap].name : targetMap;
@@ -177,9 +177,9 @@
       const win = document.getElementById("ro-classic-mid-win");
       if (win) win.dataset.lastSig = "";
       if (typeof addLog === "function") addLog(idx, "🔄 【" + c.name + "】已單獨重置回初心者 Lv.1（裝備已自動卸下至倉庫）！", "log-sys");
-      if (typeof saveAll === "function") saveAll();
-      if (typeof renderUI === "function") renderUI();
-      if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+if (typeof saveAll === "function") saveAll(true);
+if (typeof renderUI === "function") renderUI();
+if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
     } catch (e) {}
   };
 
@@ -618,42 +618,92 @@
       quickBar.appendChild(qb1);
       panel.appendChild(quickBar);
 
-      const grid = mk("div", "padding:10px 14px;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;");
-      const chkRefs = [];
-      state.chars.forEach(function (ch, idx) {
-        if (!ch) return;
-        const jName = (typeof JOBS !== "undefined" && JOBS[ch.job]) ? JOBS[ch.job].name : ch.job;
-        const card = mk("label", "display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:5px;border:1px solid #334155;background:#1e293b;cursor:pointer;font-size:12px;");
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = curSet.has(idx);
-        cb.onchange = function () {
-          if (cb.checked) {
-            if (curSet.size >= 6) {
-              cb.checked = false;
-              alert("⚠️ 前台最多同時顯示 6 位角色，請先取消勾選其他角色（未勾選角色依然會在背景掛機）！");
-              return;
+         const grid = mk("div", "padding:10px 14px;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;");
+      let chkRefs = [];
+      let _pickerDragFrom = -1;
+
+      function rebuildPickerGrid() {
+        grid.innerHTML = "";
+        chkRefs = [];
+        state.chars.forEach(function (ch, idx) {
+          if (!ch) return;
+          const jName = (typeof JOBS !== "undefined" && JOBS[ch.job]) ? JOBS[ch.job].name : ch.job;
+          const card = mk("label", "display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:5px;border:1px solid #334155;background:#1e293b;cursor:grab;font-size:12px;user-select:none;");
+          card.draggable = true;
+          card.title = "勾選顯示｜按住拖曳可與其他角色互換格子位置";
+
+          card.ondragstart = function (e) {
+            _pickerDragFrom = idx;
+            card.style.opacity = "0.5";
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", String(idx));
             }
-            curSet.add(idx);
-          } else {
-            if (curSet.size <= 1) {
-              cb.checked = true;
-              alert("⚠️ 至少需保留 1 位前台顯示角色！");
-              return;
+          };
+          card.ondragend = function () {
+            card.style.opacity = "1";
+            chkRefs.forEach(function (r) { r.card.style.outline = ""; });
+          };
+          card.ondragover = function (e) {
+            e.preventDefault();
+            if (_pickerDragFrom !== -1 && _pickerDragFrom !== idx) {
+              card.style.outline = "2px dashed #facc15";
             }
-            curSet.delete(idx);
-          }
-          syncChecks();
-        };
-        const info = mk("div", "min-width:0;flex:1;line-height:1.3;");
-        const pTag = (ch.partyId || 0) > 0 ? ("[" + ch.partyId + "隊] ") : "[單] ";
-        info.appendChild(mk("div", "font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", pTag + ch.name));
-        info.appendChild(mk("div", "font-size:10px;color:#94a3b8;", "Lv." + (ch.baseLv || 1) + " " + jName + (running[idx] ? " ●掛機中" : "")));
-        card.append(cb, info);
-        grid.appendChild(card);
-        chkRefs.push({ idx: idx, cb: cb, card: card });
-      });
+          };
+          card.ondragleave = function () {
+            card.style.outline = "";
+          };
+          card.ondrop = function (e) {
+            e.preventDefault();
+            card.style.outline = "";
+            const from = _pickerDragFrom;
+            _pickerDragFrom = -1;
+            if (from >= 0 && from !== idx && typeof window._swapCharSlots === "function") {
+              const hadFrom = curSet.has(from);
+              const hadTo = curSet.has(idx);
+              if (hadFrom !== hadTo) {
+                if (hadFrom) { curSet.delete(from); curSet.add(idx); }
+                else { curSet.delete(idx); curSet.add(from); }
+              }
+              window._swapCharSlots(from, idx);
+              rebuildPickerGrid();
+              syncChecks();
+            }
+          };
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = curSet.has(idx);
+          cb.onchange = function () {
+            if (cb.checked) {
+              if (curSet.size >= 6) {
+                cb.checked = false;
+                alert("⚠️ 前台最多同時顯示 6 位角色，請先取消勾選其他角色（未勾選角色依然會在背景掛機）！");
+                return;
+              }
+              curSet.add(idx);
+            } else {
+              if (curSet.size <= 1) {
+                cb.checked = true;
+                alert("⚠️ 至少需保留 1 位前台顯示角色！");
+                return;
+              }
+              curSet.delete(idx);
+            }
+            syncChecks();
+          };
+          const info = mk("div", "min-width:0;flex:1;line-height:1.3;");
+          const pTag = (ch.partyId || 0) > 0 ? ("[" + ch.partyId + "隊] ") : "[單] ";
+          info.appendChild(mk("div", "font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", "☰ " + pTag + ch.name));
+          info.appendChild(mk("div", "font-size:10px;color:#94a3b8;", "Lv." + (ch.baseLv || 1) + " " + jName + (running[idx] ? " ●掛機中" : "")));
+          card.append(cb, info);
+          grid.appendChild(card);
+          chkRefs.push({ idx: idx, cb: cb, card: card });
+        });
+      }
+      rebuildPickerGrid();
       panel.appendChild(grid);
+
 
       function syncChecks() {
         cntBadge.textContent = "已選 " + curSet.size + " / 6 人";
@@ -3940,9 +3990,10 @@ if (win) win.dataset.lastSig = "";
 if (typeof addLog === "function") {
 addLog(idx, "🔥 奇蹟降臨！【" + c.name + "】在華爾基里神殿完成轉生（獲得 +100 素質點與 25% HP/SP 加成）！", "log-sys");
 }
-if (typeof saveAll === "function") saveAll();
+if (typeof saveAll === "function") saveAll(true);
 if (typeof renderUI === "function") renderUI();
 if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
+
 } catch (e) {}
 };
 function syncRebirthUI() {
@@ -6955,38 +7006,51 @@ setInterval(runAutoSellJunkTick, 3000);
       var mapData = (typeof MAPS !== "undefined" && MAPS[c.map]) ? MAPS[c.map] : (typeof MAPS !== "undefined" ? MAPS["prt_fild08"] : null);
       if (!mapData || !Array.isArray(mapData.mobs) || mapData.mobs.length === 0) { perCharRes.push(null); return; }
 
-      var mobs = mapData.mobs;
-      var st = (typeof getStats === "function") ? getStats(c) : { atk: 30, matk: 30, aspd: "1.0" };
+      // 離線掛機僅計算一般魔物（排除 MVP Boss）
+      var normalMobs = mapData.mobs.filter(function (mb) { return mb && (mb.name || "").indexOf("MVP") === -1; });
+      if (normalMobs.length === 0) normalMobs = mapData.mobs;
+
+      var st = (typeof getStats === "function") ? getStats(c) : { atk: 30, matk: 30, def: 0, maxHp: 100, aspd: "1.0" };
       var power = Math.max(st.atk || 10, st.matk || 10);
-      var avgHp = 0;
-      mobs.forEach(function (mb) { avgHp += (mb.hp || 50); });
-      avgHp = Math.max(30, avgHp / mobs.length);
+      var avgHp = 0, avgMobAtk = 0;
+      normalMobs.forEach(function (mb) {
+        avgHp += (mb.hp || 50) * 3; // 對齊單人基礎 3 倍血量
+        avgMobAtk += (mb.atk || 10) * 1.2;
+      });
+      avgHp = Math.max(30, avgHp / normalMobs.length);
+      avgMobAtk = Math.max(5, avgMobAtk / normalMobs.length);
 
-      var secPerKill = Math.max(6.5, Math.min(15.0, (avgHp / Math.max(20, power)) * 3.5));
-      var expKills = (cMode === "support") ? 0 : Math.max(1, Math.floor(effExpSec / secPerKill));
-      var dropKills = (cMode === "support") ? 0 : Math.max(1, Math.floor(effDropSec / secPerKill));
+      // 檢查地圖建議最低等級與角色攻防存活能力（避免 1 等初心者離線屠殺高階地圖）
+      var lvMatchOff = (mapData.name || "").match(/Lv\.(\d+)/);
+      var mapMinLv = lvMatchOff ? parseInt(lvMatchOff[1], 10) : 1;
+      var curBaseLv = c.baseLv || 1;
+      var netDamageTaken = Math.max(1, avgMobAtk - (st.def || 0));
+      var tooWeakForMap = (curBaseLv + 20 < mapMinLv) || (netDamageTaken > (st.maxHp || 100) * 0.45) || (power * 25 < avgHp);
 
-      var killCounts = new Array(mobs.length).fill(0);
+      var secPerKill = Math.max(6.5, Math.min(25.0, (avgHp / Math.max(15, power)) * 3.5));
+      var expKills = (cMode === "support" || tooWeakForMap) ? 0 : Math.max(1, Math.floor(effExpSec / secPerKill));
+      var dropKills = (cMode === "support" || tooWeakForMap) ? 0 : Math.max(1, Math.floor(effDropSec / secPerKill));
+
+      var killCounts = new Array(normalMobs.length).fill(0);
       var sumBase = 0;
       var sumJob = 0;
       var sumZeny = 0;
       var lootNames = [];
 
       for (var k = 0; k < expKills; k++) {
-        var mIdx = k % mobs.length;
-        var mb = mobs[mIdx];
+        var mIdx = k % normalMobs.length;
+        var mb = normalMobs[mIdx];
         killCounts[mIdx]++;
         sumBase += (mb.exp || 15);
         sumJob += (mb.jexp || 10);
       }
 
       for (var d = 0; d < dropKills; d++) {
-        var dIdx = d % mobs.length;
-        var dMb = mobs[dIdx];
-        var isMvpOff = (dMb.name || "").indexOf("MVP") !== -1;
+        var dIdx = d % normalMobs.length;
+        var dMb = normalMobs[dIdx];
         sumZeny += (dMb.zeny || 10);
 
-        if (dMb.eq && Math.random() < (isMvpOff ? 0.08 : 0.008) && Array.isArray(state.invEq)) {
+        if (dMb.eq && Math.random() < 0.008 && Array.isArray(state.invEq)) {
           var offEqPick = Array.isArray(dMb.eq) ? dMb.eq[Math.floor(Math.random() * dMb.eq.length)] : dMb.eq;
           var eqObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.name === offEqPick || x.id === offEqPick; }) : null;
           if (eqObj) {
@@ -6995,8 +7059,8 @@ setInterval(runAutoSellJunkTick, 3000);
           }
         }
         var offCardProb = typeof window.calcCardDropPct === "function"
-          ? window.calcCardDropPct(c.map, dMb.card, isMvpOff) / 100
-          : (isMvpOff ? 0.005 : 0.0004);
+          ? window.calcCardDropPct(c.map, dMb.card, false) / 100
+          : 0.0004;
         if (dMb.card && Math.random() < offCardProb && Array.isArray(state.invCards)) {
           var cdObj = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.name === dMb.card || x.id === dMb.card; }) : null;
           if (cdObj) {
@@ -7008,14 +7072,15 @@ setInterval(runAutoSellJunkTick, 3000);
 
       state.zeny = (state.zeny || 0) + sumZeny;
       var detailParts = [];
-      for (var j = 0; j < mobs.length; j++) {
-        if (killCounts[j] > 0) detailParts.push(mobs[j].name + "×" + killCounts[j]);
+      for (var j = 0; j < normalMobs.length; j++) {
+        if (killCounts[j] > 0) detailParts.push(normalMobs[j].name + "×" + killCounts[j]);
       }
       perCharRes.push({
         idx: idx,
         c: c,
         mapName: mapData.name,
         kills: expKills,
+        tooWeak: tooWeakForMap,
         sumBase: sumBase,
         sumJob: sumJob,
         sumZeny: sumZeny,
@@ -7024,7 +7089,7 @@ setInterval(runAutoSellJunkTick, 3000);
       });
     });
 
-    // 結算經驗（勾選「組隊均分」時，同小隊同地圖成員平分總經驗，含專心補助角色）
+    // 結算經驗（勾選「組隊均分」時，同小隊同地圖且 Base 等級差 15 級以內成員平分總經驗）
     perCharRes.forEach(function (item) {
       if (!item) return;
       var c = item.c;
@@ -7032,16 +7097,16 @@ setInterval(runAutoSellJunkTick, 3000);
       var finalJob = item.sumJob;
       var shareTag = "";
 
-      if (isShareOn && (c.partyId || 0) > 0) {
+      if (isShareOn && (c.partyId || 0) > 0 && !item.tooWeak) {
         var mates = perCharRes.filter(function (m) {
-          return m && (m.c.partyId || 0) === c.partyId && m.c.map === c.map;
+          return m && !m.tooWeak && (m.c.partyId || 0) === c.partyId && m.c.map === c.map && Math.abs((m.c.baseLv || 1) - (c.baseLv || 1)) <= 15;
         });
         if (mates.length > 1) {
           var totB = 0, totJ = 0;
           mates.forEach(function (m) { totB += m.sumBase; totJ += m.sumJob; });
           finalBase = Math.floor(totB / mates.length);
           finalJob = Math.floor(totJ / mates.length);
-          shareTag = "（" + mates.length + "人均分後）";
+          shareTag = "（同圖15等內" + mates.length + "人均分後）";
         }
       }
 
@@ -7050,8 +7115,11 @@ setInterval(runAutoSellJunkTick, 3000);
       }
 
       var lootStr = item.lootNames.length > 0 ? ("，掉落戰利品：【" + item.lootNames.slice(0, 3).join("、") + "】") : "";
-      var killStr = item.kills > 0 ? ("折算擊殺 " + item.kills + " 隻（" + item.detailParts.join("、") + "），") : "專心補助隨隊，";
+      var killStr = item.tooWeak
+        ? "⚠️ 戰力/等級不足無法在該高危地圖獨立離線掛機（已自動避戰），"
+        : (item.kills > 0 ? ("折算擊殺 " + item.kills + " 隻（" + item.detailParts.join("、") + "），") : "專心補助隨隊，");
       var logMsg = "★ 離線 " + cappedSec + " 秒 " + tierNotice + "（" + item.mapName + "），" + killStr + shareTag + "Base+" + finalBase.toLocaleString() + "、Job+" + finalJob.toLocaleString() + "、Zeny+" + item.sumZeny.toLocaleString() + lootStr + "！";
+
       if (typeof addLog === "function") {
         addLog(item.idx, logMsg, "log-sys");
       }
@@ -7071,10 +7139,9 @@ setInterval(runAutoSellJunkTick, 3000);
       runAutoSellJunkTick();
     }
 
-    if (typeof saveAll === "function") saveAll();
+    if (typeof saveAll === "function") saveAll(true);
     if (typeof renderUI === "function") renderUI();
   }
-
 
   // 頁面重新開啟時結算（等 3_world_db.js 與 1_core_ui.js 初始化完成）
   setTimeout(function () {
