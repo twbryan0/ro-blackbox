@@ -1613,9 +1613,24 @@ box.appendChild(subSwitchBar);
 
 // 子分頁 1：裝備欄容器
 const eqSubPane = mk("div", "display:" + (curCharSubTab === "eq" ? "block" : "none") + ";");
-const t1 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;border-bottom:1px solid #45688a;");
-t1.append(mk("span", "", "🛡️ 裝備欄 (Alt+Q)"), mk("small", "color:#a3e4d7;", jName));
+const t1 = mk("div", "background:linear-gradient(90deg,#1f3a52,#2c5275);padding:5px 8px;font-weight:bold;color:#fff;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #45688a;");
+const t1Right = mk("div", "display:flex;align-items:center;gap:6px;");
+t1Right.appendChild(mk("small", "color:#a3e4d7;", jName));
+const unequipAllBtn = mk("button", "padding:1px 6px;font-size:10px;border-radius:3px;background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;font-weight:bold;cursor:pointer;", "📦 一鍵全卸");
+unequipAllBtn.title = "將身上所有穿戴中的裝備安全卸回共用倉庫";
+unequipAllBtn.onclick = function () {
+  if (!c.equip || typeof unequipSlot !== "function") return;
+  const slots = Object.keys(c.equip).filter(function (sl) { return !!c.equip[sl]; });
+  if (slots.length === 0) return;
+  slots.forEach(function (sl) { unequipSlot(sl, true); });
+  win.dataset.lastSig = "";
+  if (typeof saveAll === "function") saveAll(true);
+  if (typeof renderUI === "function") renderUI();
+};
+t1Right.appendChild(unequipAllBtn);
+t1.append(mk("span", "", "🛡️ 裝備欄 (Alt+Q)"), t1Right);
 eqSubPane.appendChild(t1);
+
 const doll = mk("div", "display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:6px;padding:8px;background:#11151a;align-items:center;");
 const rHandDb = (eqObj.r_hand && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eqObj.r_hand.dbId; }) : null;
 const rHandCleanName = rHandDb ? rHandDb.name : (eqObj.r_hand ? String(eqObj.r_hand.dbId || "").replace(/^(ex_|norm_|shop_)/, "") : "");
@@ -1704,6 +1719,14 @@ if (it) {
     };
     actGrp.appendChild(sockBtn);
   }
+  const unequipBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:#991b1b;border:1px solid #ef4444;color:#fecaca;font-weight:bold;cursor:pointer;", "卸下");
+  unequipBtn.title = "卸下此部位裝備放回共用倉庫";
+  unequipBtn.onclick = function (e) {
+    e.stopPropagation();
+    if (openEqSlotDesc === k) openEqSlotDesc = null;
+    if (typeof unequipSlot === "function") unequipSlot(k);
+  };
+  actGrp.appendChild(unequipBtn);
   const qBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:" + (openEqSlotDesc === k ? "#2563eb" : "#334155") + ";border:1px solid #64748b;color:#facc15;cursor:pointer;", openEqSlotDesc === k ? "收起" : "?");
   qBtn.title = "單獨展開／收起此裝備詳細說明";
   qBtn.onclick = function (e) {
@@ -1715,6 +1738,7 @@ if (it) {
   actGrp.appendChild(qBtn);
 }
 topLine.appendChild(actGrp);
+
 btn.appendChild(topLine);
 
 
