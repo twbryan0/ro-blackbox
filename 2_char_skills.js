@@ -237,8 +237,27 @@
         { stat: "AGI", target: 75 }, { stat: "INT", target: 65 }, { stat: "DEX", target: 55 },
         { stat: "AGI", target: 85 }, { stat: "INT", target: 85 }, { stat: "STR", target: 45 }, { stat: "VIT", target: 30 }
       ]
+    },
+    bard_support: {
+      name: "🎵 純唱輔助詩人流 (主INT/VIT後DEX)",
+      steps: [
+        { stat: "DEX", target: 30 }, { stat: "INT", target: 50 }, { stat: "VIT", target: 45 },
+        { stat: "INT", target: 99 }, { stat: "VIT", target: 80 }, { stat: "DEX", target: 50 },
+        { stat: "INT", target: 120 }, { stat: "VIT", target: 100 }, { stat: "DEX", target: 70 },
+        { stat: "INT", target: 130 }, { stat: "VIT", target: 110 }, { stat: "DEX", target: 85 }
+      ]
+    },
+    dancer_support: {
+      name: "💃 純舞服務舞孃流 (主INT/DEX後VIT)",
+      steps: [
+        { stat: "DEX", target: 40 }, { stat: "INT", target: 55 }, { stat: "VIT", target: 40 },
+        { stat: "INT", target: 99 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 50 },
+        { stat: "INT", target: 120 }, { stat: "DEX", target: 100 }, { stat: "VIT", target: 70 },
+        { stat: "INT", target: 130 }, { stat: "DEX", target: 115 }, { stat: "VIT", target: 85 }
+      ]
     }
   };
+
 
   window.ensureCharAutoStatCfg = function (c) {
     if (!c) return null;
