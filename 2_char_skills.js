@@ -4763,8 +4763,12 @@ if (c.activeBuffs && (c.activeBuffs.apple_of_idun || 0) > nowT && c.hp < st.maxH
               if (ch.activeBuffs && (ch.activeBuffs.convenio || 0) > Date.now()) {
                 totalExpMult += 0.05;
               }
+              if (typeof window.getBasicSkillBonus === "function") {
+                totalExpMult += window.getBasicSkillBonus(ch).expPct;
+              }
 
               if (totalExpMult > 1.0) {
+
                 bExp = Math.floor(bExp * totalExpMult);
                 jExp = Math.floor(jExp * totalExpMult);
               }
@@ -4791,8 +4795,19 @@ updateExtraStatPanel();
 }, 500);
 setTimeout(updateExtraStatPanel, 100);
 // ==================== 三、全六大職業一至四轉完整技能樹與轉生技能池 (skills_expand) ====================
+window.getBasicSkillBonus = function (c) {
+  const lv = Math.max(0, Math.min(9, (c && c.skills && c.skills.basic) || 0));
+  return {
+    lv: lv,
+    allStat: lv >= 9 ? 10 : lv,
+    hpSpPct: lv >= 6 ? 0.10 : (lv >= 2 ? 0.05 : 0),
+    potPct: lv >= 7 ? 0.10 : (lv >= 3 ? 0.05 : 0),
+    expPct: lv >= 8 ? 0.10 : (lv >= 4 ? 0.05 : 0)
+  };
+};
 const FULL_SKILLS = {
-basic: { name: "基本技能", jobs: ["all"], type: "passive", max: 9, desc: "初心者基礎能力，點滿 9 級解鎖一轉轉職資格。" },
+basic: { name: "基本技能", jobs: ["all"], type: "passive", max: 9, desc: "初心者基礎修煉（點滿 Lv.9 解鎖一轉資格）。每級全素質+1（Lv.9 變+10）；Lv.2/6 MaxHP/SP +5%/+10%；Lv.3/7 喝水效果 +5%/+10%；Lv.4/8 打怪經驗 +5%/+10%！" },
+
 first_aid: { name: "緊急治療", jobs: ["all"], type: "heal", sp: 3, max: 1, isQuest: true, reqJobLv: 4, desc: "★任務習得（初心者 Job Lv.4 自動滿級）：消耗 SP 3 進行緊急包紮恢復生命。" },
 play_dead: { name: "裝死", jobs: ["all"], type: "buff", sp: 5, max: 1, isQuest: true, reqJobLv: 7, desc: "★任務習得（初心者 Job Lv.7 自動滿級）：假裝死亡躲避敵人追擊，永久提升 5 點 Flee(迴避)。" },
 // === 劍士系 ===
@@ -5845,8 +5860,30 @@ if (typeof getStats === "function" && !getStats._fullPatched) {
 
 const origGetStats = getStats;
 getStats = function (c) {
-const st = origGetStats(c);
+const bBonus = (typeof window.getBasicSkillBonus === "function") ? window.getBasicSkillBonus(c) : { allStat: 0, hpSpPct: 0, potPct: 0, expPct: 0 };
+let calcChar = c;
+if (c && c.stats && bBonus.allStat > 0) {
+  calcChar = Object.assign({}, c, {
+    stats: {
+      STR: (c.stats.STR || 1) + bBonus.allStat,
+      AGI: (c.stats.AGI || 1) + bBonus.allStat,
+      VIT: (c.stats.VIT || 1) + bBonus.allStat,
+      INT: (c.stats.INT || 1) + bBonus.allStat,
+      DEX: (c.stats.DEX || 1) + bBonus.allStat,
+      LUK: (c.stats.LUK || 1) + bBonus.allStat
+    }
+  });
+}
+const st = origGetStats(calcChar);
+if (bBonus.hpSpPct > 0) {
+  st.maxHp = Math.floor(st.maxHp * (1 + bBonus.hpSpPct));
+  st.maxSp = Math.floor(st.maxSp * (1 + bBonus.hpSpPct));
+}
+if (bBonus.potPct > 0) {
+  st._basicPotMult = 1 + bBonus.potPct;
+}
 const sk = (c && c.skills) || {};
+
 if (sk.sword_mastery && (!c.equip || !c.equip.r_hand || !(typeof EQ_DB !== "undefined" && EQ_DB.find(function (e) { return e.id === c.equip.r_hand.dbId && e.hand === "2h"; })))) {
   st.atk += sk.sword_mastery * 4;
 }

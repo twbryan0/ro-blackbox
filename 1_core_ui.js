@@ -2766,20 +2766,22 @@ if ((c.hp / mHp) * 100 < cb.hpPct) {
       boughtPotThisTick = true;
     }
   }
+  const bPotMult = st._basicPotMult || 1;
   if ((state.slimWhitePot || 0) > 0) {
     state.slimWhitePot -= 1;
-    const hGain = Math.floor(mHp * 0.25) + 350;
+    const hGain = Math.floor((Math.floor(mHp * 0.25) + 350) * bPotMult);
     c.hp = Math.min(mHp, c.hp + hGain);
     if (typeof addLog === "function") addLog(idx, "🧪 飲用【白色纖細藥水】恢復 +" + hGain + " HP（剩餘 " + state.slimWhitePot + " 瓶）", "log-heal");
   } else if ((state.potions || 0) > 0) {
     state.potions -= 1;
-    const hGain = Math.max(rSpec.hpAdd, Math.floor(mHp * rSpec.hpRatio));
+    const hGain = Math.floor(Math.max(rSpec.hpAdd, Math.floor(mHp * rSpec.hpRatio)) * bPotMult);
     c.hp = Math.min(mHp, c.hp + hGain);
     if (typeof addLog === "function") addLog(idx, "🧪 飲用【紅色藥水】恢復 +" + hGain + " HP（剩餘 " + state.potions + " 瓶）", "log-heal");
   }
 }
 if ((c.sp / mSp) * 100 < cb.spPct) {
-  const spPotMult = 1 + ((c.skills && c.skills.sp_recovery) || 0) * 0.10;
+  const bPotMultSp = st._basicPotMult || 1;
+  const spPotMult = (1 + ((c.skills && c.skills.sp_recovery) || 0) * 0.10) * bPotMultSp;
   const bType = cb.buyBlueType || "blue_pot";
   if (!boughtPotThisTick && (state.bluePot || 0) <= 0 && cb.autoBuyPot && bType !== "none" && (now - (state._lastAutoPotTs || 0)) >= 3000) {
     const bCost = Math.floor((bType === "blue_pot" ? 6000 : 500) * discRate);
@@ -2804,6 +2806,7 @@ if ((c.sp / mSp) * 100 < cb.spPct) {
     if (typeof addLog === "function") addLog(idx, "🧪 飲用【回復藥水】恢復 +" + sGain + " SP（剩餘 " + state.potions + " 瓶）", "log-heal");
   }
 }
+
 });
 
 state.chars.forEach(function (c, idx) {
