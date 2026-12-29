@@ -1561,6 +1561,7 @@ const fullMaps = {
       "邪骸浪人卡片": { target: "weapon", autoIntimidate: true, atk: 15, desc: "武器卡: 物理攻擊時機率自動念咒《脅持 Lv.1》 (原版邪骸浪人卡)" },
       "深淵騎士卡片": { target: "weapon", bossDmgPct: 0.25, desc: "武器卡: 對 BOSS 級魔物物理傷害+25% (原版深淵騎士卡)" },
       "海盜之王卡片": { target: "weapon", ignoreSize: true, desc: "武器卡: 無視武器對大/中/小體型的傷害懲罰 (原版海盜之王卡)" },
+      "卡拉特小丑卡片": { target: "head_top", matk: 12, sp: 150, desc: "頭飾卡: INT+2, 頭飾精煉+9以上時 MaxSP+150 (原版卡拉特小丑卡)" },
       "死靈卡片": { target: "weapon", aspd: 0.08, desc: "武器卡: 攻擊速度大幅提升 (攻速間隔 -0.08s，原版死靈卡)" },
       "德古拉男爵卡片": { target: "weapon", spDrain: true, atk: 20, desc: "武器卡: 攻擊時機率將傷害轉化為 SP 吸收 (原版德古拉男爵卡)" },
       "巴風特卡片": { target: "weapon", hit: -10, splashAoe: true, atk: 30, desc: "武器卡: HIT-10, 普攻擴散造成周圍範圍傷害 (原版巴風特卡)" },
@@ -1858,7 +1859,10 @@ const fullMaps = {
 "耶夢加得卡片": { target: "acc", atk: 360, matk: 360, crit: 42, hpPct: 0.40, desc: "飾品卡: 原初蛇神之力，全傷害+45%, 暴擊+42%, MaxHP+40%" }
 };
 Object.assign(NEW_CARDS, OFFICIAL_RO_CARDS);
+NEW_CARDS["海盜之王卡片"] = { type: "card", target: "weapon", ignoreSize: true, desc: "武器卡: 無視武器對大/中/小體型的傷害懲罰 (原版海盜之王卡)" };
+NEW_CARDS["俄塞里斯卡片"] = { type: "card", target: "shoes", reviveFull: true, desc: "鞋子卡: 復活時 HP/SP 100% 全滿恢復 (原版俄塞里斯卡)" };
 window.NEW_CARDS = NEW_CARDS;
+
 // 將正版卡片部位、數值與說明完整同步覆蓋回 CARD_DB（修復拍賣場與百科顯示舊數值問題）
 CARD_DB.forEach(function (existingCard) {
   const off = OFFICIAL_RO_CARDS[existingCard.name];
@@ -2437,6 +2441,11 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   if (cd.magicPct && isSkillCast) bonusMult += cd.magicPct;
                   if (cd.critDmgPct && isCritHit) bonusMult += cd.critDmgPct;
                   if (cd.ignoreDefPct) bonusMult += cd.ignoreDefPct;
+                  if (cd.ignoreDef && !isMvp && !msg.includes("魔法")) bonusMult += 0.25;
+                  if (cd.defToAtk && !msg.includes("魔法")) {
+                    const estDef = Math.max(10, Math.floor((mob.atk || 20) * 0.25));
+                    mob.curHp -= Math.floor(baseD * Math.min(1.5, estDef / 100));
+                  }
                   if (cd.allDmgPct) bonusMult += cd.allDmgPct;
                   if (cd.napalmBoost && (msg.includes("心靈爆破") || msg.includes("念力連擊"))) bonusMult += cd.napalmBoost;
                 });
@@ -2446,13 +2455,58 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   mob.curHp -= extraCardDmg;
                 }
 
-                // 普攻觸發卡片自動念咒
+                // 普攻觸發卡片自動念咒與範圍擴散
                 if (msg.includes("攻擊【")) {
                   cards.forEach(function (cd) {
-                    if (cd.doubleAtkLv1 && Math.random() < 0.05) {
-                      mob.curHp -= baseD;
-                      prevAddLogCard(idx, "🃏 【黑蛇卡片】觸發《二刀連擊 Lv.1》追加 " + baseD + " 點傷害！", "log-skill");
+                    if (cd.splashAoe && Array.isArray(mob._packMobs)) {
+                      const splashD = Math.max(1, Math.floor(baseD * 0.50));
+                      mob._packMobs.forEach(function (pm) { if (pm && pm.curHp > 0) pm.curHp -= splashD; });
                     }
+                    if (cd.doubleAtkLv1 && Math.random() < 0.05) {
+                      const hasNativeDa = (c.skills && (c.skills.double_attack || 0) > 1);
+                      if (!hasNativeDa) {
+                        mob.curHp -= baseD;
+                        prevAddLogCard(idx, "🃏 【黑蛇卡片】觸發《二刀連擊 Lv.1》追加 " + baseD + " 點傷害！", "log-skill");
+                      }
+                    }
+                    if (cd.autoMagnum && Math.random() < 0.04) {
+                      const mbD = Math.floor(baseD * 2.5);
+                      mob.curHp -= mbD;
+                      if (Array.isArray(mob._packMobs)) mob._packMobs.forEach(function (pm) { if (pm && pm.curHp > 0) pm.curHp -= mbD; });
+                      prevAddLogCard(idx, "🃏 【" + cd._name + "】自動念咒《怒爆 Lv.10》全場轟出 " + mbD + " 點火屬性傷害！", "log-skill");
+                    }
+                    if (cd.autoMeteor && Math.random() < 0.03) {
+                      const stM = typeof getStats === "function" ? getStats(c) : { matk: 50 };
+                      const metD = Math.max(baseD, Math.floor((stM.matk || 50) * 4.5));
+                      mob.curHp -= metD;
+                      if (Array.isArray(mob._packMobs)) mob._packMobs.forEach(function (pm) { if (pm && pm.curHp > 0) pm.curHp -= metD; });
+                      prevAddLogCard(idx, "🃏 【" + cd._name + "】自動念咒《隕石術》全場轟出 " + metD + " 點火屬性傷害！", "log-skill");
+                    }
+                    if (cd.autoStormGust && Math.random() < 0.03) {
+                      const stS = typeof getStats === "function" ? getStats(c) : { matk: 50 };
+                      const sgD = Math.max(baseD, Math.floor((stS.matk || 50) * 4.5));
+                      mob.curHp -= sgD;
+                      if (Array.isArray(mob._packMobs)) mob._packMobs.forEach(function (pm) { if (pm && pm.curHp > 0) pm.curHp -= sgD; });
+                      mob._stunUntil = Math.max(mob._stunUntil || 0, Date.now() + 3000);
+                      prevAddLogCard(idx, "🃏 【" + cd._name + "】自動念咒《暴風雪》全場轟出 " + sgD + " 點冰傷並凍結敵人！", "log-skill");
+                    }
+                    if (cd.autoLightning && Math.random() < 0.05) {
+                      const stL = typeof getStats === "function" ? getStats(c) : { matk: 50 };
+                      const ltD = Math.max(baseD, Math.floor((stL.matk || 50) * 3.0));
+                      mob.curHp -= ltD;
+                      prevAddLogCard(idx, "🃏 【" + cd._name + "】自動念咒《雷擊術 Lv.5》追加 " + ltD + " 點風屬性傷害！", "log-skill");
+                    }
+                    if (cd.autoDispel && Math.random() < 0.05) {
+                      if (!mob._debuffs) mob._debuffs = {};
+                      mob._debuffs.dispel = Date.now() + 15000;
+                      prevAddLogCard(idx, "🃏 【" + cd._name + "】自動念咒《魔法效果解除》削弱目標攻防！", "log-skill");
+                    }
+                    if (cd.autoComa && !isMvp && Math.random() < 0.02) {
+                      const comaD = Math.max(baseD, Math.floor(mob.curHp * 0.65));
+                      mob.curHp = Math.max(1, mob.curHp - comaD);
+                      prevAddLogCard(idx, "🃏 【" + cd._name + "】觸發《瀕死一擊》重創【" + mName + "】" + comaD + " 點生命！", "log-skill");
+                    }
+
                     if (cd.autoBashProc && Math.random() < 0.08) {
                       const bashDmg = Math.floor(baseD * 1.3);
                       mob.curHp -= bashDmg;
@@ -2528,11 +2582,19 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   if (cd.resHoly && mMeta.elem === "聖") redMult += cd.resHoly;
                   if (cd.resPoison && mMeta.elem === "毒") redMult += cd.resPoison;
                   if (cd.elemGhostArmor && mMeta.elem === "無") redMult += 0.50;
+                  if (cd.magicImmune && (mMeta.elem === "念" || mMeta.elem === "聖" || mMeta.elem === "暗")) redMult += 0.80;
                   if (cd.resNeutral) redMult += cd.resNeutral;
                   if (cd.resAllSize) redMult += cd.resAllSize;
+                  if (cd.reflectPct) {
                     mob.curHp -= Math.max(1, Math.floor(rawHit * cd.reflectPct));
                   }
+                  if (cd.autoQuagmire && Math.random() < 0.06) {
+                    if (!mob._debuffs) mob._debuffs = {};
+                    mob._debuffs.quagmire = Date.now() + 15000;
+                    prevAddLogCard(idx, "🃏 【鐘怪卡片】受擊自動發動《泥沼地 Lv.3》！", "log-skill");
+                  }
                   if (cd.autoGuardProc && Math.random() < 0.06) {
+
                     if (!c.activeBuffs) c.activeBuffs = {};
                     c.activeBuffs.auto_guard = Date.now() + 30000;
                     prevAddLogCard(idx, "🃏 【古鐘魔卡片】受擊自動發動《自動防禦 Lv.3》！", "log-skill");
