@@ -6865,6 +6865,33 @@ function getBuyingStoreBonusInfo() {
   return { hasStore: hasStore, smithLv: smithLv, mult: 1.25 + (hasStore ? 0.25 : 0) + smithLv * 0.05 };
 }
 
+function getDailyBuyingItemFluct(itemKey) {
+  const dateSeed = (typeof state !== "undefined" && state.vAuction && state.vAuction.dateStr) ? state.vAuction.dateStr : new Date().toDateString();
+  const refreshSeed = (typeof state !== "undefined" && state.vAuction && state.vAuction.lastDecayTs) ? String(state.vAuction.lastDecayTs) : "0";
+  const str = dateSeed + "|" + refreshSeed + "|" + String(itemKey || "");
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const u = (h >>> 0) / 4294967296;
+  const mult = +(0.75 + u * 0.60).toFixed(2);
+  const diffPct = Math.round((mult - 1) * 100);
+  let tag = "⚖️ 平盤 0%";
+  let color = "#93c5fd";
+  if (diffPct >= 15) {
+    tag = "🔥 高價搶購 +" + diffPct + "%";
+    color = "#f472b6";
+  } else if (diffPct > 0) {
+    tag = "📈 小幅上漲 +" + diffPct + "%";
+    color = "#4ade80";
+  } else if (diffPct < 0) {
+    tag = "📉 今日偏低 " + diffPct + "%";
+    color = "#94a3b8";
+  }
+  return { mult: mult, diffPct: diffPct, tag: tag, color: color };
+}
+
 window._sellToVirtualPlayer = function (kind, keyOrUid, qty) {
   const info = getBuyingStoreBonusInfo();
   if (!info.hasStore) { alert("隊伍中必須有習得商人技能《開設採購商店》的角色，才能高價賣給虛擬玩家！"); return; }
@@ -6872,28 +6899,33 @@ window._sellToVirtualPlayer = function (kind, keyOrUid, qty) {
     const idx = state.invEq.findIndex(function (x) { return String(x.uid) === String(keyOrUid); });
     if (idx === -1) return;
     const it = state.invEq[idx], db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+    const rawName = db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, "");
     const baseP = getNpcEquipBasePrice(db);
-    const sellPrice = Math.floor(((it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP) * info.mult);
-    const eqName = "+" + (it.refine || 0) + " " + (db ? db.name : it.dbId);
-    if (!confirm("💰 確定要將【" + eqName + "】以 " + sellPrice.toLocaleString() + " Zeny 賣給虛擬玩家嗎？")) return;
+    const fluct = getDailyBuyingItemFluct("eq|" + rawName + "|" + (it.refine || 0));
+    const sellPrice = Math.floor(((it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP) * info.mult * fluct.mult);
+    const eqName = "+" + (it.refine || 0) + " " + rawName;
+    if (!confirm("💰 確定要將【" + eqName + "】以今日行情 " + sellPrice.toLocaleString() + " Zeny（" + fluct.tag + "）賣給虛擬玩家嗎？")) return;
     state.invEq.splice(idx, 1); state.zeny = (state.zeny || 0) + sellPrice;
-    if (typeof addLog === "function") addLog(activeIdx, "💰 透過《開設採購商店》將【" + eqName + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+    if (typeof addLog === "function") addLog(activeIdx, "💰 透過《開設採購商店》將【" + eqName + "】賣給虛擬玩家（" + fluct.tag + "），獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
   } else if (kind === "card") {
     const cIdx = Number(keyOrUid), cd = resolveCardMeta(state.invCards[cIdx]);
     if (!cd) return;
     const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
     const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
-    const sellPrice = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
-    if (!confirm("🃏 確定要將【" + cd.name + "】以 " + sellPrice.toLocaleString() + " Zeny 高價賣給虛擬玩家嗎？")) return;
+    const fluct = getDailyBuyingItemFluct("card|" + cd.name);
+    const sellPrice = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)) * fluct.mult);
+    if (!confirm("🃏 確定要將【" + cd.name + "】以今日行情 " + sellPrice.toLocaleString() + " Zeny（" + fluct.tag + "）賣給虛擬玩家嗎？")) return;
     state.invCards.splice(cIdx, 1); state.zeny = (state.zeny || 0) + sellPrice;
-    if (typeof addLog === "function") addLog(activeIdx, "🃏 將稀有【" + cd.name + "】高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+    if (typeof addLog === "function") addLog(activeIdx, "🃏 將稀有【" + cd.name + "】賣給虛擬玩家（" + fluct.tag + "），獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
   } else if (kind === "ore") {
     const oreMap = { ori: { name: "神之金屬", base: 75000 }, elu: { name: "鋁", base: 60000 }, concOri1: { name: "1階 濃縮神之金屬", base: 350000 }, concElu1: { name: "1階 濃縮鋁", base: 290000 }, concOri2: { name: "2階 濃縮強神之金屬", base: 1600000 }, concElu2: { name: "2階 濃縮強鋁", base: 1360000 }, concOri3: { name: "3階 濃縮神之金屬", base: 7200000 }, concElu3: { name: "3階 濃縮鋁", base: 6240000 }, concOri4: { name: "4階 濃縮神之金屬", base: 39000000 }, concElu4: { name: "4階 濃縮鋁", base: 34200000 }, concOri5: { name: "5階 濃縮神之金屬", base: 244000000 }, concElu5: { name: "5階 濃縮鋁", base: 215200000 } };
     const om = oreMap[keyOrUid];
     if (!om || (state[keyOrUid] || 0) < qty) return;
-    const sellPrice = Math.floor(om.base * qty * 1.45);
+    const fluct = getDailyBuyingItemFluct("ore|" + keyOrUid);
+    const unitSell = Math.floor(om.base * 1.45 * fluct.mult);
+    const sellPrice = unitSell * qty;
     state[keyOrUid] -= qty; state.zeny = (state.zeny || 0) + sellPrice;
-    if (typeof addLog === "function") addLog(activeIdx, "💎 將【" + om.name + "】×" + qty + " 高價賣給虛擬玩家，獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
+    if (typeof addLog === "function") addLog(activeIdx, "💎 將【" + om.name + "】×" + qty + " 賣給虛擬玩家（" + fluct.tag + "），獲得 +" + sellPrice.toLocaleString() + " Zeny！", "log-drop");
   }
   if (typeof saveAll === "function") saveAll();
   if (typeof renderUI === "function") renderUI();
@@ -7114,26 +7146,40 @@ function renderVAuctionModal(onlyBody) {
 
       left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單價：" + it.unitPrice.toLocaleString() + " Zeny"));
       const right = mk("div", "display:flex;gap:4px;flex-shrink:0;");
-      if (it.kind === "ore" && it.qty > 1) {
-        const bOne = mk("button", "background:#0284c7;font-size:11px;", "買1顆"); bOne.disabled = (state.zeny || 0) < it.unitPrice; bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
+           if (it.kind === "ore" && it.qty > 1) {
+        const maxAfford = it.unitPrice > 0 ? Math.min(it.qty, Math.floor((state.zeny || 0) / it.unitPrice)) : it.qty;
+        const bOne = mk("button", "background:#0284c7;font-size:11px;", "買1顆"); bOne.disabled = maxAfford < 1; bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
+        const bCustom = mk("button", "background:#6d28d9;border-color:#a855f7;font-size:11px;", "買N顆");
+        bCustom.title = "自填購買數量（目前最多可買 " + maxAfford + " 顆）";
+        bCustom.disabled = maxAfford < 1;
+        bCustom.onclick = function () {
+          const curMax = it.unitPrice > 0 ? Math.min(it.qty, Math.floor((state.zeny || 0) / it.unitPrice)) : it.qty;
+          if (curMax < 1) { alert("Zeny 不足，連 1 顆都買不起！"); return; }
+          const raw = prompt("請輸入要購買的【" + it.name + "】顆數（庫存 " + it.qty + " 顆｜目前資金最多可買 " + curMax + " 顆）：", String(curMax));
+          if (raw === null) return;
+          const n = Math.floor(Number(raw));
+          if (!Number.isInteger(n) || n < 1 || n > it.qty) { alert("⚠️ 請輸入 1 到 " + it.qty + " 之間的有效整數！"); return; }
+          window._buyVAuctionItem(it.id, n);
+        };
         const bAll = mk("button", "background:#15803d;font-size:11px;", "全包(" + it.qty + ")"); bAll.disabled = (state.zeny || 0) < it.unitPrice * it.qty; bAll.onclick = function () { window._buyVAuctionItem(it.id, it.qty); };
-        right.append(bOne, bAll);
+        right.append(bOne, bCustom, bAll);
       } else {
+
         const bOne = mk("button", "background:#15803d;font-size:11px;", "立即購買"); bOne.disabled = (state.zeny || 0) < it.unitPrice; bOne.onclick = function () { window._buyVAuctionItem(it.id, 1); };
         right.appendChild(bOne);
       }
       row.append(left, right); body.appendChild(row);
     });
-  } else {
+   } else {
     const info = getBuyingStoreBonusInfo();
     const banner = mk("div", "background:#064e3b;border:1px solid #10b981;border-radius:5px;padding:7px 8px;margin-bottom:8px;font-size:11px;line-height:1.5;color:#d1fae5;");
     banner.textContent = info.hasStore
-      ? ("✔《開設採購商店》已啟動！當前裝備收購倍率：造價 ×" + info.mult.toFixed(2) + " 倍（含鐵匠《武器製作》Lv." + info.smithLv + " 加成 +" + (info.smithLv * 5) + "%；藥水類禁止上架）。")
+      ? ("✔《開設採購商店》已啟動！裝備基準倍率：造價 ×" + info.mult.toFixed(2) + " 倍（含鐵匠《武器製作》Lv." + info.smithLv + " 加成 +" + (info.smithLv * 5) + "%）｜📊 每日 00:00 每件商品獨立波動 75%～135%（藥水類禁止上架）。")
       : "🔒 需隊伍中任一商人系角色習得《開設採購商店》，才可將高精煉武器、卡片與稀有礦石高價賣給虛擬玩家！";
     body.appendChild(banner);
     if (!info.hasStore) return;
 
-       let sellEntries = [];
+    let sellEntries = [];
     if (curAucFilter === "all" || curAucFilter === "eq") {
       const eqGrpMap = new Map();
       (Array.isArray(state.invEq) ? state.invEq : []).forEach(function (it) {
@@ -7141,13 +7187,14 @@ function renderVAuctionModal(onlyBody) {
         if (!matchAucSlotFilter(meta.slotKey, curAucSlotFilter) || !matchAucJobFam(meta, curAucJobFilter)) return;
         if (curAucOnlyWearable && curChar && typeof window.checkCharCanEquip === "function" && !window.checkCharCanEquip(curChar, it.dbId).ok) return;
         const baseP = getNpcEquipBasePrice(meta.db);
-        const sellP = Math.floor(((it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP) * info.mult);
+        const fluct = getDailyBuyingItemFluct("eq|" + meta.rawName + "|" + (it.refine || 0));
+        const sellP = Math.floor(((it.refine || 0) > 0 ? calcCumulativeRefineCost(baseP, it.refine) : baseP) * info.mult * fluct.mult);
         const cardSig = Array.isArray(it.cards) ? it.cards.join(",") : "";
         const title = "+" + (it.refine || 0) + " " + meta.rawName + (cardSig ? " [已插卡]" : "");
         if (kw && !(title + " " + meta.line).toLowerCase().includes(kw)) return;
         const gKey = meta.rawName + "|" + (it.refine || 0) + "|" + cardSig;
         if (!eqGrpMap.has(gKey)) {
-          const ent = { kind: "eq", uids: [it.uid], hasCards: cardSig.length > 0, refine: it.refine || 0, price: sellP, title: title, sub: meta.line, badge: "⚔️ 裝備", count: 1 };
+          const ent = { kind: "eq", uids: [it.uid], hasCards: cardSig.length > 0, refine: it.refine || 0, price: sellP, fluct: fluct, title: title, sub: meta.line, badge: "⚔️ 裝備", count: 1 };
           eqGrpMap.set(gKey, ent);
           sellEntries.push(ent);
         } else {
@@ -7165,11 +7212,12 @@ function renderVAuctionModal(onlyBody) {
         if (curAucFilter === "card" && curAucCardSlotFilter !== "all" && getCardTargetSlotKey(cd) !== curAucCardSlotFilter) return;
         const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
         const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
-        const sellP = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)));
+        const fluct = getDailyBuyingItemFluct("card|" + cd.name);
+        const sellP = Math.floor(baseCardVal * (1.25 + (info.hasStore ? 0.25 : 0)) * fluct.mult);
         if (kw && !(cd.name + " " + (cd.desc || "")).toLowerCase().includes(kw)) return;
         const cKey = cd.name;
         if (!cardGrpMap.has(cKey)) {
-          const ent = { kind: "card", cIdxs: [cIdx], cardName: cd.name, refine: 0, price: sellP, title: cd.name, sub: cd.desc || "卡片", badge: "🃏 卡片", count: 1 };
+          const ent = { kind: "card", cIdxs: [cIdx], cardName: cd.name, refine: 0, price: sellP, fluct: fluct, title: cd.name, sub: cd.desc || "卡片", badge: "🃏 卡片", count: 1 };
           cardGrpMap.set(cKey, ent);
           sellEntries.push(ent);
         } else {
@@ -7183,9 +7231,11 @@ function renderVAuctionModal(onlyBody) {
       [{ k: "ori", n: "神之金屬", b: 75000 }, { k: "elu", n: "鋁", b: 60000 }, { k: "concOri1", n: "1階 濃縮神之金屬", b: 350000 }, { k: "concElu1", n: "1階 濃縮鋁", b: 290000 }, { k: "concOri2", n: "2階 濃縮強神之金屬", b: 1600000 }, { k: "concElu2", n: "2階 濃縮強鋁", b: 1360000 }, { k: "concOri3", n: "3階 濃縮神之金屬", b: 7200000 }, { k: "concElu3", n: "3階 濃縮鋁", b: 6240000 }, { k: "concOri4", n: "4階 濃縮神之金屬", b: 39000000 }, { k: "concElu4", n: "4階 濃縮鋁", b: 34200000 }, { k: "concOri5", n: "5階 濃縮神之金屬", b: 244000000 }, { k: "concElu5", n: "5階 濃縮鋁", b: 215200000 }].forEach(function (om) {
         const cnt = state[om.k] || 0;
         if (cnt <= 0 || (kw && !om.n.toLowerCase().includes(kw))) return;
-        sellEntries.push({ kind: "ore", oreKey: om.k, oreName: om.n, refine: 0, price: Math.floor(om.b * 1.45), title: om.n, sub: "稀有礦石高價收購（溢價 +45%）", badge: "💎 礦石", count: cnt });
+        const fluct = getDailyBuyingItemFluct("ore|" + om.k);
+        sellEntries.push({ kind: "ore", oreKey: om.k, oreName: om.n, refine: 0, price: Math.floor(om.b * 1.45 * fluct.mult), fluct: fluct, title: om.n, sub: "稀有礦石每日波動收購（基準溢價 +45% × 今日行情）", badge: "💎 礦石", count: cnt });
       });
     }
+
     if (curAucSort === "price_asc") sellEntries.sort(function (a, b) { return a.price - b.price; });
     else if (curAucSort === "price_desc") sellEntries.sort(function (a, b) { return b.price - a.price; });
     else if (curAucSort === "ref_desc") sellEntries.sort(function (a, b) { return b.refine - a.refine; });
@@ -7200,7 +7250,11 @@ function renderVAuctionModal(onlyBody) {
         const unitLabel = ent.kind === "eq" ? "件" : (ent.kind === "card" ? "張" : "顆");
         tLine.appendChild(mk("span", "background:#0f766e;color:#ccfbf1;border:1px solid #14b8a6;font-size:11px;font-weight:bold;padding:0 6px;border-radius:10px;", "× " + ent.count + " " + unitLabel));
       }
+      if (ent.fluct) {
+        tLine.appendChild(mk("span", "background:#0f172a;color:" + ent.fluct.color + ";border:1px solid " + ent.fluct.color + ";font-size:10px;font-weight:bold;padding:0 5px;border-radius:4px;", ent.fluct.tag));
+      }
       left.appendChild(tLine);
+
       left.appendChild(mk("div", "color:#93c5fd;", ent.sub));
       left.appendChild(mk("div", "color:#34d399;font-weight:bold;", "單件收購價：" + ent.price.toLocaleString() + " Zeny" + (ent.count > 1 ? ("（全賣總計：" + (ent.price * ent.count).toLocaleString() + " Zeny）") : "")));
 
