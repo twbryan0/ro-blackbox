@@ -2273,60 +2273,60 @@ setInterval(ensureThreeTabsMounted, 1200);
 let logFilterCfg = {
   combat: true,
   skill: true,
-  buff: true,
   loot: true,
   grind: true,
-  death: true,
   sys: true
 };
 let logAutoScroll = true;
 
 function classifyLogCategory(txt, cls) {
   if (!txt) return "sys";
-  if (txt.includes("力竭倒地") || txt.includes("撤退") || txt.includes("待援") || txt.includes("送回儲存點")) {
-    return "death";
+  if (txt.includes("飲用【")) {
+    return "combat";
   }
   if (
+    txt.includes("力竭倒地") || txt.includes("撤退") || txt.includes("待援") || txt.includes("送回儲存點") ||
     txt.includes("Base 升級") || txt.includes("Job 升級") || txt.includes("轉職為") ||
     txt.includes("華爾基里") || txt.includes("完成轉生") || txt.includes("重置回初心者") ||
     txt.includes("領悟任務白金技能") || txt.includes("成功記憶了") || txt.includes("階段自動配點") ||
-    txt.includes("精煉成功") || txt.includes("精煉失敗") || txt.includes("鑲嵌進") || txt.includes("拆回倉庫") ||
-    txt.includes("向商人購買") || txt.includes("賣出了") || txt.includes("賣出【") || txt.includes("自動清包") ||
-    txt.includes("黑名單自動賣") || txt.includes("拍賣") || txt.includes("離線 ") ||
+    txt.includes("階段自動點技能") || txt.includes("點數重置") || txt.includes("技能重置") ||
+    txt.includes("精煉成功") || txt.includes("精煉失敗") || txt.includes("批量精煉") ||
+    txt.includes("鑲嵌進") || txt.includes("拆回倉庫") ||
+    txt.includes("向商人購買") || txt.includes("賣出了") || txt.includes("賣出【") || txt.includes("批量賣出") ||
+    txt.includes("自動清包") || txt.includes("黑名單自動賣") || txt.includes("自動賣出名單") ||
+    txt.includes("拍賣") || txt.includes("離線 ") ||
     txt.includes("開始自動掛機") || txt.includes("已暫停掛機") || txt.includes("系統就緒") ||
-    txt.includes("傳送至：") || txt.includes("跟隨隊長") || txt.includes("隊伍方針") || txt.includes("配點方案")
+    txt.includes("傳送至：") || txt.includes("跟隨隊長") || txt.includes("隊伍方針") ||
+    txt.includes("配點方案") || txt.includes("施放規則")
   ) {
     return "sys";
   }
   if (
     txt.includes("獲得稀有【") || txt.includes("掉落裝備") || txt.includes("專屬神裝") ||
     txt.includes("獲得裝備") || txt.includes("神之金屬") || txt.includes("獲得【鋁】") ||
-    txt.includes("獲得精煉礦石") || txt.includes("摸走了") || cls === "log-drop"
+    txt.includes("獲得精煉礦石") || txt.includes("摸走了") || txt.includes("額外搜出") ||
+    txt.includes("額外採集到") || txt.includes("額外發掘出") || cls === "log-drop"
   ) {
     return "loot";
   }
   if (
-    txt.includes("恢復") || txt.includes("復活") || txt.includes("飲用") ||
+    txt.includes("施放") || txt.includes("出擊") ||
+    txt.includes("恢復") || txt.includes("復活") ||
     txt.includes("加護") || txt.includes("光環") || txt.includes("Buff") ||
-    (!txt.includes("造成") && txt.includes("對【") && txt.includes("施放")) ||
-    (!txt.includes("造成") && txt.includes("於【") && txt.includes("施放")) ||
-    cls === "log-heal"
+    cls === "log-heal" || (cls === "log-skill" && !txt.includes("暴擊！對【"))
   ) {
-    return "buff";
-  }
-  if (txt.includes("施放") || txt.includes("出擊") || (cls === "log-skill" && !txt.includes("暴擊！對【"))) {
     return "skill";
   }
   if (
     txt.includes("擊倒") || txt.includes("均分經驗") || txt.includes("遭遇魔物") ||
     txt.includes("怪群補位") || txt.includes("遭遇怪群") || txt.includes("百怪魔物") ||
+    txt.includes("集中支援") || txt.includes("集火動態強化") ||
     txt.includes("撿取【") || txt.includes("自動售出") || txt.includes("Base+")
   ) {
     return "grind";
   }
   return "combat";
 }
-
 
 function applyLogFilters() {
   const logBox = document.getElementById("console-log");
@@ -2518,14 +2518,13 @@ function mountLogFilterBar() {
   bar.id = "ro-log-filter-bar";
 
   const defs = [
-    { key: "combat", label: "⚔️ 攻防",     activeBg: "#b45309", activeBd: "#f59e0b" },
-    { key: "skill",  label: "✨ 技能",     activeBg: "#6d28d9", activeBd: "#a855f7" },
-    { key: "buff",   label: "💚 補血Buff", activeBg: "#15803d", activeBd: "#22c55e" },
-    { key: "loot",   label: "💎 掉寶",     activeBg: "#be185d", activeBd: "#f472b6" },
-    { key: "grind",  label: "📜 刷怪經驗", activeBg: "#0369a1", activeBd: "#38bdf8" },
-    { key: "death",  label: "💀 陣亡",     activeBg: "#991b1b", activeBd: "#ef4444" },
-    { key: "sys",    label: "⚙️ 系統訊息", activeBg: "#a16207", activeBd: "#facc15" }
+    { key: "combat", label: "⚔️ 戰鬥", activeBg: "#b45309", activeBd: "#f59e0b" },
+    { key: "skill",  label: "✨ 施放", activeBg: "#6d28d9", activeBd: "#a855f7" },
+    { key: "loot",   label: "💎 掉落", activeBg: "#be185d", activeBd: "#f472b6" },
+    { key: "grind",  label: "📜 經驗", activeBg: "#0369a1", activeBd: "#38bdf8" },
+    { key: "sys",    label: "⚙️ 系統", activeBg: "#a16207", activeBd: "#facc15" }
   ];
+
   const syncFns = [];
 
   defs.forEach(function (d) {
@@ -2737,8 +2736,9 @@ const RED_POT_SHOP = {
   slim_white: { cost: 4500, toSlim: true,  hpAdd: 350, hpRatio: 0.25 }
 };
 let boughtPotThisTick = false;
-state.chars.forEach(function (c) {
+state.chars.forEach(function (c, idx) {
 if (!c || c.hp <= 0 || c._deadUntil) return;
+
 const cb = getCharBot(c);
 const st = typeof getStats === "function" ? getStats(c) : c;
 const mHp = st.maxHp || 100, mSp = st.maxSp || 50;
@@ -2768,10 +2768,14 @@ if ((c.hp / mHp) * 100 < cb.hpPct) {
   }
   if ((state.slimWhitePot || 0) > 0) {
     state.slimWhitePot -= 1;
-    c.hp = Math.min(mHp, c.hp + Math.floor(mHp * 0.25) + 350);
+    const hGain = Math.floor(mHp * 0.25) + 350;
+    c.hp = Math.min(mHp, c.hp + hGain);
+    if (typeof addLog === "function") addLog(idx, "🧪 飲用【白色纖細藥水】恢復 +" + hGain + " HP（剩餘 " + state.slimWhitePot + " 瓶）", "log-heal");
   } else if ((state.potions || 0) > 0) {
     state.potions -= 1;
-    c.hp = Math.min(mHp, c.hp + Math.max(rSpec.hpAdd, Math.floor(mHp * rSpec.hpRatio)));
+    const hGain = Math.max(rSpec.hpAdd, Math.floor(mHp * rSpec.hpRatio));
+    c.hp = Math.min(mHp, c.hp + hGain);
+    if (typeof addLog === "function") addLog(idx, "🧪 飲用【紅色藥水】恢復 +" + hGain + " HP（剩餘 " + state.potions + " 瓶）", "log-heal");
   }
 }
 if ((c.sp / mSp) * 100 < cb.spPct) {
@@ -2790,10 +2794,14 @@ if ((c.sp / mSp) * 100 < cb.spPct) {
   }
   if ((state.bluePot || 0) > 0) {
     state.bluePot -= 1;
-    c.sp = Math.min(mSp, c.sp + Math.floor((Math.floor(mSp * 0.35) + 120) * spPotMult));
+    const sGain = Math.floor((Math.floor(mSp * 0.35) + 120) * spPotMult);
+    c.sp = Math.min(mSp, c.sp + sGain);
+    if (typeof addLog === "function") addLog(idx, "💙 飲用【藍色魔力藥水】恢復 +" + sGain + " SP（剩餘 " + state.bluePot + " 瓶）", "log-heal");
   } else if ((state.potions || 0) > 0) {
     state.potions -= 1;
-    c.sp = Math.min(mSp, c.sp + Math.floor(Math.max(30, Math.floor(mSp * 0.35)) * spPotMult));
+    const sGain = Math.floor(Math.max(30, Math.floor(mSp * 0.35)) * spPotMult);
+    c.sp = Math.min(mSp, c.sp + sGain);
+    if (typeof addLog === "function") addLog(idx, "🧪 飲用【回復藥水】恢復 +" + sGain + " SP（剩餘 " + state.potions + " 瓶）", "log-heal");
   }
 }
 });
