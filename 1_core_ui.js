@@ -3982,14 +3982,43 @@ if (c.autoStatCfg) c.autoStatCfg.enabled = false;
 c.statPts = 100;
 c.skills = {};
 c.skillPts = 0;
+c.equippedArrowId = "";
+
+// 自動檢查並安全卸下轉生後初心者／Lv.1 無法穿戴的裝備（含 _unequipped 防誤賣保護）
+const strippedNames = [];
+if (c.equip && typeof window.checkCharCanEquip === "function") {
+  Object.keys(c.equip).forEach(function (sl) {
+    const eqIt = c.equip[sl];
+    if (!eqIt) return;
+    const chk = window.checkCharCanEquip(c, eqIt.dbId);
+    if (!chk.ok) {
+      const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eqIt.dbId; }) : null;
+      strippedNames.push((eqIt.refine > 0 ? "+" + eqIt.refine + " " : "") + (dbObj ? dbObj.name : eqIt.dbId));
+      if (Array.isArray(state.invEq)) {
+        const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+        state.invEq.push({
+          uid: newUid,
+          dbId: eqIt.dbId,
+          refine: eqIt.refine || 0,
+          cards: Array.isArray(eqIt.cards) ? eqIt.cards.slice() : [],
+          _unequipped: true
+        });
+      }
+      delete c.equip[sl];
+    }
+  });
+}
+
 const st = typeof getStats === "function" ? getStats(c) : c;
 c.hp = st.maxHp || 100;
 c.sp = st.maxSp || 50;
 const win = document.getElementById("ro-classic-mid-win");
 if (win) win.dataset.lastSig = "";
 if (typeof addLog === "function") {
-addLog(idx, "🔥 奇蹟降臨！【" + c.name + "】在華爾基里神殿完成轉生（獲得 +100 素質點與 25% HP/SP 加成）！", "log-sys");
+  const stripNote = strippedNames.length > 0 ? ("；已自動卸下不符初心者限制的裝備：【" + strippedNames.join("、") + "】放回共用倉庫") : "";
+  addLog(idx, "🔥 奇蹟降臨！【" + c.name + "】在華爾基里神殿完成轉生（獲得 +100 素質點與 25% HP/SP 加成）" + stripNote + "！", "log-sys");
 }
+
 if (typeof saveAll === "function") saveAll(true);
 if (typeof renderUI === "function") renderUI();
 if (typeof window.renderSkillPreview === "function") window.renderSkillPreview();
