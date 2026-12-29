@@ -5514,10 +5514,19 @@ function renderShopModal() {
     const lockTier2 = !lockRebirth && (item.reqTier >= 2) && !hasTier2;
     const isLocked = lockRebirth || lockTier2;
 
+    const roSpec = (item.eqName && typeof window.getROEquipSpecByName === "function") ? window.getROEquipSpecByName(item.eqName) : null;
+    const reqLvVal = (roSpec && roSpec.reqLv) ? roSpec.reqLv : 1;
+    const curActiveChar = charsList[typeof activeIdx !== "undefined" ? activeIdx : 0];
+    const curCharLv = curActiveChar ? (curActiveChar.baseLv || 1) : 1;
+
     const row = mk("div", "display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #2c2c2c; font-size:13px; opacity:" + (isLocked ? "0.65" : "1") + ";");
     const left = mk("div");
-    const titleLine = mk("div", "display:flex; align-items:center; gap:5px;");
+    const titleLine = mk("div", "display:flex; align-items:center; gap:5px; flex-wrap:wrap;");
     titleLine.appendChild(mk("b", "color:" + (item.reqRebirth ? "#e879f9" : (item.reqTier >= 2 ? "#60a5fa" : "#f8fafc")) + ";", item.name));
+    if (item.eqName) {
+      const lvEnough = curCharLv >= reqLvVal;
+      titleLine.appendChild(mk("span", "font-size:10px; padding:1px 5px; border-radius:3px; background:" + (lvEnough ? "#064e3b" : "#7f1d1d") + "; color:" + (lvEnough ? "#6ee7b7" : "#fecaca") + "; border:1px solid " + (lvEnough ? "#10b981" : "#ef4444") + "; font-weight:bold;", "Lv." + reqLvVal));
+    }
     if (item.reqRebirth) {
       titleLine.appendChild(mk("span", "font-size:10px; padding:1px 4px; border-radius:3px; background:#581c87; color:#f3e8ff; border:1px solid #a855f7;", "轉生限定"));
     } else if (item.reqTier >= 2) {
@@ -5525,6 +5534,10 @@ function renderShopModal() {
     }
     left.appendChild(titleLine);
     left.appendChild(mk("div", "font-size:11px; color:#93c5fd; margin-top:2px;", item.desc));
+    if (roSpec) {
+      left.appendChild(mk("div", "font-size:10px; color:#fbbf24; margin-top:2px;", "📋 穿戴限制：Base Lv." + reqLvVal + (roSpec.reqRebirth ? " ＋ 華爾基里轉生" : (roSpec.reqTier ? (" ＋ " + roSpec.reqTier + "轉") : "")) + " ｜ 適用：" + roSpec.label));
+    }
+
 
     const btnGroup = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
     const buyBtn = mk("button", "background:" + (isLocked ? "#475569" : "#27ae60") + "; min-width:86px; font-size:12px;", lockRebirth ? "🔒 需轉生" : (lockTier2 ? "🔒 需二轉" : (finalPrice + " z")));
