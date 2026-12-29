@@ -1681,10 +1681,23 @@ btn.onclick = function () {
   if (typeof unequipSlot === "function") unequipSlot(k);
 };
 
-const topLine = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:4px;");
-topLine.appendChild(mk("span", "font-size:9px;color:#7f8c8d;line-height:1.1;", lbl));
+const dbForSlot = it && typeof EQ_DB !== "undefined" ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+const freeSlotsCnt = (it && dbForSlot) ? Math.max(0, (dbForSlot.slots || 0) - (Array.isArray(it.cards) ? it.cards.length : 0)) : 0;
+
+const topLine = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:3px;");
+topLine.appendChild(mk("span", "font-size:9px;color:#7f8c8d;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", lbl));
 if (it) {
-  const qBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:" + (openEqSlotDesc === k ? "#2563eb" : "#334155") + ";border:1px solid #64748b;color:#facc15;cursor:pointer;flex-shrink:0;", openEqSlotDesc === k ? "收起" : "?");
+  const actGrp = mk("div", "display:flex;align-items:center;gap:2px;flex-shrink:0;");
+  if (freeSlotsCnt > 0) {
+    const sockBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:#1d4ed8;border:1px solid #60a5fa;color:#fff;font-weight:bold;cursor:pointer;", "🃏插卡");
+    sockBtn.title = "直接從倉庫挑選符合部位的卡片鑲嵌到此裝備（剩餘空槽：" + freeSlotsCnt + "）";
+    sockBtn.onclick = function (e) {
+      e.stopPropagation();
+      if (typeof window._socketEquippedSlot === "function") window._socketEquippedSlot(k);
+    };
+    actGrp.appendChild(sockBtn);
+  }
+  const qBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:" + (openEqSlotDesc === k ? "#2563eb" : "#334155") + ";border:1px solid #64748b;color:#facc15;cursor:pointer;", openEqSlotDesc === k ? "收起" : "?");
   qBtn.title = "單獨展開／收起此裝備詳細說明";
   qBtn.onclick = function (e) {
     e.stopPropagation();
@@ -1692,9 +1705,11 @@ if (it) {
     win.dataset.lastSig = "";
     renderClassicLayout();
   };
-  topLine.appendChild(qBtn);
+  actGrp.appendChild(qBtn);
+  topLine.appendChild(actGrp);
 }
 btn.appendChild(topLine);
+
 
 const db = it && typeof EQ_DB !== "undefined" ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
 const cleanEqLabel = it ? (db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, "")) : "";
@@ -6298,7 +6313,79 @@ window._safeSocketCardPicker = function (cardIdx) {
   renderUI();
 };
 window._safeSocketCard = window._safeSocketCardPicker;
+window._socketEquippedSlot = function (slotKey) {
+  try {
+    if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+    const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+    const c = state.chars[idx];
+    if (!c || !c.equip || !c.equip[slotKey]) return;
+    const targetEq = c.equip[slotKey];
+    const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === targetEq.dbId; }) : null;
+    if (!db || (db.slots || 0) <= 0) {
+      alert("⚠️ 此裝備沒有卡片插槽！");
+      return;
+    }
+    if (!Array.isArray(targetEq.cards)) targetEq.cards = [];
+    if (targetEq.cards.length >= db.slots) {
+      alert("⚠️ 此裝備的卡片插槽已滿（" + targetEq.cards.length + "/" + db.slots + "）！");
+      return;
+    }
+
+    const invCards = Array.isArray(state.invCards) ? state.invCards : [];
+    const groupedCards = [];
+    const cardGrpMap = new Map();
+    const isHeadSlot = (db.slot === "head_top" || db.slot === "head_mid" || db.slot === "head_low");
+
+    invCards.forEach(function (cid, cIdx) {
+      const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
+      if (!cd) return;
+      const matchType = (cd.target === db.slot) || (cd.target === "head_top" && isHeadSlot);
+      if (!matchType) return;
+      const cKey = cd.name || cid;
+      if (!cardGrpMap.has(cKey)) {
+        const entry = { cid: cid, cd: cd, firstIdx: cIdx, count: 1 };
+        cardGrpMap.set(cKey, entry);
+        groupedCards.push(entry);
+      } else {
+        cardGrpMap.get(cKey).count++;
+      }
+    });
+
+    if (groupedCards.length === 0) {
+      alert("⚠️ 共用倉庫中目前沒有適合【" + db.name + "】部位的卡片！");
+      return;
+    }
+
+    const eqLabel = "+" + (targetEq.refine || 0) + " " + db.name + " (空槽 " + (db.slots - targetEq.cards.length) + "/" + db.slots + ")";
+    const optLines = groupedCards.map(function (g, i) {
+      const cntTag = g.count > 1 ? (" × " + g.count + " 張") : "";
+      return (i + 1) + ". " + g.cd.name + cntTag + " — " + (g.cd.desc || "");
+    });
+    const pickRaw = prompt("🃏 請選擇要直接鑲嵌進身上【" + eqLabel + "】的卡片（輸入編號 1 ~ " + groupedCards.length + "）：\n\n" + optLines.join("\n"), "1");
+    if (pickRaw === null) return;
+    const pickIdx = Math.floor(Number(pickRaw)) - 1;
+    if (!Number.isInteger(pickIdx) || pickIdx < 0 || pickIdx >= groupedCards.length) {
+      alert("⚠️ 輸入編號無效！");
+      return;
+    }
+
+    const chosen = groupedCards[pickIdx];
+    if (!confirm("🃏 第一次確認：確定要將【" + chosen.cd.name + "】直接鑲嵌進【" + c.name + "】穿戴中的【" + eqLabel + "】嗎？")) return;
+    if (!confirm("⚠️ 第二次防呆確認：卡片一旦鑲嵌後，未來拔卡（拆卡）需花費 1 億 Zeny（100,000,000z）！\n確定執行鑲嵌嗎？")) return;
+
+    targetEq.cards.push(chosen.cid);
+    state.invCards.splice(chosen.firstIdx, 1);
+    const win = document.getElementById("ro-classic-mid-win");
+    if (win) win.dataset.lastSig = "";
+    if (typeof addLog === "function") {
+      addLog(idx, "🃏 【" + c.name + "】直接將【" + chosen.cd.name + "】鑲嵌進穿戴中的【" + db.name + "】！", "log-drop");
+    }
+    if (typeof saveAll === "function") saveAll(true);
+    if (typeof renderUI === "function") renderUI();
+  } catch (e) {}
+};
 window._unsocketCards = function (uid) {
+
 const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
 if (!item || !Array.isArray(item.cards) || item.cards.length === 0) return;
 const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
