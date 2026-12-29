@@ -2678,6 +2678,7 @@ addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "🧪 全隊自動飲�
 }
 }
 const discRate = hasMerc ? 0.8 : 1.0;
+const discRate = hasMerc ? 0.8 : 1.0;
 const RED_POT_SHOP = {
   red_pot:    { cost: 500,  toSlim: false, hpAdd: 65,  hpRatio: 0.25 },
   orange_pot: { cost: 1500, toSlim: false, hpAdd: 130, hpRatio: 0.30 },
@@ -2685,28 +2686,34 @@ const RED_POT_SHOP = {
   white_pot:  { cost: 9000, toSlim: false, hpAdd: 380, hpRatio: 0.42 },
   slim_white: { cost: 4500, toSlim: true,  hpAdd: 350, hpRatio: 0.25 }
 };
+let boughtPotThisTick = false;
 state.chars.forEach(function (c) {
 if (!c || c.hp <= 0 || c._deadUntil) return;
 const cb = getCharBot(c);
 const st = typeof getStats === "function" ? getStats(c) : c;
 const mHp = st.maxHp || 100, mSp = st.maxSp || 50;
-if (cb.autoBuyPot && cb.buySpdType && cb.buySpdType !== "none" && (state.potions || 0) <= 0 && (state.bluePot || 0) <= 0) {
+if (!boughtPotThisTick && cb.autoBuyPot && cb.buySpdType && cb.buySpdType !== "none" && (state.potions || 0) <= 0 && (state.bluePot || 0) <= 0 && (now - (state._lastAutoPotTs || 0)) >= 3000) {
   const spdCost = Math.floor(3500 * discRate);
-  if ((state.zeny || 0) >= spdCost) {
+  if ((state.zeny || 0) >= spdCost + 2000) {
     state.zeny -= spdCost;
     state.potions = (state.potions || 0) + 10;
     state.bluePot = (state.bluePot || 0) + 5;
+    state._lastAutoPotTs = now;
+    boughtPotThisTick = true;
   }
 }
 if ((c.hp / mHp) * 100 < cb.hpPct) {
   const rType = cb.buyRedType || "red_pot";
   const rSpec = RED_POT_SHOP[rType] || RED_POT_SHOP.red_pot;
-  if ((state.slimWhitePot || 0) <= 0 && (state.potions || 0) <= 0 && cb.autoBuyPot && rType !== "none") {
+  if (!boughtPotThisTick && (state.slimWhitePot || 0) <= 0 && (state.potions || 0) <= 0 && cb.autoBuyPot && rType !== "none" && (now - (state._lastAutoPotTs || 0)) >= 3000) {
     const rCost = Math.floor(rSpec.cost * discRate);
-    if ((state.zeny || 0) >= rCost) {
+    const keepReserve = rCost > 1500 ? 5000 : 0;
+    if ((state.zeny || 0) >= rCost + keepReserve) {
       state.zeny -= rCost;
       if (rSpec.toSlim) state.slimWhitePot = (state.slimWhitePot || 0) + 10;
       else state.potions = (state.potions || 0) + 10;
+      state._lastAutoPotTs = now;
+      boughtPotThisTick = true;
     }
   }
   if ((state.slimWhitePot || 0) > 0) {
@@ -2720,12 +2727,15 @@ if ((c.hp / mHp) * 100 < cb.hpPct) {
 if ((c.sp / mSp) * 100 < cb.spPct) {
   const spPotMult = 1 + ((c.skills && c.skills.sp_recovery) || 0) * 0.10;
   const bType = cb.buyBlueType || "blue_pot";
-  if ((state.bluePot || 0) <= 0 && cb.autoBuyPot && bType !== "none") {
+  if (!boughtPotThisTick && (state.bluePot || 0) <= 0 && cb.autoBuyPot && bType !== "none" && (now - (state._lastAutoPotTs || 0)) >= 3000) {
     const bCost = Math.floor((bType === "blue_pot" ? 6000 : 500) * discRate);
-    if ((state.zeny || 0) >= bCost) {
+    const keepReserve = bCost > 1500 ? 5000 : 0;
+    if ((state.zeny || 0) >= bCost + keepReserve) {
       state.zeny -= bCost;
       if (bType === "blue_pot") state.bluePot = (state.bluePot || 0) + 10;
       else state.potions = (state.potions || 0) + 10;
+      state._lastAutoPotTs = now;
+      boughtPotThisTick = true;
     }
   }
   if ((state.bluePot || 0) > 0) {
