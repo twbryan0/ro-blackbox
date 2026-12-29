@@ -3427,21 +3427,22 @@ rulePresetSel.onchange = function () {
 const chosen = allRulePresets[rulePresetSel.value];
 if (!chosen || !Array.isArray(chosen.rules)) return;
 const builtRules = [];
-let skippedUnlearned = 0;
+let learnedCnt = 0;
+let pendingCnt = 0;
 chosen.rules.forEach(function (tpl) {
 if (!tpl || !tpl.skKey) return;
-const learnedLv = (c.skills && c.skills[tpl.skKey]) || 0;
 const skDef = (typeof SKILLS !== "undefined") ? SKILLS[tpl.skKey] : null;
-if (learnedLv <= 0 || !skDef || skDef.type === "passive") {
-skippedUnlearned++;
-return;
-}
+if (!skDef || skDef.type === "passive") return;
 if (typeof window.findSquadSkillOwner === "function" && window.findSquadSkillOwner(c, tpl.skKey)) {
 return;
 }
+const learnedLv = (c.skills && c.skills[tpl.skKey]) || 0;
+if (learnedLv > 0) learnedCnt++;
+else pendingCnt++;
 const copyRule = Object.assign({}, tpl, {
 enabled: true,
-lv: tpl.lv ? Math.min(learnedLv, tpl.lv) : learnedLv,
+lv: learnedLv > 0 ? (tpl.lv ? Math.min(learnedLv, tpl.lv) : learnedLv) : (tpl.lv || skDef.max || 1),
+_autoMaxLv: !tpl.lv,
 _collapsed: true
 });
 if (Array.isArray(tpl.targets)) copyRule.targets = tpl.targets.slice();
@@ -3450,14 +3451,14 @@ if (Array.isArray(tpl.comboChain)) copyRule.comboChain = tpl.comboChain.map(func
 builtRules.push(copyRule);
 });
 if (builtRules.length === 0) {
-alert("⚠️ 【" + c.name + "】目前尚未點出此流派的主動／輔助技能，請先到「📖 技能樹配點」點出技能后再套用！");
+alert("⚠️ 此流派規則目前沒有可載入的技能（或團隊光環皆已由同小隊其他隊友負責）！");
 rulePresetSel.value = "";
 return;
 }
 c.skillRules = builtRules;
 if (typeof saveAll === "function") saveAll();
 if (typeof addLog === "function") {
-addLog(idx, "🤖 已為【" + c.name + "】套用施放規則：【" + chosen.name + "】（成功載入 " + builtRules.length + " 條" + (skippedUnlearned > 0 ? ("，已自動略過 " + skippedUnlearned + " 條尚未習得的高階技") : "") + "）！", "log-sys");
+addLog(idx, "🤖 已為【" + c.name + "】預排套用施放規則：【" + chosen.name + "】（共 " + builtRules.length + " 條：已學 " + learnedCnt + " 條、⏳待習得 " + pendingCnt + " 條，升級點出後自動生效）！", "log-sys");
 }
 syncPage2SkillRulesUI(true);
 };
@@ -3602,11 +3603,25 @@ if (c.skillRules.length > 0) {
 }
 c.skillRules.forEach(function (rule, rIdx) {
 const isCollapsed = !!rule._collapsed;
-const skMeta = usableSkills.find(function (u) { return u.key === rule.skKey; }) || { name: rule.skKey, type: "active", maxLearned: 1 };
-const showLv = Math.max(1, Math.min(skMeta.maxLearned, Number(rule.lv) || skMeta.maxLearned));
+const skDefRaw = (typeof SKILLS !== "undefined" && rule.skKey) ? SKILLS[rule.skKey] : null;
+const learnedNow = (c.skills && c.skills[rule.skKey]) || 0;
+const isUnlearned = learnedNow <= 0;
+const skMeta = usableSkills.find(function (u) { return u.key === rule.skKey; }) || {
+  key: rule.skKey,
+  name: skDefRaw ? skDefRaw.name : rule.skKey,
+  type: skDefRaw ? skDefRaw.type : "active",
+  maxLearned: skDefRaw ? (skDefRaw.max || 1) : 1
+};
+if (!isUnlearned && rule._autoMaxLv) {
+  rule.lv = learnedNow;
+}
+const showLv = isUnlearned
+  ? (skDefRaw ? (skDefRaw.max || 1) : 1)
+  : Math.max(1, Math.min(skMeta.maxLearned, Number(rule.lv) || skMeta.maxLearned));
 
 if (isCollapsed) {
-  const miniRow = mk("div", "background:#0f172a;border:1px solid #334155;border-radius:5px;padding:4px 8px;margin-bottom:4px;display:flex;align-items:center;gap:6px;cursor:grab;");
+  const miniRow = mk("div", "background:" + (isUnlearned ? "#111827" : "#0f172a") + ";border:1px solid " + (isUnlearned ? "#1e293b" : "#334155") + ";border-radius:5px;padding:4px 8px;margin-bottom:4px;display:flex;align-items:center;gap:6px;cursor:grab;opacity:" + (isUnlearned ? "0.65" : "1") + ";");
+
   miniRow.draggable = true;
   miniRow.title = "按住此列上下拖曳可直接調整施放順序（點擊可展開詳細設定）";
   miniRow.ondragstart = function (e) {
@@ -3676,7 +3691,7 @@ if (isCollapsed) {
   }
 
 
-  const titleSpan = mk("span", "font-size:12px;font-weight:bold;color:" + (rule.enabled !== false ? "#f8fafc" : "#64748b") + ";white-space:nowrap;", "☰ #" + (rIdx + 1) + " " + skMeta.name + " (Lv." + showLv + ")");
+  const titleSpan = mk("span", "font-size:12px;font-weight:bold;color:" + (isUnlearned ? "#94a3b8" : (rule.enabled !== false ? "#f8fafc" : "#64748b")) + ";white-space:nowrap;", "☰ #" + (rIdx + 1) + " " + skMeta.name + (isUnlearned ? " [⏳待習得]" : (" (Lv." + showLv + ")")));
   const sumSpan = mk("span", "font-size:11px;color:#93c5fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "｜ " + summaryParts.join(" ｜ "));
   const upMiniBtn = mk("button", "background:#334155;border:1px solid #64748b;color:#f8fafc;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;flex-shrink:0;", "▲");
   upMiniBtn.disabled = (rIdx === 0);
@@ -3788,11 +3803,19 @@ skSel.appendChild(opt);
 });
 
 if (usableSkills.some(function (u) { return u.key === rule.skKey; })) {
-skSel.value = rule.skKey;
+  skSel.value = rule.skKey;
+} else if (skDefRaw) {
+  const pendingOpt = document.createElement("option");
+  pendingOpt.value = rule.skKey;
+  pendingOpt.textContent = "⏳ " + skDefRaw.name + " (尚未習得·學到自動生效)";
+  pendingOpt.selected = true;
+  skSel.insertBefore(pendingOpt, skSel.firstChild);
+  skSel.value = rule.skKey;
 } else if (usableSkills.length > 0) {
-rule.skKey = usableSkills[0].key;
-skSel.value = rule.skKey;
+  rule.skKey = usableSkills[0].key;
+  skSel.value = rule.skKey;
 }
+
 row.appendChild(skSel);
 const SELF_ONLY_UI = new Set([
 "improve_conc", "detect", "talkie_box", "true_sight", "fear_breeze", "unlimit", "calamity_gale", "wild_walk", "adaptation", "encore",
