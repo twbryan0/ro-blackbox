@@ -1359,7 +1359,24 @@
               const mDmg = msg.match(/造成 (\d+)/);
               if (mDmg) {
                 const bDmg = parseInt(mDmg[1], 10);
-                const exDmg = Math.floor(bDmg * 0.4);
+                let critBonusRatio = 0.40;
+                const eqObjCr = c.equip || {};
+                for (const slCr in eqObjCr) {
+                  const itCr = eqObjCr[slCr];
+                  if (!itCr) continue;
+                  const dbCr = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === itCr.dbId; }) : null;
+                  if (dbCr && typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[dbCr.name] && window.NEW_EQUIPS[dbCr.name].critDmgPct) {
+                    critBonusRatio += window.NEW_EQUIPS[dbCr.name].critDmgPct;
+                  }
+                  if (Array.isArray(itCr.cards)) {
+                    itCr.cards.forEach(function (cidCr) {
+                      const cNameCr = String(cidCr).replace(/^card_?/, "");
+                      const cdCr = (typeof window.NEW_CARDS !== "undefined" && window.NEW_CARDS[cNameCr]) ? window.NEW_CARDS[cNameCr] : null;
+                      if (cdCr && cdCr.critDmgPct) critBonusRatio += cdCr.critDmgPct;
+                    });
+                  }
+                }
+                const exDmg = Math.floor(bDmg * critBonusRatio);
                 mob.curHp -= exDmg;
                 return origAddLogCombat(idx, "💥 暴擊！對【" + mob.name + "】造成 " + (bDmg + exDmg) + " 點無視防禦傷害！", "log-skill");
               }
@@ -2736,6 +2753,10 @@ origAddLogCombat(idx, "🔦 《三重雷射》高能電漿齊射必暴！額外�
               const mHit = msg.match(/(\d+)/);
               if (mHit) c.hp = Math.min(st.maxHp, c.hp + parseInt(mHit[1], 10));
               return origAddLogCombat(idx, "🌑 【" + mob.name + "】陷入黑暗致盲狀態，攻擊揮空了 (Miss)！", "log-sys");
+            }
+            if (mob._cursedUntil && mob._cursedUntil > Date.now()) {
+              const mHitCurse = msg.match(/(\d+)/);
+              if (mHitCurse) c.hp = Math.min(st.maxHp, c.hp + Math.floor(parseInt(mHitCurse[1], 10) * 0.25));
             }
             if (mob._debuffs && (mob._debuffs.provoke || 0) > Date.now() && !(mob.name || "").includes("MVP")) {
               const mHit = msg.match(/(\d+)/);

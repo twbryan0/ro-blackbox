@@ -5486,7 +5486,14 @@ function ensureVAuctionState() {
     state.vAuction = { dateStr: todayStr, lastDecayTs: now, items: generateVAuctionItems() };
     if (typeof saveAll === "function") saveAll();
   } else {
+    state.vAuction.items.forEach(function (it) {
+      if (it && it.kind === "card" && typeof CARD_DB !== "undefined") {
+        const latestCd = CARD_DB.find(function (x) { return x.id === it.cardId || x.name === it.name; });
+        if (latestCd && latestCd.desc) it.desc = latestCd.desc;
+      }
+    });
     const elapsedHrs = Math.floor((now - (state.vAuction.lastDecayTs || now)) / 3600000);
+
     if (elapsedHrs >= 1 && state.vAuction.items.length > 0) {
       let totalRemove = 0;
       for (let h = 0; h < elapsedHrs; h++) {
