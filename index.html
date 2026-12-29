@@ -577,21 +577,8 @@ addLog(idx, "隊伍均分經驗(同圖15等內 " + activeMembers.length + "人, 
 giveExp(idx, m.exp, m.jexp);
 }
 
-if (Math.random() < 0.08 && m.eq) {
-state.invEq.push({ uid: Date.now() + Math.random(), dbId: m.eq, refine: 0, cards: [] });
-const eqName = EQ_DB.find(function(x) { return x.id === m.eq; }).name;
-addLog(idx, "✨ 掉落裝備：【" + eqName + "】已存入倉庫！", "log-drop");
-}
-if (Math.random() < 0.03 && m.card) {
-state.invCards.push(m.card);
-const cdName = CARD_DB.find(function(x) { return x.id === m.card; }).name;
-addLog(idx, "🃏 稀有掉落：【" + cdName + "】已存入倉庫！", "log-drop");
-}
-const mapOre = mapData.ore;
-if (mapOre && Math.random() < 0.1) {
-state[mapOre]++;
-addLog(idx, "💎 獲得精煉礦石：【" + (mapOre === "ori" ? "神之金屬" : "鋁") + "】！", "log-drop");
-}
+// 掉寶判定已統一交由 3_world_db.js 精準控管（避免雙重重複抽獎）
+
 if (m._replacedBy) {
 mobs[idx] = m._replacedBy.curHp > 0 ? m._replacedBy : null;
 } else {

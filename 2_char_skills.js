@@ -335,8 +335,8 @@
       c.jobExp += jExp;
       const tier = (typeof JOBS !== "undefined" && JOBS[c.job]) ? JOBS[c.job].tier : 0;
       const maxB = tier >= 4 ? 250 : (tier === 3 ? 200 : 99);
-      const maxB = tier >= 4 ? 250 : (tier === 3 ? 200 : 99);
       const rebExpMult = c.isRebirth ? 2.0 : 1.0;
+
       const calcReqBaseExp = function (lv) {
         return Math.floor((lv * 350 + Math.pow(lv, 2) * 18) * 14 * rebExpMult);
       };

@@ -1083,51 +1083,51 @@ const fullMaps = {
     "惡魔小翅膀": { type: "equip", slot: "headMid", atk: 18, crit: 5, slots: 1 },
     "忍者卷軸": { type: "equip", slot: "headLow", matk: 15, hit: 10, slots: 0 },
     "幸運草咬花": { type: "equip", slot: "headLow", atk: 10, crit: 8, slots: 0 },
-    "三叉戟": { type: "equip", slot: "rHand", twoHand: true, atk: 115, hit: 10, slots: 3 },
-    "狂擊之劍": { type: "equip", slot: "rHand", twoHand: true, atk: 185, crit: 10, slots: 2 },
-    "破甲短錐": { type: "equip", slot: "rHand", twoHand: false, atk: 135, crit: 15, slots: 1 },
-    "大駒短劍": { type: "equip", slot: "rHand", twoHand: false, atk: 145, matk: 60, slots: 2 },
-    "熾天使之弓": { type: "equip", slot: "rHand", twoHand: true, atk: 175, hit: 20, slots: 2 },
-    "毀滅之杖": { type: "equip", slot: "rHand", twoHand: true, atk: 60, matk: 210, slots: 2 },
-    "薔薇鋼盾": { type: "equip", slot: "lHand", def: 28, hp: 600, slots: 1 },
-    "魔王的外袍": { type: "equip", slot: "armor", def: 32, hp: 1200, matk: 25, slots: 1 },
-    "巴基力鎧甲": { type: "equip", slot: "armor", def: 38, hp: 1500, atk: 25, slots: 1 },
-    "代批之斗篷": { type: "equip", slot: "garment", def: 18, flee: 20, hp: 500, slots: 1 },
-    "變形長靴": { type: "equip", slot: "shoes", def: 16, hp: 800, flee: 10, slots: 1 },
-    "魔王的戒指": { type: "equip", slot: "acc", atk: 22, matk: 22, crit: 5, slots: 1 },
-    "專家戒指": { type: "equip", slot: "acc", atk: 18, matk: 18, hit: 15, slots: 1 },
-    "血淚拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 12, slots: 2 },
-    "刺殺拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 175, crit: 18, slots: 1 },
-    "恰克蘭拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 215, crit: 25, slots: 2 },
-    "長角之矛": { type: "equip", slot: "rHand", twoHand: false, atk: 155, hit: 15, slots: 2 },
-    "剛尼爾長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 195, hit: 30, slots: 2 },
-    "紅蓮劍": { type: "equip", slot: "rHand", twoHand: false, atk: 180, matk: 80, slots: 2 },
-    "紫電雙手劍": { type: "equip", slot: "rHand", twoHand: true, atk: 245, crit: 15, slots: 2 },
-    "巫杖魂咬": { type: "equip", slot: "rHand", twoHand: false, atk: 50, matk: 175, slots: 2 },
-    "大巫師之杖": { type: "equip", slot: "rHand", twoHand: true, atk: 70, matk: 265, slots: 1 },
-    "賢者日記": { type: "equip", slot: "rHand", twoHand: false, atk: 110, matk: 165, aspd: 0.05, slots: 2 },
-    "元素魔杖": { type: "equip", slot: "rHand", twoHand: false, atk: 65, matk: 210, slots: 2 },
-    "獵人之弓": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 10, slots: 1 },
-    "精靈弓": { type: "equip", slot: "rHand", twoHand: true, atk: 210, hit: 20, slots: 1 },
-    "魯特琴": { type: "equip", slot: "rHand", twoHand: false, atk: 135, matk: 110, slots: 2 },
-    "電子吉他": { type: "equip", slot: "rHand", twoHand: true, atk: 195, matk: 155, aspd: 0.06, slots: 1 },
-    "女王的鞭子": { type: "equip", slot: "rHand", twoHand: false, atk: 140, matk: 115, slots: 2 },
-    "薔薇軟鞭": { type: "equip", slot: "rHand", twoHand: true, atk: 200, matk: 160, crit: 12, slots: 1 },
-    "大主教聖杖": { type: "equip", slot: "rHand", twoHand: false, atk: 80, matk: 195, hp: 500, slots: 2 },
-    "虎爪拳套": { type: "equip", slot: "rHand", twoHand: false, atk: 155, crit: 10, slots: 2 },
-    "連擊拳套": { type: "equip", slot: "rHand", twoHand: false, atk: 195, hit: 15, aspd: 0.05, slots: 3 },
-    "毀滅之斧": { type: "equip", slot: "rHand", twoHand: true, atk: 220, hit: 10, slots: 2 },
-    "狂暴颶風斧": { type: "equip", slot: "rHand", twoHand: true, atk: 265, aspd: 0.08, slots: 1 },
-    "緋紅戰斧": { type: "equip", slot: "rHand", twoHand: false, atk: 190, crit: 12, slots: 2 },
-    "盧恩頭冠": { type: "equip", slot: "headTop", atk: 35, matk: 35, def: 18, hp: 800, slots: 1 },
-    "熾天使花冠": { type: "equip", slot: "headMid", atk: 40, matk: 40, hit: 15, slots: 0 },
-    "暴徒領巾": { type: "equip", slot: "headLow", atk: 30, matk: 30, crit: 12, slots: 0 },
-    "白銀神盾": { type: "equip", slot: "lHand", def: 38, hp: 1200, slots: 1 },
-    "魔王戰甲": { type: "equip", slot: "armor", def: 48, hp: 2500, atk: 40, matk: 40, slots: 1 },
-    "巴基力斗篷": { type: "equip", slot: "garment", def: 24, flee: 30, crit: 10, slots: 1 },
-    "時光幸運靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, crit: 15, atk: 25, slots: 1 },
-    "時光靈巧靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, hit: 25, matk: 25, slots: 1 },
-    "赤焰小惡魔戒指": { type: "equip", slot: "acc", atk: 38, matk: 38, crit: 10, hit: 15, slots: 1 },
+    "三叉戟": { type: "equip", slot: "rHand", twoHand: true, atk: 115, hit: 10, slots: 3, specialDesc: "【正版詞條】3洞高汎用長矛，適合插滿種族/屬性特攻卡" },
+    "狂擊之劍": { type: "equip", slot: "rHand", twoHand: true, atk: 185, crit: 10, physPct: 0.10, slots: 2, specialDesc: "【正版詞條】物理技能傷害+10%，無屬性高攻雙手劍" },
+    "破甲短錐": { type: "equip", slot: "rHand", twoHand: false, atk: 135, crit: 15, ignoreDefPct: 0.25, slots: 1, specialDesc: "【正版詞條】無視目標防禦力追加 25% 破甲穿透傷害" },
+    "大駒短劍": { type: "equip", slot: "rHand", twoHand: false, atk: 145, matk: 80, magicPct: 0.12, slots: 2, specialDesc: "【正版詞條】MATK+80，全魔法技能傷害+12%" },
+    "熾天使之弓": { type: "equip", slot: "rHand", twoHand: true, atk: 175, hit: 20, rangedPct: 0.15, slots: 2, specialDesc: "【正版詞條】遠距離物理傷害+15%" },
+    "毀滅之杖": { type: "equip", slot: "rHand", twoHand: true, atk: 60, matk: 210, magicPct: 0.15, slots: 2, specialDesc: "【正版詞條】魔法技能傷害+15%" },
+    "薔薇鋼盾": { type: "equip", slot: "lHand", def: 28, hp: 600, resBoss: 0.10, slots: 1, specialDesc: "【正版詞條】BOSS級魔物減傷+10%，MaxHP+600" },
+    "魔王的外袍": { type: "equip", slot: "armor", def: 32, hp: 1200, matk: 25, magicPct: 0.08, slots: 1, specialDesc: "【正版詞條】MaxHP+1200，魔法傷害+8%，搭配魔王套裝全傷+20%" },
+    "巴基力鎧甲": { type: "equip", slot: "armor", def: 38, hp: 1500, atk: 25, resAll: 0.08, slots: 1, specialDesc: "【正版詞條】永不損壞，全屬性減傷+8%，搭配巴基力套裝雙攻+80" },
+    "代批之斗篷": { type: "equip", slot: "garment", def: 18, flee: 20, hp: 500, resNeutral: 0.10, slots: 1, specialDesc: "【正版詞條】無屬性減傷+10%，FLEE+20" },
+    "變形長靴": { type: "equip", slot: "shoes", def: 16, hp: 800, hpPct: 0.10, spPct: 0.10, flee: 10, slots: 1, specialDesc: "【正版詞條】MaxHP+10%，MaxSP+10%" },
+    "魔王的戒指": { type: "equip", slot: "acc", atk: 22, matk: 22, crit: 5, allDmgPct: 0.06, slots: 1, specialDesc: "【正版詞條】物理/魔法傷害+6%，搭配魔王套裝全傷+20%" },
+    "專家戒指": { type: "equip", slot: "acc", atk: 18, matk: 18, hit: 15, physPct: 0.06, magicPct: 0.06, slots: 1, specialDesc: "【正版詞條】技能傷害+6%，HIT+15" },
+    "血淚拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 12, statusProc: "bleed", slots: 2, specialDesc: "【正版詞條】攻擊時高機率使敵人陷入出血狀態" },
+    "刺殺拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 175, crit: 18, raceDemiHuman: 0.25, slots: 1, specialDesc: "【正版詞條】對人形系魔物物理傷害+25%，CRIT+18" },
+    "恰克蘭拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 215, crit: 25, critDmgPct: 0.20, slots: 2, specialDesc: "【正版詞條】暴擊傷害+20%，CRIT+25" },
+    "長角之矛": { type: "equip", slot: "rHand", twoHand: false, atk: 155, hit: 15, raceDemon: 0.15, slots: 2, specialDesc: "【正版詞條】聖屬性長矛，對惡魔/不死系傷害+15%" },
+    "剛尼爾長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 195, hit: 30, elemWind: 0.15, slots: 2, specialDesc: "【正版詞條】風屬性必中長矛，HIT+30，對水屬性傷害+15%" },
+    "紅蓮劍": { type: "equip", slot: "rHand", twoHand: false, atk: 180, matk: 80, elemFire: 0.15, slots: 2, specialDesc: "【正版詞條】火屬性魔劍，對地/不死系傷害+15%，MATK+80" },
+    "紫電雙手劍": { type: "equip", slot: "rHand", twoHand: true, atk: 245, crit: 15, elemWind: 0.15, aspd: 0.04, slots: 2, specialDesc: "【正版詞條】風屬性巨劍，攻速提升，對水屬性傷害+15%" },
+    "巫杖魂咬": { type: "equip", slot: "rHand", twoHand: false, atk: 50, matk: 175, magicPct: 0.10, slots: 2, specialDesc: "【正版詞條】單手高魔攻魔杖，魔法技能傷害+10%" },
+    "大巫師之杖": { type: "equip", slot: "rHand", twoHand: true, atk: 70, matk: 265, magicPct: 0.18, slots: 1, specialDesc: "【正版詞條】全魔法傷害+18%" },
+    "賢者日記": { type: "equip", slot: "rHand", twoHand: false, atk: 110, matk: 165, aspd: 0.05, magicPct: 0.08, slots: 2, specialDesc: "【正版詞條】攻速提升，魔法傷害+8%（自動念咒專武）" },
+    "元素魔杖": { type: "equip", slot: "rHand", twoHand: false, atk: 65, matk: 210, magicPct: 0.12, slots: 2, specialDesc: "【正版詞條】四元素魔法傷害+12%" },
+    "獵人之弓": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 10, rangedPct: 0.10, slots: 1, specialDesc: "【正版詞條】遠距離物理傷害+10%，CRIT+10" },
+    "精靈弓": { type: "equip", slot: "rHand", twoHand: true, atk: 210, hit: 20, rangedPct: 0.15, slots: 1, specialDesc: "【正版詞條】遠距離物理傷害+15%" },
+    "魯特琴": { type: "equip", slot: "rHand", twoHand: false, atk: 135, matk: 110, rangedPct: 0.08, slots: 2, specialDesc: "【正版詞條】遠距離/音波技能傷害+8%" },
+    "電子吉他": { type: "equip", slot: "rHand", twoHand: true, atk: 195, matk: 155, aspd: 0.06, rangedPct: 0.12, slots: 1, specialDesc: "【正版詞條】攻速大幅提升，遠距離/音波傷害+12%" },
+    "女王的鞭子": { type: "equip", slot: "rHand", twoHand: false, atk: 140, matk: 115, rangedPct: 0.08, slots: 2, specialDesc: "【正版詞條】遠距離/舞蹈技能傷害+8%" },
+    "薔薇軟鞭": { type: "equip", slot: "rHand", twoHand: true, atk: 200, matk: 160, crit: 12, rangedPct: 0.12, slots: 1, specialDesc: "【正版詞條】暴擊與遠距離/舞蹈技能傷害+12%" },
+    "大主教聖杖": { type: "equip", slot: "rHand", twoHand: false, atk: 80, matk: 195, hp: 500, healPct: 0.20, slots: 2, specialDesc: "【正版詞條】治癒術與聖光治療量+20%，MaxHP+500" },
+    "虎爪拳套": { type: "equip", slot: "rHand", twoHand: false, atk: 155, crit: 10, physPct: 0.10, slots: 2, specialDesc: "【正版詞條】連招/物理技能傷害+10%" },
+    "連擊拳套": { type: "equip", slot: "rHand", twoHand: false, atk: 195, hit: 15, aspd: 0.05, physPct: 0.12, slots: 3, specialDesc: "【正版詞條】3洞攻速拳套，物理技能傷害+12%" },
+    "毀滅之斧": { type: "equip", slot: "rHand", twoHand: true, atk: 220, hit: 10, physPct: 0.10, slots: 2, specialDesc: "【正版詞條】重型雙手斧，物理技能傷害+10%" },
+    "狂暴颶風斧": { type: "equip", slot: "rHand", twoHand: true, atk: 265, aspd: 0.08, physPct: 0.15, slots: 1, specialDesc: "【正版詞條】風屬性颶風戰斧，攻速大幅提升，物理技能+15%" },
+    "緋紅戰斧": { type: "equip", slot: "rHand", twoHand: false, atk: 190, crit: 12, physPct: 0.08, slots: 2, specialDesc: "【正版詞條】單手高攻戰斧，物理技能+8%，CRIT+12" },
+    "盧恩頭冠": { type: "equip", slot: "headTop", atk: 35, matk: 35, def: 18, hp: 800, allDmgPct: 0.08, slots: 1, specialDesc: "【正版詞條】物理/魔法傷害+8%，MaxHP+800" },
+    "熾天使花冠": { type: "equip", slot: "headMid", atk: 40, matk: 40, hit: 15, intToAtk: true, slots: 0, specialDesc: "【正版詞條】依基礎 INT 每 8 點額外提升 +25 ATK" },
+    "暴徒領巾": { type: "equip", slot: "headLow", atk: 30, matk: 30, crit: 12, critDmgPct: 0.20, slots: 0, specialDesc: "【正版詞條】暴擊傷害+20%，ATK/MATK+30" },
+    "白銀神盾": { type: "equip", slot: "lHand", def: 38, hp: 1200, resAll: 0.10, slots: 1, specialDesc: "【正版詞條】全屬性/種族減傷+10%，MaxHP+1200" },
+    "魔王戰甲": { type: "equip", slot: "armor", def: 48, hp: 2500, atk: 40, matk: 40, allDmgPct: 0.10, slots: 1, specialDesc: "【正版詞條】MaxHP+2500，物理/魔法傷害+10%" },
+    "巴基力斗篷": { type: "equip", slot: "garment", def: 24, flee: 30, crit: 10, critDmgPct: 0.12, slots: 1, specialDesc: "【正版詞條】暴擊傷害+12%，FLEE+30" },
+    "時光幸運靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, crit: 15, atk: 25, critDmgPct: 0.25, slots: 1, specialDesc: "【正版詞條】暴擊傷害+25%，CRIT+15，MaxHP+1500" },
+    "時光靈巧靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, hit: 25, matk: 25, rangedPct: 0.10, magicPct: 0.10, slots: 1, specialDesc: "【正版詞條】遠距離物傷+10%，魔法技能+10%，HIT+25" },
+    "赤焰小惡魔戒指": { type: "equip", slot: "acc", atk: 38, matk: 38, crit: 10, hit: 15, allDmgPct: 0.10, slots: 1, specialDesc: "【正版詞條】物理/魔法傷害+10%，CRIT+10" },
     "天龍巨劍": { type: "equip", slot: "rHand", twoHand: true, atk: 340, crit: 22, hit: 25, slots: 2 },
     "龍息長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 330, hit: 35, hp: 2000, slots: 2 },
     "帝國聖槍": { type: "equip", slot: "rHand", twoHand: false, atk: 295, matk: 180, def: 15, slots: 2 },
@@ -2216,12 +2216,84 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     }
     };
 
-      function getCharWornCardList(c) {
+      const OFFICIAL_SET_CARD_NAMES = new Set([
+        "岩石龜卡片", "水靈龜卡片", "火焰龜卡片", "風靈龜卡片", "果樹龜卡片",
+        "鳥人哈比卡片", "妖仙女卡片", "銀月魔女卡片", "苗娃佩瑞絲卡片", "米雅畢卡片", "血蝴蝶卡片",
+        "虎蜥人卡片", "玩具士兵卡片", "人魚士兵卡片", "刺尾蜻蜓卡片", "鱷魚人卡片",
+        "飛行魔書卡片", "甜餅人卡片", "海豹寶寶卡片", "邪惡向日葵卡片", "猴桃木卡片",
+        "邪骸浪人卡片", "舞獅卡片", "紙妖卡片", "狂暴野貓卡片", "火忍西怒畢卡片",
+        "拉鍊熊卡片", "邪惡禮盒卡片", "小花豹卡片", "奈吉鳥卡片", "兔斯拉卡片",
+        "阿克坦卡片", "七彩大嘴鳥卡片", "廢鐵暖爐卡片", "赤焰小惡魔卡片", "吸血蝙蝠卡片",
+        "希爾隊長卡片", "狂暴米洛斯卡片", "邪骸弓箭手卡片", "萬聖魔卡片", "南瓜魂卡片"
+      ]);
+
+      window.calcCardDropPct = function (mapKey, cardName, isMvp) {
+        const mObj = (typeof MAPS !== "undefined" && MAPS[mapKey]) ? MAPS[mapKey] : fullMaps[mapKey];
+        const mTitle = (mObj && mObj.name) || "";
+        const lvMatch = mTitle.match(/Lv\.(\d+)/);
+        const minLv = lvMatch ? parseInt(lvMatch[1], 10) : 1;
+        if (isMvp) {
+          return minLv >= 80 ? 0.5 : 0.8;
+        }
+        let basePct = 0.06;
+        if (minLv >= 80) basePct = 0.02;
+        else if (minLv >= 60) basePct = 0.035;
+        const cleanCName = String(cardName || "").replace(/^card_?/, "");
+        if (OFFICIAL_SET_CARD_NAMES.has(cleanCName)) {
+          basePct *= 0.65;
+        }
+        return basePct;
+      };
+
+      function resolveMobMeta(mobName) {
+      const n = String(mobName || "");
+      let race = "無形", elem = "無";
+      if (/波利|魔菇|樹精|森靈|向日葵|花|草|曼陀羅|花園/.test(n)) {
+        race = "植物";
+        elem = /火|炎|烈焰/.test(n) ? "火" : (/冰|水|波波利|毒/.test(n) ? (/毒|波波利/.test(n) ? "毒" : "水") : (/土波利/.test(n) ? "地" : (/幽靈波利|聖天使/.test(n) ? (/幽靈/.test(n) ? "念" : "聖") : (/惡魔波利/.test(n) ? "暗" : "地"))));
+      } else if (/殭屍|腐屍|邪骸|木乃伊|俄塞里斯|死靈|幽靈|鬼女|鬼火|妖道|無頭|死神|屠夫|暗黑祭司|闇神官/.test(n)) {
+        race = "不死";
+        elem = /鬼火/.test(n) ? "火" : (/白幽靈|幽靈|惡靈/.test(n) ? "念" : (/闇神官|黑暗祭司|死靈/.test(n) ? "暗" : "不死"));
+      } else if (/惡魔|小惡魔|巴風特|德古拉|男爵|迷幻|夢羅克|別西卜|阿努比斯|夢魘|裘卡|女妖|魔神|吸魂怪|小丑|假面/.test(n)) {
+        race = "惡魔";
+        elem = /赤焰|烈焰|伊夫利特/.test(n) ? "火" : "暗";
+      } else if (/天使|監視者|慰勞者|執行者|阿爾基奧佩|蘭特克力斯/.test(n)) {
+        race = "天使";
+        elem = "聖";
+      } else if (/龍|飛龍|地龍|畢帝特|貝勒斯|迪塔勒|半龍人/.test(n)) {
+        race = "龍族";
+        elem = /地龍|綠色/.test(n) ? "地" : (/冰|水/.test(n) ? "水" : (/風|飛龍|黃金/.test(n) ? "風" : "火"));
+      } else if (/蟲|蟻|蜂|蒼蠅|獵蠅|蝶|蝗|蜈蚣|蠍|螳螂|蜻蜓|甲蟲|溫古力安特|三葉蟲|捲甲蟲/.test(n)) {
+        race = "昆蟲";
+        elem = /毒|蜈蚣/.test(n) ? "毒" : (/火|赤/.test(n) ? "火" : (/風|蝗|蜂|蝶|蜻蜓|蒼蠅|獵蠅/.test(n) ? "風" : "地"));
+      } else if (/魚|蟹|烏賊|水母|海星|海葵|海豹|海神|鱷魚|龜|蛙/.test(n)) {
+        race = "魚貝";
+        elem = /火焰龜/.test(n) ? "火" : (/風靈龜/.test(n) ? "風" : (/岩石龜/.test(n) ? "地" : "水"));
+      } else if (/狼|熊|狐|豬|虎|猴|豹|獅|貓|狗|貴賓犬|鼠|兔|雞|鷹|鳥|禿鷹|摩卡|牛|米洛斯|羊羹|大嘴鳥|魔羌|諾博斯|蛇|蜥/.test(n)) {
+        race = "動物";
+        elem = /九尾狐|火蜥蜴|七彩大嘴鳥|紅諾博斯/.test(n) ? "火" : (/雪熊|小雪獸|雪怪|冰霜蛇/.test(n) ? "水" : (/禿鷹|鷹|鳥|微風/.test(n) ? "風" : (/黑蛇|黑狐|地獄貴賓犬/.test(n) ? "暗" : "地")));
+      } else if (/人魚|獸人|海盜|士兵|弓箭手|礦工|工人|刺客|魔導|神官|騎士|工匠|祭司|忍者|武士|女僕|首領|浪人|火槍兵|戰俘|狂戰士|彈弓手|戰士|艾勒梅斯|迪文|凱特莉娜|瑪嘉雷特|哈沃得|賽依連|人間型/.test(n)) {
+        race = "人形";
+        elem = /人魚/.test(n) ? "水" : (/獸人/.test(n) ? "地" : (/火忍/.test(n) ? "火" : (/闇●|污染|汚染|深淵/.test(n) ? "暗" : "無")));
+      } else {
+        race = "無形";
+        elem = /火|炎|熔岩|卡浩|暖爐|伊夫利特/.test(n) ? "火" : (/冰|水/.test(n) ? "水" : (/風|微風/.test(n) ? "風" : (/石|泥|鐘|史汀|泰坦|迪靡克/.test(n) ? "地" : "無")));
+      }
+      return { race: race, elem: elem };
+    }
+    window.resolveMobMeta = resolveMobMeta;
+
+    function getCharWornCardList(c) {
       const list = [];
       const eqObj = (c && (c.equip || c.eq)) || {};
       for (const slot in eqObj) {
         const item = eqObj[slot];
-        if (!item || !Array.isArray(item.cards)) continue;
+        if (!item) continue;
+        const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === item.dbId; }) : null;
+        const iName = dbObj ? dbObj.name : (item.name || "");
+        const eqSpec = NEW_EQUIPS[iName];
+        if (eqSpec) list.push(Object.assign({ _name: iName, _isEq: true }, eqSpec));
+        if (!Array.isArray(item.cards)) continue;
         item.cards.forEach(function (cid) {
           const cName = String(cid).replace(/^card_?/, "");
           const meta = NEW_CARDS[cName] || ((typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid || x.name === cName; }) : null);
@@ -2230,6 +2302,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       }
       return list;
     }
+
 
     if (typeof getEqStats === "function" && !getEqStats.worldDbPatched) {
     const origGetEqStats = getEqStats;
@@ -2282,7 +2355,11 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
           if (cd.hpRegen) hpRegenAdd += cd.hpRegen;
           if (cd.spRegen) spRegenAdd += cd.spRegen;
           if (cd.healPct) healPctAdd += cd.healPct;
+          if (cd.intToAtk && c && c.stats && (c.stats.INT || 1) >= 8) {
+            st.atk += Math.floor((c.stats.INT || 1) / 8) * 25;
+          }
         });
+
         if (spFlatAdd) st.maxSp += spFlatAdd;
         if (hpPctAdd > 0) st.maxHp = Math.floor(st.maxHp * (1 + hpPctAdd));
         if (spPctAdd > 0) st.maxSp = Math.floor(st.maxSp * (1 + spPctAdd));
@@ -2301,20 +2378,23 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
           const c = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[idx] : null;
           const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
           if (c && mob && typeof msg === "string") {
-            const cards = getCharWornCardList(c);
+             const cards = getCharWornCardList(c);
             const mName = mob.name || "";
             const isMvp = mName.includes("MVP");
-                       const isDemiHuman = /人魚|獸人|海盜|士兵|弓箭手|礦工|工人|刺客|魔導|神官|騎士|工匠|祭司|忍者|武士|小丑|假面|女僕|男爵|首領|監視|慰勞|執行/.test(mName);
-            const isDemon = /惡魔|小惡魔|巴風特|德古拉|男爵|迷幻|夢羅克|別西卜|阿努比斯|幽靈|惡靈|夢魘|裘卡/.test(mName);
-            const isUndead = /殭屍|腐屍|邪骸|木乃伊|俄塞里斯|死靈|幽靈|鬼女|鬼火|妖道|無頭|死神/.test(mName);
+            const mMeta = resolveMobMeta(mName);
+            const isDemiHuman = mMeta.race === "人形";
+            const isDemon = mMeta.race === "惡魔";
+            const isUndead = mMeta.race === "不死";
             const isOrcNormal = mName.includes("獸人") && !mName.includes("獸人英雄") && !mName.includes("獸人酋長");
-            const isBrute = /狼|熊|狐|豬|虎|猴|豹|獅|貓|狗|貴賓犬|鼠|兔|雞|鷹|鳥|禿鷹|摩卡|牛|米洛斯|羊羹|大嘴鳥|魔羌|諾博斯/.test(mName);
-            const isFish = /魚|蟹|烏賊|水母|海星|海葵|海豹|海神|鱷魚|龜|蛙/.test(mName);
-            const isPlant = /波利|魔菇|樹精|森靈|向日葵|花|草|曼陀羅|花園/.test(mName);
-            const isInsect = /蟲|蟻|蜂|蒼蠅|獵蠅|蝶|蝗|蜈蚣|蠍|螳螂|蜻蜓|甲蟲|溫古力安特/.test(mName);
-            const isDragon = /龍|飛龍|地龍|畢帝特|貝勒斯|迪塔勒/.test(mName);
+            const isBrute = mMeta.race === "動物";
+            const isFish = mMeta.race === "魚貝";
+            const isPlant = mMeta.race === "植物";
+            const isInsect = mMeta.race === "昆蟲";
+            const isDragon = mMeta.race === "龍族";
+            const isAngel = mMeta.race === "天使";
+            const isFormless = mMeta.race === "無形";
 
-            // 1. 攻擊時卡片種族／BOSS／遠距離增傷與自動念咒（Auto-Spell）
+            // 1. 攻擊時卡片／裝備種族、屬性、BOSS、遠距離與技能增傷
             if ((msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成")) {
               const mDmg = msg.match(/造成 (\d+)/);
               if (mDmg) {
@@ -2323,6 +2403,8 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                 const rHand = c.equip && (c.equip.r_hand || c.equip.rHand);
                 const rDb = (rHand && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === rHand.dbId; }) : null;
                 const isRangedWep = !!(rDb && /弓|弩|琴|吉他|鞭/.test(rDb.name || ""));
+                const isSkillCast = msg.includes("施放");
+                const isCritHit = msg.includes("暴擊！");
 
                 cards.forEach(function (cd) {
                   if (cd.bossDmgPct && isMvp) bonusMult += cd.bossDmgPct;
@@ -2335,7 +2417,21 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   if (cd.racePlant && isPlant) bonusMult += cd.racePlant;
                   if (cd.raceInsect && isInsect) bonusMult += cd.raceInsect;
                   if (cd.raceDragon && isDragon) bonusMult += cd.raceDragon;
+                  if (cd.raceAngel && isAngel) bonusMult += cd.raceAngel;
+                  if (cd.raceFormless && isFormless) bonusMult += cd.raceFormless;
+                  if (cd.elemWater && mMeta.elem === "水") bonusMult += cd.elemWater;
+                  if (cd.elemFire && mMeta.elem === "火") bonusMult += cd.elemFire;
+                  if (cd.elemWind && mMeta.elem === "風") bonusMult += cd.elemWind;
+                  if (cd.elemEarth && mMeta.elem === "地") bonusMult += cd.elemEarth;
+                  if (cd.elemShadow && mMeta.elem === "暗") bonusMult += cd.elemShadow;
+                  if (cd.elemUndead && mMeta.elem === "不死") bonusMult += cd.elemUndead;
+                  if (cd.elemHoly && mMeta.elem === "聖") bonusMult += cd.elemHoly;
+                  if (cd.elemNeutral && mMeta.elem === "無") bonusMult += cd.elemNeutral;
                   if (cd.rangedPct && isRangedWep) bonusMult += cd.rangedPct;
+                  if (cd.physPct && isSkillCast) bonusMult += cd.physPct;
+                  if (cd.magicPct && isSkillCast) bonusMult += cd.magicPct;
+                  if (cd.critDmgPct && isCritHit) bonusMult += cd.critDmgPct;
+                  if (cd.ignoreDefPct) bonusMult += cd.ignoreDefPct;
                   if (cd.allDmgPct) bonusMult += cd.allDmgPct;
                   if (cd.napalmBoost && (msg.includes("心靈爆破") || msg.includes("念力連擊"))) bonusMult += cd.napalmBoost;
                 });
@@ -2519,7 +2615,9 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     const dropName = mob.drop || "";
     const cardName = mob.card || (dropName.includes("卡片") ? dropName : "");
     const isMVP = mobName.includes("MVP");
-    if (cardName && Math.random() * 100 < (isMVP ? 5 : 0.4)) {
+     const curMapId = (typeof state !== "undefined" && Array.isArray(state.chars) && state.chars[idx]) ? state.chars[idx].map : "prt_fild08";
+    const cardDropRatePct = typeof window.calcCardDropPct === "function" ? window.calcCardDropPct(curMapId, cardName, isMVP) : (isMVP ? 0.8 : 0.06);
+    if (cardName && Math.random() * 100 < cardDropRatePct) {
     state.invCards.push("card_" + cardName.replace(/^card_?/, ""));
     origLogWorld(idx, "🃏 獲得稀有【" + cardName + "】（已存入倉庫）！", "log-drop");
     }
@@ -2528,25 +2626,25 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     const roll = Math.random() * 100;
     const eqDbIdDirect = resolveEqDbIdByName(dropName);
     if (eqDbIdDirect) {
-    if (roll < (isMVP ? 12 : 3)) {
+    if (roll < (isMVP ? 5 : 0.8)) {
     const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
     state.invEq.push({ uid: newUid, dbId: eqDbIdDirect, refine: 0, cards: [] });
     msg += " ⚔️ 掉落裝備【" + dropName + "】！";
     }
     } else if (dropName === "神之金屬" || dropName === "神之金屬原石") {
 
-    if (roll < 3.5) {
+    if (roll < 1.2) {
     state.ori = (state.ori || 0) + 1;
     msg += " 💎 獲得【神之金屬】+1！";
     }
     } else if (dropName === "鋁" || dropName === "鋁原石") {
-    if (roll < 3.5) {
+    if (roll < 1.2) {
     state.elu = (state.elu || 0) + 1;
     msg += " 🔷 獲得【鋁】+1！";
     }
-    } else if (roll < 45) {
+    } else if (roll < 35) {
 
-    const junkZeny = 25 + Math.floor(Math.random() * 40);
+    const junkZeny = 20 + Math.floor(Math.random() * 35);
     state.zeny = (state.zeny || 0) + junkZeny;
     msg += " 💰 撿取【" + dropName + "】自動售出 +" + junkZeny + "z";
     }
@@ -2556,7 +2654,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x && !mergedEqPool.includes(x)) mergedEqPool.push(x); });
     else if (typeof mob.eq === "string" && mob.eq) mergedEqPool.push(mob.eq);
     if (Array.isArray(SPEC_DROPS[mobName])) SPEC_DROPS[mobName].forEach(function (x) { if (x && !mergedEqPool.includes(x)) mergedEqPool.push(x); });
-    if (mergedEqPool.length > 0 && Math.random() * 100 < (isMVP ? 35 : 9)) {
+    if (mergedEqPool.length > 0 && Math.random() * 100 < (isMVP ? 12 : 1.2)) {
     const eqName = mergedEqPool[Math.floor(Math.random() * mergedEqPool.length)];
     const eqDbId = resolveEqDbIdByName(eqName);
     if (eqDbId) {
@@ -2567,7 +2665,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     }
 
     const normEq = NORM_DROPS[mobName];
-    if (normEq && Math.random() * 100 < 12) {
+    if (normEq && Math.random() * 100 < 1.5) {
     const normDbId = resolveEqDbIdByName(normEq);
     if (normDbId) {
     const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
@@ -2669,8 +2767,10 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
         const sizeColor = mSize === "小" ? "#2ecc71" : (mSize === "大" ? "#e67e22" : "#3498db");
         const card = el("div", "background:#1e293b;padding:8px 10px;border-radius:5px;margin-bottom:6px;border-left:3px solid " + (isMvp ? "#ef4444" : "#14b8a6") + ";");
         const top = el("div", "display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px;");
+        const mMeta = resolveMobMeta(mob.name);
         const leftTitle = el("span");
         leftTitle.appendChild(el("b", "color:" + (isMvp ? "#f87171" : "#fff") + ";", mob.name + " "));
+        leftTitle.appendChild(el("span", "background:#334155;color:#93c5fd;font-size:11px;padding:1px 5px;border-radius:3px;margin-right:3px;", mMeta.race + "系｜" + mMeta.elem + "屬性"));
         leftTitle.appendChild(el("span", "background:" + sizeColor + ";color:#fff;font-size:11px;padding:1px 5px;border-radius:3px;", mSize + "體型"));
         top.appendChild(leftTitle);
         top.appendChild(el("small", "color:#94a3b8;", "HP:" + (mob.hp || 0).toLocaleString() + " | Base:" + (mob.exp || 0).toLocaleString() + " | Job:" + (mob.jexp || 0).toLocaleString()));
@@ -2859,6 +2959,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
           if (extra.crit) statParts.push("Crit+" + extra.crit);
           if (extra.aspd) statParts.push("攻速+" + Math.round(extra.aspd * 100) + "%");
           statParts.push("洞數:" + (eq.slots || 0));
+          if (extra.specialDesc) statParts.push(extra.specialDesc);
           const srcs = getEquipSources(eq.name);
           const fullTxt = (eq.name + " " + slotLabel + handTag + " " + statParts.join(" ") + " " + srcs.join(" ")).toLowerCase();
           if (kw && !fullTxt.includes(kw)) continue;

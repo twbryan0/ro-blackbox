@@ -6938,7 +6938,14 @@ setInterval(runAutoSellJunkTick, 3000);
   function settleRealOfflineProgress(offlineSec) {
     if (typeof state === "undefined" || !state || !Array.isArray(state.chars)) return;
     if (offlineSec < 15) return;
-    var cappedSec = Math.min(offlineSec, 72000); // 最高補算 20 小時
+    var cappedSec = Math.min(offlineSec, 172800); // 最高補算 48 小時
+    var seg1Sec = Math.min(cappedSec, 43200); // 0~12h：100% 經驗 / 100% 掉落
+    var seg2Sec = Math.max(0, Math.min(cappedSec - 43200, 43200)); // 12~24h：80% 經驗 / 70% 掉落
+    var seg3Sec = Math.max(0, cappedSec - 86400); // 24~48h：40% 經驗 / 40% 掉落
+    var effExpSec = seg1Sec * 1.0 + seg2Sec * 0.8 + seg3Sec * 0.4;
+    var effDropSec = seg1Sec * 1.0 + seg2Sec * 0.7 + seg3Sec * 0.4;
+    var tierNotice = seg3Sec > 0 ? "[三段衰減:前12h 100%/12~24h 經80%掉70%/24~48h 40%]" : (seg2Sec > 0 ? "[二段衰減:前12h 100%/12~24h 經80%掉70%]" : "[前12h全額100%]");
+
     var isShareOn = (state.partyShare !== false);
     var perCharRes = [];
 
@@ -6956,7 +6963,8 @@ setInterval(runAutoSellJunkTick, 3000);
       avgHp = Math.max(30, avgHp / mobs.length);
 
       var secPerKill = Math.max(6.5, Math.min(15.0, (avgHp / Math.max(20, power)) * 3.5));
-      var kills = (cMode === "support") ? 0 : Math.max(1, Math.floor(cappedSec / secPerKill));
+      var expKills = (cMode === "support") ? 0 : Math.max(1, Math.floor(effExpSec / secPerKill));
+      var dropKills = (cMode === "support") ? 0 : Math.max(1, Math.floor(effDropSec / secPerKill));
 
       var killCounts = new Array(mobs.length).fill(0);
       var sumBase = 0;
@@ -6964,23 +6972,37 @@ setInterval(runAutoSellJunkTick, 3000);
       var sumZeny = 0;
       var lootNames = [];
 
-      for (var k = 0; k < kills; k++) {
+      for (var k = 0; k < expKills; k++) {
         var mIdx = k % mobs.length;
         var mb = mobs[mIdx];
         killCounts[mIdx]++;
         sumBase += (mb.exp || 15);
         sumJob += (mb.jexp || 10);
-        sumZeny += (mb.zeny || 10);
+      }
 
-        if (mb.eq && Math.random() < 0.04 && Array.isArray(state.invEq)) {
-          state.invEq.push({ uid: Date.now() + Math.random(), dbId: mb.eq, refine: 0, cards: [] });
-          var eqObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === mb.eq; }) : null;
-          if (eqObj && lootNames.indexOf(eqObj.name) === -1) lootNames.push(eqObj.name);
+      for (var d = 0; d < dropKills; d++) {
+        var dIdx = d % mobs.length;
+        var dMb = mobs[dIdx];
+        var isMvpOff = (dMb.name || "").indexOf("MVP") !== -1;
+        sumZeny += (dMb.zeny || 10);
+
+        if (dMb.eq && Math.random() < (isMvpOff ? 0.08 : 0.008) && Array.isArray(state.invEq)) {
+          var offEqPick = Array.isArray(dMb.eq) ? dMb.eq[Math.floor(Math.random() * dMb.eq.length)] : dMb.eq;
+          var eqObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.name === offEqPick || x.id === offEqPick; }) : null;
+          if (eqObj) {
+            state.invEq.push({ uid: Date.now() + Math.random(), dbId: eqObj.id, refine: 0, cards: [] });
+            if (lootNames.indexOf(eqObj.name) === -1) lootNames.push(eqObj.name);
+          }
         }
-        if (mb.card && Math.random() < 0.015 && Array.isArray(state.invCards)) {
-          state.invCards.push(mb.card);
-          var cdObj = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === mb.card; }) : null;
-          if (cdObj && lootNames.indexOf(cdObj.name) === -1) lootNames.push(cdObj.name);
+        var offCardProb = typeof window.calcCardDropPct === "function"
+          ? window.calcCardDropPct(c.map, dMb.card, isMvpOff) / 100
+          : (isMvpOff ? 0.005 : 0.0004);
+        if (dMb.card && Math.random() < offCardProb && Array.isArray(state.invCards)) {
+          var cdObj = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.name === dMb.card || x.id === dMb.card; }) : null;
+          if (cdObj) {
+            state.invCards.push(cdObj.id);
+            if (lootNames.indexOf(cdObj.name) === -1) lootNames.push(cdObj.name);
+          }
         }
       }
 
@@ -6993,7 +7015,7 @@ setInterval(runAutoSellJunkTick, 3000);
         idx: idx,
         c: c,
         mapName: mapData.name,
-        kills: kills,
+        kills: expKills,
         sumBase: sumBase,
         sumJob: sumJob,
         sumZeny: sumZeny,
@@ -7028,8 +7050,8 @@ setInterval(runAutoSellJunkTick, 3000);
       }
 
       var lootStr = item.lootNames.length > 0 ? ("，掉落戰利品：【" + item.lootNames.slice(0, 3).join("、") + "】") : "";
-      var killStr = item.kills > 0 ? ("補算擊殺 " + item.kills + " 隻（" + item.detailParts.join("、") + "），") : "專心補助隨隊，";
-      var logMsg = "★ 離線 " + cappedSec + " 秒（" + item.mapName + "），" + killStr + shareTag + "Base+" + finalBase.toLocaleString() + "、Job+" + finalJob.toLocaleString() + "、Zeny+" + item.sumZeny.toLocaleString() + lootStr + "！";
+      var killStr = item.kills > 0 ? ("折算擊殺 " + item.kills + " 隻（" + item.detailParts.join("、") + "），") : "專心補助隨隊，";
+      var logMsg = "★ 離線 " + cappedSec + " 秒 " + tierNotice + "（" + item.mapName + "），" + killStr + shareTag + "Base+" + finalBase.toLocaleString() + "、Job+" + finalJob.toLocaleString() + "、Zeny+" + item.sumZeny.toLocaleString() + lootStr + "！";
       if (typeof addLog === "function") {
         addLog(item.idx, logMsg, "log-sys");
       }
