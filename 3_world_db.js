@@ -2615,8 +2615,9 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     const dropName = mob.drop || "";
     const cardName = mob.card || (dropName.includes("卡片") ? dropName : "");
     const isMVP = mobName.includes("MVP");
-     const curMapId = (typeof state !== "undefined" && Array.isArray(state.chars) && state.chars[idx]) ? state.chars[idx].map : "prt_fild08";
-    const cardDropRatePct = typeof window.calcCardDropPct === "function" ? window.calcCardDropPct(curMapId, cardName, isMVP) : (isMVP ? 0.8 : 0.06);
+    const fDropMult = (mob && typeof mob._focusDropMult === "number") ? mob._focusDropMult : 1.0;
+    const curMapId = (typeof state !== "undefined" && Array.isArray(state.chars) && state.chars[idx]) ? state.chars[idx].map : "prt_fild08";
+    const cardDropRatePct = (typeof window.calcCardDropPct === "function" ? window.calcCardDropPct(curMapId, cardName, isMVP) : (isMVP ? 0.8 : 0.06)) * fDropMult;
     if (cardName && Math.random() * 100 < cardDropRatePct) {
     state.invCards.push("card_" + cardName.replace(/^card_?/, ""));
     origLogWorld(idx, "🃏 獲得稀有【" + cardName + "】（已存入倉庫）！", "log-drop");
@@ -2626,19 +2627,19 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     const roll = Math.random() * 100;
     const eqDbIdDirect = resolveEqDbIdByName(dropName);
     if (eqDbIdDirect) {
-    if (roll < (isMVP ? 5 : 0.8)) {
+    if (roll < (isMVP ? 5 : 0.8) * fDropMult) {
     const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
     state.invEq.push({ uid: newUid, dbId: eqDbIdDirect, refine: 0, cards: [] });
     msg += " ⚔️ 掉落裝備【" + dropName + "】！";
     }
     } else if (dropName === "神之金屬" || dropName === "神之金屬原石") {
 
-    if (roll < 1.2) {
+    if (roll < 1.2 * fDropMult) {
     state.ori = (state.ori || 0) + 1;
     msg += " 💎 獲得【神之金屬】+1！";
     }
     } else if (dropName === "鋁" || dropName === "鋁原石") {
-    if (roll < 1.2) {
+    if (roll < 1.2 * fDropMult) {
     state.elu = (state.elu || 0) + 1;
     msg += " 🔷 獲得【鋁】+1！";
     }
@@ -2654,7 +2655,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x && !mergedEqPool.includes(x)) mergedEqPool.push(x); });
     else if (typeof mob.eq === "string" && mob.eq) mergedEqPool.push(mob.eq);
     if (Array.isArray(SPEC_DROPS[mobName])) SPEC_DROPS[mobName].forEach(function (x) { if (x && !mergedEqPool.includes(x)) mergedEqPool.push(x); });
-    if (mergedEqPool.length > 0 && Math.random() * 100 < (isMVP ? 12 : 1.2)) {
+    if (mergedEqPool.length > 0 && Math.random() * 100 < (isMVP ? 12 : 1.2) * fDropMult) {
     const eqName = mergedEqPool[Math.floor(Math.random() * mergedEqPool.length)];
     const eqDbId = resolveEqDbIdByName(eqName);
     if (eqDbId) {
@@ -2665,7 +2666,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     }
 
     const normEq = NORM_DROPS[mobName];
-    if (normEq && Math.random() * 100 < 1.5) {
+    if (normEq && Math.random() * 100 < 1.5 * fDropMult) {
     const normDbId = resolveEqDbIdByName(normEq);
     if (normDbId) {
     const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;

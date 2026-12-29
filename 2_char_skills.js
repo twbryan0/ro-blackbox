@@ -463,11 +463,43 @@
               }).length)
             : 1;
 
-          // 1. 生成怪群伴隨小怪（基礎 1~25 隻 + 每多 1 名同隊同地圖隊友額外 +3~7 隻）
+          // 1. 動態怪物強度縮放（單人基礎 3 倍血/1.2 倍攻；開啟集中打依參戰人數縮放，8 人約 11 倍血/1.5 倍攻）
           if (!mob._packInit) {
             mob._packInit = true;
             mob._packMobs = [];
             mob._mvpSummonWaves = 0;
+
+            const squadFocusMates = (myPartyId > 0 && typeof state !== "undefined" && Array.isArray(state.chars))
+              ? state.chars.filter(function (m, mi) {
+                  if (!m || m.hp <= 0 || m._deadUntil) return false;
+                  const mMode = (m.botCfg && m.botCfg.combatMode) || m.combatMode || "solo";
+                  const mActive = (typeof running !== "undefined" && running[mi]) || (mMode === "support");
+                  return mActive && (m.partyId === undefined ? 1 : m.partyId) === myPartyId && m.map === c.map;
+                })
+              : [c];
+            const hasFocusFighter = squadFocusMates.some(function (m) {
+              const md = (m.botCfg && m.botCfg.combatMode) || m.combatMode || "solo";
+              return md === "focus";
+            });
+            const scaleMembers = (hasFocusFighter && squadFocusMates.length > 1) ? squadFocusMates.length : 1;
+            const hpScale = Math.min(24.0, 3.0 + (scaleMembers - 1) * 1.15);
+            const atkScale = Math.min(2.0, 1.2 + (scaleMembers - 1) * 0.043);
+            const focusDropMult = (scaleMembers > 1) ? (1 + Math.max(0, 0.40 - (scaleMembers - 1) * 0.045)) : 1.0;
+
+            const baseRawHp = mob.maxHp || mob.hp || mob.curHp || 100;
+            const scaledHp = Math.max(10, Math.floor(baseRawHp * hpScale));
+            mob.hp = scaledHp;
+            mob.maxHp = scaledHp;
+            mob.curHp = scaledHp;
+            mob.atk = Math.max(1, Math.floor((mob.atk || 10) * atkScale));
+            mob._focusScaleMembers = scaleMembers;
+            mob._focusDropMult = focusDropMult;
+
+            if (scaleMembers > 1) {
+              const bonusPctTxt = Math.round((focusDropMult - 1) * 100);
+              origAddLogCombat(idx, "🔥 【集火動態強化】(" + scaleMembers + "人參戰) 【" + mob.name + "】體力提升至 " + hpScale.toFixed(1) + " 倍 (" + scaledHp.toLocaleString() + " HP)、攻擊 " + atkScale.toFixed(2) + " 倍" + (bonusPctTxt > 0 ? ("｜集火額外掉寶紅利 +" + bonusPctTxt + "%") : "｜大團集火無額外掉寶紅利") + "！", "log-sys");
+            }
+
             if (!isMvpMob) {
               const rPack = Math.random() * 100;
               let extraCnt = 0;
@@ -490,9 +522,9 @@
                   mob._packMobs.push({
                     name: mob.name + "#" + (p + 2),
                     rawName: mob.name,
-                    curHp: mob.maxHp || mob.hp || mob.curHp || 100,
-                    maxHp: mob.maxHp || mob.hp || mob.curHp || 100,
-                    atk: mob.atk || 10,
+                    curHp: scaledHp,
+                    maxHp: scaledHp,
+                    atk: mob.atk,
                     exp: mob.exp || 10,
                     jexp: mob.jexp || 10,
                     zeny: mob.zeny || 10,
@@ -573,47 +605,55 @@
                       const rDrop = Math.random() * 100;
                       const eqFound = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.name === dName; }) : null;
                       if (dName.includes("卡片")) {
-                        if (rDrop < (0.4 + cardBonusPct * 0.2) && Array.isArray(state.invCards)) {
+                        const packCardChance = typeof window.calcCardDropPct === "function"
+                          ? window.calcCardDropPct(c.map, dName, false) * 0.5
+                          : 0.03;
+                        if (rDrop < (packCardChance + cardBonusPct * 0.02) && Array.isArray(state.invCards)) {
                           state.invCards.push("card_" + dName);
                           recordLoot(dName);
                         }
                       } else if (dName === "神之金屬" || dName === "神之金屬原石") {
-                        if (rDrop < 3) {
+                        if (rDrop < 0.8) {
                           state.ori = (state.ori || 0) + 1;
                           recordLoot("神之金屬");
                         }
                       } else if (dName === "鋁" || dName === "鋁原石") {
-                        if (rDrop < 3) {
+                        if (rDrop < 0.8) {
                           state.elu = (state.elu || 0) + 1;
                           recordLoot("鋁");
                         }
                       } else if (eqFound) {
-                        if (rDrop < 3.5 && Array.isArray(state.invEq)) {
+                        if (rDrop < 0.8 && Array.isArray(state.invEq)) {
                           const nUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
                           state.invEq.push({ uid: nUid, dbId: eqFound.id, refine: 0, cards: [] });
                           recordLoot(dName);
                         }
-                      } else if (rDrop < 45) {
-                        bonusZeny += 25 + Math.floor(Math.random() * 40);
+                      } else if (rDrop < 30) {
+                        bonusZeny += 20 + Math.floor(Math.random() * 35);
                       }
                     }
 
-                    if (pm.eq && Math.random() < 0.08 && Array.isArray(state.invEq) && typeof EQ_DB !== "undefined") {
-                      const eqObj = EQ_DB.find(function (x) { return x.id === pm.eq; });
+                    if (pm.eq && Math.random() < 0.008 && Array.isArray(state.invEq) && typeof EQ_DB !== "undefined") {
+                      const eqNamePick = Array.isArray(pm.eq) ? pm.eq[Math.floor(Math.random() * pm.eq.length)] : pm.eq;
+                      const eqObj = EQ_DB.find(function (x) { return x.name === eqNamePick || x.id === eqNamePick; });
                       if (eqObj) {
                         const nUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
-                        state.invEq.push({ uid: nUid, dbId: pm.eq, refine: 0, cards: [] });
+                        state.invEq.push({ uid: nUid, dbId: eqObj.id, refine: 0, cards: [] });
                         recordLoot(eqObj.name);
                       }
                     }
-                    if (pm.card && Math.random() < 0.03 && Array.isArray(state.invCards) && typeof CARD_DB !== "undefined") {
-                      const cdObj = CARD_DB.find(function (x) { return x.id === pm.card; });
+                    const pmCardRate = typeof window.calcCardDropPct === "function"
+                      ? (window.calcCardDropPct(c.map, pm.card, false) * 0.5) / 100
+                      : 0.0003;
+                    if (pm.card && Math.random() < pmCardRate && Array.isArray(state.invCards) && typeof CARD_DB !== "undefined") {
+                      const cdObj = CARD_DB.find(function (x) { return x.name === pm.card || x.id === pm.card; });
                       if (cdObj) {
-                        state.invCards.push(pm.card);
+                        state.invCards.push(cdObj.id);
                         recordLoot(cdObj.name);
                       }
                     }
-                    if (curMapData && curMapData.ore && Math.random() < 0.1) {
+                    if (curMapData && curMapData.ore && Math.random() < 0.01) {
+
                       state[curMapData.ore] = (state[curMapData.ore] || 0) + 1;
                       recordLoot(curMapData.ore === "ori" ? "神之金屬" : "鋁");
                     }
@@ -6351,8 +6391,8 @@ const RO_SET_DEFS = [
   { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
   { id: "set_abyss", name: "🌌 古代奧丁＆深淵四件套裝", kind: "eq", members: ["古代奧丁神鎧", "深淵支配者戰甲", "墮落天使斗篷", "亡者之主冥戒"], bonus: { atk: 350, matk: 350, def: 70, mdef: 70, maxHp: 18000, allDmgPct: 0.40 }, desc: "ATK/MATK+350, 雙防+70, MaxHP+18000, 全技能傷害+40%" }
 ];
-const maxB = tier >= 4 ? 250 : (tier === 3 ? 200 : 99);
 window.RO_SET_DEFS = RO_SET_DEFS;
+
 window.evalCharSetBonuses = function (c) {
   const res = { atk: 0, matk: 0, def: 0, mdef: 0, maxHp: 0, maxSp: 0, hit: 0, flee: 0, crit: 0, aspd: 0, healPct: 0, physPct: 0, magicPct: 0, allDmgPct: 0, zenyPct: 0, dropPct: 0, activeList: [] };
   if (!c || !c.equip) return res;
