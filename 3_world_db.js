@@ -2693,6 +2693,121 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     return "";
     }
 
+ // ==================== 正版 RO 多樣掉落池引擎（材料／雜物／補給藥水／精煉礦石） ====================
+    const MOB_EXTRA_JUNK_SPECIFIC = {
+      "波利": ["傑勒比結晶", "黏稠液體", "蘋果", "空瓶", "綠草"],
+      "小波利": ["傑勒比結晶", "蘋果", "空瓶"],
+      "土波利": ["傑勒比結晶", "空瓶", "黃草", "蘋果"],
+      "波波利": ["綠草", "黏稠液體", "毒魔菇芽孢", "蘋果"],
+      "幽靈波利": ["透明之布", "白草", "神之金屬"],
+      "小雞": ["鳥嘴", "羽毛", "柔軟的羽毛", "紅色藥水"],
+      "大嘴鳥": ["鳥嘴", "大嘴鳥之羽", "黃色藥水", "華麗的羽毛"],
+      "瘋兔": ["三葉幸運草", "柔毛", "蘿蔔", "四葉幸運草"],
+      "綠棉蟲": ["綠葉", "黏稠液體", "蟲蛹殼", "紅色藥水"],
+      "蟲蛹": ["蟲蛹殼", "黏稠液體", "傑勒比結晶"],
+      "蝗蟲": ["蝗蟲後腿", "綠色藥草", "傑勒比結晶"],
+      "搖滾蝗蟲": ["蝗蟲後腿", "綠色觸角", "歌聲之草"],
+      "小野豬": ["野豬毛", "動物外皮", "肉", "草莓"],
+      "野豬": ["野豬毛", "動物外皮", "獸牙", "肉"],
+      "魔菇": ["魔菇芽孢", "毒魔菇芽孢", "紅色藥草"],
+      "毒魔菇": ["毒魔菇芽孢", "魔菇芽孢", "綠色藥草", "卡勒波迪藥水"],
+      "蒼蠅": ["蒼蠅翅膀", "昆蟲外殼", "傑勒比結晶"],
+      "獵蠅": ["鋼鐵", "蒼蠅翅膀", "堅硬外殼", "紅色藥水"],
+      "蜂兵": ["蜂蜜", "蜂針", "蜂膠", "黃色藥水"],
+      "羅達蛙": ["青蛙蛋", "黏稠液體", "水靈原石"],
+      "克瑞米": ["蝴蝶翅膀", "鱗粉", "蜂蜜", "絲綢緞帶"],
+      "狼": ["狼皮", "獸牙", "肉", "草莓"],
+      "樹精": ["木塊", "樹脂", "植物梗", "紅色藥水"],
+      "長老樹精": ["木塊", "樹根", "植物梗", "藍色藥草"],
+      "森靈": ["植物梗", "樹葉", "四葉幸運草", "綠色藥草"],
+      "溜溜猴": ["香蕉", "猴尾", "溜溜猴毛皮", "蘋果"],
+      "沙漠幼狼": ["動物外皮", "獸牙", "肉"],
+      "沙漠之狼": ["狼皮", "獸牙", "銳利之爪", "肉"],
+      "禿鷹": ["鳥嘴", "鳥爪", "羽毛", "紅色藥水"],
+      "摩卡": ["仙人掌刺", "仙人掌果實", "空瓶"],
+      "黑蟻": ["鋁原石", "傑勒比結晶", "昆蟲觸角", "鐵礦石"],
+      "兵蟻": ["神之金屬原石", "堅硬外殼", "昆蟲大顎", "鋼鐵"],
+      "盜蟲": ["蟲皮", "蟲蛹殼", "傑勒比結晶", "紅色藥水"],
+      "白鼠": ["老鼠尾巴", "獸牙", "紅色藥水", "肉"],
+      "綠蝙蝠": ["蝙蝠牙", "蝙蝠翅膀", "紅色藥草"],
+      "紅蝙蝠": ["蝙蝠牙", "蝙蝠翅膀", "紅蝙蝠翅膀", "橙色藥水"],
+      "吸血蝙蝠": ["蝙蝠牙", "蝙蝠翅膀", "紅色藥水", "葡萄"],
+      "邪骸海盜": ["死人遺骨", "海盜頭巾", "生鏽鐵塊", "白色藥水"],
+      "邪骸戰士": ["死人遺骨", "腐爛繃帶", "鋼鐵", "紅色藥水"],
+      "殭屍": ["腐爛繃帶", "腐臭之鱗", "死人遺骨", "紅色藥水"],
+      "木乃伊": ["腐爛繃帶", "木乃伊繃帶", "黃金戒指", "白色藥水"],
+      "九尾狐": ["狐狸尾巴", "火焰之心", "華麗羽毛", "白色藥水"],
+      "獸人戰士": ["獸人戰士之證", "獸人之牙", "鋼鐵", "紅色藥水"],
+      "獸人戰士長": ["獸人戰士之證", "獸人英雄之證", "神之金屬原石", "白色藥水"],
+      "深淵騎士": ["馬蹄", "黑暗盧恩", "生鏽鐵塊", "神之金屬"]
+    };
+
+    const RACE_EXTRA_JUNK_MAP = {
+      "植物": ["植物梗", "綠草", "樹脂", "木塊", "四葉幸運草"],
+      "動物": ["動物外皮", "獸牙", "柔毛", "肉", "鳥嘴"],
+      "昆蟲": ["堅硬外殼", "昆蟲觸角", "蟲皮", "黏稠液體", "蜘蛛絲"],
+      "魚貝": ["鱗片", "貝殼", "螃蟹外殼", "人魚之心", "墨汁"],
+      "不死": ["死人遺骨", "腐爛繃帶", "亡者遺物", "黑暗結晶"],
+      "惡魔": ["惡魔角", "小惡魔翅膀", "燃燒心臟", "黑暗盧恩"],
+      "天使": ["天使羽毛", "聖水結晶", "光輝之塵", "神聖徽章"],
+      "龍族": ["龍鱗", "龍牙", "龍尾", "火龍之心"],
+      "人形": ["戰士之證", "鋼鐵", "布料碎片", "舊書頁"],
+      "無形": ["神之金屬原石", "鋁原石", "鐵礦石", "煤炭", "魔力結晶"]
+    };
+
+    function parseMobMapMinLv(mob) {
+      const hp = (mob && mob.hp) || 50;
+      if (hp >= 150000) return 180;
+      if (hp >= 40000) return 130;
+      if (hp >= 12000) return 100;
+      if (hp >= 3500) return 75;
+      if (hp >= 1500) return 55;
+      if (hp >= 600) return 35;
+      if (hp >= 220) return 18;
+      return 5;
+    }
+
+    window.getMobExtraJunkPool = function (mob) {
+      if (!mob) return [];
+      const rawName = String(mob.rawName || mob.name || "").replace(/\s*\(MVP\)|\(Mini\)|\(護衛\)|#\d+/g, "").trim();
+      const baseDrop = (mob.drop && !mob.drop.includes("卡片")) ? mob.drop : "";
+      const list = [];
+      if (baseDrop) list.push(baseDrop);
+      if (MOB_EXTRA_JUNK_SPECIFIC[rawName]) {
+        MOB_EXTRA_JUNK_SPECIFIC[rawName].forEach(function (x) { if (!list.includes(x)) list.push(x); });
+      }
+      const meta = resolveMobMeta(rawName);
+      const rPool = RACE_EXTRA_JUNK_MAP[meta.race] || RACE_EXTRA_JUNK_MAP["無形"];
+      rPool.forEach(function (x) { if (list.length < 5 && !list.includes(x)) list.push(x); });
+      return list;
+    };
+
+    window.getMobConsumableAndOreDrops = function (mob) {
+      const lv = parseMobMapMinLv(mob);
+      const isMvp = String((mob && mob.name) || "").includes("MVP");
+      const meta = resolveMobMeta((mob && mob.name) || "");
+      const drops = [];
+      if (lv < 35) {
+        drops.push({ key: "potions", label: "紅色/橙色藥水", chancePct: isMvp ? 45 : 12, qty: isMvp ? 3 : 1 });
+      } else if (lv < 75) {
+        drops.push({ key: "slimWhitePot", label: "白色纖細藥水", chancePct: isMvp ? 50 : 10, qty: isMvp ? 3 : 1 });
+        drops.push({ key: "bluePot", label: "藍色魔力藥水", chancePct: isMvp ? 35 : 5, qty: isMvp ? 2 : 1 });
+      } else {
+        drops.push({ key: "slimWhitePot", label: "白色纖細藥水", chancePct: isMvp ? 65 : 14, qty: isMvp ? 5 : 1 });
+        drops.push({ key: "bluePot", label: "藍色魔力藥水", chancePct: isMvp ? 50 : 8, qty: isMvp ? 3 : 1 });
+      }
+      if (lv >= 25 || isMvp) {
+        const isOriBias = ["無形", "惡魔", "龍族", "人形"].includes(meta.race);
+        drops.push({
+          key: isOriBias ? "ori" : "elu",
+          label: isOriBias ? "神之金屬" : "鋁",
+          chancePct: isMvp ? 35 : (lv >= 75 ? 2.2 : 1.0),
+          qty: isMvp ? 2 : 1
+        });
+      }
+      return drops;
+    };
+
     if (typeof addLog === "function" && !addLog._worldDropPatched) {
     const origLogWorld = addLog;
     addLog = function (idx, msg, cls) {
@@ -2711,33 +2826,43 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     origLogWorld(idx, "🃏 獲得稀有【" + cardName + "】（已存入倉庫）！", "log-drop");
     }
 
-    if (dropName && !dropName.includes("卡片")) {
-    const roll = Math.random() * 100;
-    const eqDbIdDirect = resolveEqDbIdByName(dropName);
-    if (eqDbIdDirect) {
-    if (roll < (isMVP ? 5 : 0.8) * fDropMult) {
-    const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
-    state.invEq.push({ uid: newUid, dbId: eqDbIdDirect, refine: 0, cards: [] });
-    msg += " ⚔️ 掉落裝備【" + dropName + "】！";
+    // 1. 多樣雜物與材料掉落檢定（每次擊殺可獨立掉落 1~2 種正版材料並自動折算 Zeny）
+    const junkPool = window.getMobExtraJunkPool(mob);
+    const estLv = parseMobMapMinLv(mob);
+    const soldJunks = [];
+    let totalJunkZeny = 0;
+    junkPool.forEach(function (jName, jIdx) {
+      if (jName === "神之金屬" || jName === "神之金屬原石" || jName === "鋁" || jName === "鋁原石") return;
+      const eqDirect = resolveEqDbIdByName(jName);
+      if (eqDirect) {
+        if (Math.random() * 100 < (isMVP ? 5 : 0.8) * fDropMult) {
+          const newUid = state.invEq.reduce(function (m, x) { return Math.max(m, x.uid || 0); }, 0) + 1;
+          state.invEq.push({ uid: newUid, dbId: eqDirect, refine: 0, cards: [] });
+          msg += " ⚔️ 掉落裝備【" + jName + "】！";
+        }
+        return;
+      }
+      const chance = jIdx === 0 ? 32 : (jIdx === 1 ? 22 : 14);
+      if (Math.random() * 100 < chance) {
+        const zVal = Math.max(15, Math.floor((15 + estLv * 2.5) * (0.8 + Math.random() * 0.5)));
+        totalJunkZeny += zVal;
+        soldJunks.push(jName);
+      }
+    });
+    if (soldJunks.length > 0) {
+      state.zeny = (state.zeny || 0) + totalJunkZeny;
+      msg += " 💰 撿取【" + soldJunks.join("、") + "】售出 +" + totalJunkZeny + "z";
     }
-    } else if (dropName === "神之金屬" || dropName === "神之金屬原石") {
 
-    if (roll < 1.2 * fDropMult) {
-    state.ori = (state.ori || 0) + 1;
-    msg += " 💎 獲得【神之金屬】+1！";
-    }
-    } else if (dropName === "鋁" || dropName === "鋁原石") {
-    if (roll < 1.2 * fDropMult) {
-    state.elu = (state.elu || 0) + 1;
-    msg += " 🔷 獲得【鋁】+1！";
-    }
-    } else if (roll < 35) {
-
-    const junkZeny = 20 + Math.floor(Math.random() * 35);
-    state.zeny = (state.zeny || 0) + junkZeny;
-    msg += " 💰 撿取【" + dropName + "】自動售出 +" + junkZeny + "z";
-    }
-    }
+    // 2. 補給藥水與精煉礦石實物掉落檢定（存入倉庫）
+    const extraDrops = window.getMobConsumableAndOreDrops(mob);
+    extraDrops.forEach(function (ed) {
+      if (Math.random() * 100 < ed.chancePct * fDropMult) {
+        state[ed.key] = (state[ed.key] || 0) + ed.qty;
+        const icon = ed.key === "ori" ? "💎" : (ed.key === "elu" ? "🔷" : "🧪");
+        msg += " " + icon + " 獲得【" + ed.label + "】+" + ed.qty + "！";
+      }
+    });
 
     const mergedEqPool = [];
     if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x && !mergedEqPool.includes(x)) mergedEqPool.push(x); });
@@ -2791,111 +2916,110 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       if (mapSel && mapSel.parentNode && !document.getElementById("btn-curmap-drops")) {
         const btn = document.createElement("button");
         btn.id = "btn-curmap-drops";
-        btn.type = "button";
-        btn.textContent = "📍 本圖掉落";
-        btn.style.cssText = "margin-left:5px;background:#0f766e;border:1px solid #14b8a6;color:#fff;font-weight:bold;padding:4px 8px;border-radius:4px;white-space:nowrap;cursor:pointer;";
-        btn.onclick = function () {
-          const m = document.getElementById("ro-dropguide-modal");
-          if (!m) return;
-          if (m.style.display === "none") {
-            window.renderCurMapDrops();
-            m.style.display = "block";
-          } else {
-            m.style.display = "none";
-          }
-        };
-        mapSel.parentNode.insertBefore(btn, mapSel.nextSibling);
-      }
-      if (!document.getElementById("ro-dropguide-modal")) {
-        const modal = document.createElement("div");
-        modal.id = "ro-dropguide-modal";
-        modal.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:540px;max-width:95vw;max-height:82vh;background:#0f172a;border:2px solid #14b8a6;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 30px rgba(0,0,0,0.92);color:#eee;";
-        document.body.appendChild(modal);
-      }
-    }
-
-    function el(t, css, txt) {
-      const d = document.createElement(t);
-      if (css) d.style.cssText = css;
-      if (txt !== undefined) d.textContent = txt;
-      return d;
-    }
-
-    window.renderCurMapDrops = function () {
-      const modal = document.getElementById("ro-dropguide-modal");
-      if (!modal) return;
-      let curMapKey = "prt_fild08";
-      try {
-        const sel = document.getElementById("c-map");
-        curMapKey = (sel && sel.value) || state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0].map || "prt_fild08";
-      } catch (e) {}
-      let mapObj = fullMaps;
-      try { if (typeof MAPS !== "undefined") mapObj = MAPS; } catch (e) {}
-      const mInfo = mapObj[curMapKey];
-      modal.innerHTML = "";
-      const head = el("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;");
-      head.appendChild(el("h3", "margin:0;color:#2dd4bf;", "📍 " + (mInfo ? mInfo.name : curMapKey) + " — 本圖掉落"));
-      const closeBtn = el("button", "background:#c0392b;", "✖ 關閉");
-      closeBtn.onclick = function () { modal.style.display = "none"; };
-      head.appendChild(closeBtn);
-      modal.appendChild(head);
-      if (!mInfo || !Array.isArray(mInfo.mobs) || mInfo.mobs.length === 0) {
-        modal.appendChild(el("div", "text-align:center;color:#94a3b8;padding:20px;", "此地圖暫無魔物資料"));
-        return;
-      }
-      mInfo.mobs.forEach(function (mob) {
-        const mSize = mob.size || resolveMobSize(mob.name);
-        const baseDrop = (mob.drop && !mob.drop.includes("卡片")) ? mob.drop : "";
-        const cardDrop = mob.card || ((mob.drop && mob.drop.includes("卡片")) ? mob.drop : "");
-        const normEq = NORM_DROPS[mob.name] || "";
-        const specEqs = [];
-        if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x && !specEqs.includes(x)) specEqs.push(x); });
-        else if (typeof mob.eq === "string" && mob.eq) specEqs.push(mob.eq);
-        if (Array.isArray(SPEC_DROPS[mob.name])) SPEC_DROPS[mob.name].forEach(function (x) { if (x && !specEqs.includes(x)) specEqs.push(x); });
-        const isMvp = mob.name.includes("MVP");
-        const sizeColor = mSize === "小" ? "#2ecc71" : (mSize === "大" ? "#e67e22" : "#3498db");
-        const card = el("div", "background:#1e293b;padding:8px 10px;border-radius:5px;margin-bottom:6px;border-left:3px solid " + (isMvp ? "#ef4444" : "#14b8a6") + ";");
-        const top = el("div", "display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px;");
-        const mMeta = resolveMobMeta(mob.name);
-        const leftTitle = el("span");
-        leftTitle.appendChild(el("b", "color:" + (isMvp ? "#f87171" : "#fff") + ";", mob.name + " "));
-        leftTitle.appendChild(el("span", "background:#334155;color:#93c5fd;font-size:11px;padding:1px 5px;border-radius:3px;margin-right:3px;", mMeta.race + "系｜" + mMeta.elem + "屬性"));
-        leftTitle.appendChild(el("span", "background:" + sizeColor + ";color:#fff;font-size:11px;padding:1px 5px;border-radius:3px;", mSize + "體型"));
-        top.appendChild(leftTitle);
-        top.appendChild(el("small", "color:#94a3b8;", "HP:" + (mob.hp || 0).toLocaleString() + " | Base:" + (mob.exp || 0).toLocaleString() + " | Job:" + (mob.jexp || 0).toLocaleString()));
-        card.appendChild(top);
-        const body = el("div", "font-size:12px;line-height:1.5;");
-        if (baseDrop) {
-          const r0 = el("div", "", "📦 一般掉落：");
-          r0.appendChild(el("b", "color:#e2e8f0;", baseDrop));
-          r0.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(baseDrop)));
-          body.appendChild(r0);
-        }
-        if (cardDrop) {
-          const r1 = el("div", "", "🃏 專屬卡片：");
-          r1.appendChild(el("b", "color:#facc15;", cardDrop));
-          r1.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(cardDrop)));
-          body.appendChild(r1);
-        }
-        if (normEq) {
-          const r2 = el("div", "", "🎒 一般裝備：");
-          r2.appendChild(el("b", "color:#38bdf8;", normEq));
-          r2.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(normEq)));
-          body.appendChild(r2);
-        }
-        specEqs.forEach(function (eq) {
-          const r3 = el("div", "", "✨ 裝備/神裝：");
-          r3.appendChild(el("b", "color:#f472b6;", eq));
-          r3.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(eq)));
-          body.appendChild(r3);
-        });
-        if (!baseDrop && !cardDrop && !normEq && specEqs.length === 0) {
-          body.appendChild(el("span", "color:#64748b;", "無特殊掉落"));
-        }
-        card.appendChild(body);
-        modal.appendChild(card);
-      });
-    };
+        btn.type = "button";btn.textContent = "📍 本圖掉落";
+btn.style.cssText = "margin-left:5px;background:#0f766e;border:1px solid #14b8a6;color:#fff;font-weight:bold;padding:4px 8px;border-radius:4px;white-space:nowrap;cursor:pointer;";
+btn.onclick = function () {
+const m = document.getElementById("ro-dropguide-modal");
+if (!m) return;
+if (m.style.display === "none") {
+window.renderCurMapDrops();
+m.style.display = "block";
+} else {
+m.style.display = "none";
+}
+};
+mapSel.parentNode.insertBefore(btn, mapSel.nextSibling);
+}
+if (!document.getElementById("ro-dropguide-modal")) {
+const modal = document.createElement("div");
+modal.id = "ro-dropguide-modal";
+modal.style.cssText = "display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:540px;max-width:95vw;max-height:82vh;background:#0f172a;border:2px solid #14b8a6;border-radius:8px;padding:15px;z-index:9999;overflow-y:auto;box-shadow:0 0 30px rgba(0,0,0,0.92);color:#eee;";
+document.body.appendChild(modal);
+}
+}
+function el(t, css, txt) {
+const d = document.createElement(t);
+if (css) d.style.cssText = css;
+if (txt !== undefined) d.textContent = txt;
+return d;
+}
+window.renderCurMapDrops = function () {
+const modal = document.getElementById("ro-dropguide-modal");
+if (!modal) return;
+let curMapKey = "prt_fild08";
+try {
+const sel = document.getElementById("c-map");
+curMapKey = (sel && sel.value) || state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0].map || "prt_fild08";
+} catch (e) {}
+let mapObj = fullMaps;
+try { if (typeof MAPS !== "undefined") mapObj = MAPS; } catch (e) {}
+const mInfo = mapObj[curMapKey];
+modal.innerHTML = "";
+const head = el("div", "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;");
+head.appendChild(el("h3", "margin:0;color:#2dd4bf;", "📍 " + (mInfo ? mInfo.name : curMapKey) + " — 本圖掉落"));
+const closeBtn = el("button", "background:#c0392b;", "✖ 關閉");
+closeBtn.onclick = function () { modal.style.display = "none"; };
+head.appendChild(closeBtn);
+modal.appendChild(head);
+if (!mInfo || !Array.isArray(mInfo.mobs) || mInfo.mobs.length === 0) {
+modal.appendChild(el("div", "text-align:center;color:#94a3b8;padding:20px;", "此地圖暫無魔物資料"));
+return;
+}
+mInfo.mobs.forEach(function (mob) {
+const mSize = mob.size || resolveMobSize(mob.name);
+const junkList = window.getMobExtraJunkPool(mob);
+const potOreList = window.getMobConsumableAndOreDrops(mob);
+const cardDrop = mob.card || ((mob.drop && mob.drop.includes("卡片")) ? mob.drop : "");
+const normEq = NORM_DROPS[mob.name] || "";
+const specEqs = [];
+if (Array.isArray(mob.eq)) mob.eq.forEach(function (x) { if (x && !specEqs.includes(x)) specEqs.push(x); });
+else if (typeof mob.eq === "string" && mob.eq) specEqs.push(mob.eq);
+if (Array.isArray(SPEC_DROPS[mob.name])) SPEC_DROPS[mob.name].forEach(function (x) { if (x && !specEqs.includes(x)) specEqs.push(x); });
+const isMvp = mob.name.includes("MVP");
+const sizeColor = mSize === "小" ? "#2ecc71" : (mSize === "大" ? "#e67e22" : "#3498db");
+const card = el("div", "background:#1e293b;padding:8px 10px;border-radius:5px;margin-bottom:6px;border-left:3px solid " + (isMvp ? "#ef4444" : "#14b8a6") + ";");
+const top = el("div", "display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px;");
+const mMeta = resolveMobMeta(mob.name);
+const leftTitle = el("span");
+leftTitle.appendChild(el("b", "color:" + (isMvp ? "#f87171" : "#fff") + ";", mob.name + " "));
+leftTitle.appendChild(el("span", "background:#334155;color:#93c5fd;font-size:11px;padding:1px 5px;border-radius:3px;margin-right:3px;", mMeta.race + "系｜" + mMeta.elem + "屬性"));
+leftTitle.appendChild(el("span", "background:" + sizeColor + ";color:#fff;font-size:11px;padding:1px 5px;border-radius:3px;", mSize + "體型"));
+top.appendChild(leftTitle);
+top.appendChild(el("small", "color:#94a3b8;", "HP:" + (mob.hp || 0).toLocaleString() + " | Base:" + (mob.exp || 0).toLocaleString() + " | Job:" + (mob.jexp || 0).toLocaleString()));
+card.appendChild(top);
+const body = el("div", "font-size:12px;line-height:1.55;");
+if (junkList.length > 0) {
+const r0 = el("div", "", "📦 一般材料/雜物：");
+r0.appendChild(el("b", "color:#e2e8f0;", junkList.join("、")));
+body.appendChild(r0);
+}
+if (potOreList.length > 0) {
+const rPot = el("div", "", "🧪 補給/礦石掉落：");
+rPot.appendChild(el("b", "color:#4ade80;", potOreList.map(function (p) { return p.label + " (" + p.chancePct + "%)"; }).join("、")));
+body.appendChild(rPot);
+}
+if (cardDrop) {
+const r1 = el("div", "", "🃏 專屬卡片：");
+r1.appendChild(el("b", "color:#facc15;", cardDrop));
+r1.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(cardDrop)));
+body.appendChild(r1);
+}
+if (normEq) {
+const r2 = el("div", "", "🎒 一般裝備：");
+r2.appendChild(el("b", "color:#38bdf8;", normEq));
+r2.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(normEq)));
+body.appendChild(r2);
+}
+specEqs.forEach(function (eq) {
+const r3 = el("div", "", "✨ 裝備/神裝：");
+r3.appendChild(el("b", "color:#f472b6;", eq));
+r3.appendChild(el("small", "color:#94a3b8;margin-left:4px;", getItemTip(eq)));
+body.appendChild(r3);
+});
+card.appendChild(body);
+modal.appendChild(card);
+});
+};
 
 
     let wikiTab = "card";
