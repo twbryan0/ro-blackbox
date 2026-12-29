@@ -3404,8 +3404,51 @@ const BUILTIN_RULE_PRESETS = {
       { skKey: "acid_demonstration", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 20 },
       { skKey: "acid_terror", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 15 }
     ]
+  },
+  sin_crit_katar: {
+    name: "🗡️ 暴擊拳刃流規則 (致命塗毒＋迴旋神力)",
+    rules: [
+      { skKey: "edp", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "shadow_exceed", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "fatal_shadow_claw", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "enchanting_shadow", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "dark_claw", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "hallucination_walk", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "cloaking_exceed", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "cloaking", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "enchant_poison", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "impact_crater", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "cross_ripper_slasher", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "rolling_cutter", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 3, stopSpPct: 15 },
+      { skKey: "dancing_knife", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "grimtooth", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "cross_impact", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sonic_blow", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
+  },
+  sin_dual_dagger: {
+    name: "⚔️ 雙刀連斬流規則 (致命塗毒＋雙刀連段)",
+    rules: [
+      { skKey: "edp", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "shadow_exceed", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "enchanting_shadow", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "fatal_shadow_claw", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "dark_claw", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "weapon_blocking", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "poisoning_weapon", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "enchant_poison", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "venom_dust", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "savage_impact", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "meteor_assault_sin", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 2, stopSpPct: 15 },
+      { skKey: "eternal_slash", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "shadow_stab", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "shadow_strike", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "cross_impact", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "poison_buster", mobs: ["ALL"], maxCastsPerMob: 2, stopSpPct: 15 }
+    ]
   }
 };
+
 
 
 if (!state.customRulePresets || typeof state.customRulePresets !== "object") {
