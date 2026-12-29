@@ -2293,7 +2293,7 @@ function classifyLogCategory(txt, cls) {
     txt.includes("階段自動點技能") || txt.includes("點數重置") || txt.includes("技能重置") ||
     txt.includes("精煉成功") || txt.includes("精煉失敗") || txt.includes("批量精煉") ||
     txt.includes("鑲嵌進") || txt.includes("拆回倉庫") ||
-    txt.includes("向商人購買") || txt.includes("賣出了") || txt.includes("賣出【") || txt.includes("批量賣出") ||
+      txt.includes("向商人購買") || txt.includes("賣出了") || txt.includes("賣出【") || txt.includes("批量賣出") || txt.includes("賣給虛擬玩家") ||
     txt.includes("自動清包") || txt.includes("黑名單自動賣") || txt.includes("自動賣出名單") ||
     txt.includes("拍賣") || txt.includes("離線 ") ||
     txt.includes("開始自動掛機") || txt.includes("已暫停掛機") || txt.includes("系統就緒") ||
