@@ -47,7 +47,8 @@
       <b style="color:#f1c40f;">📜 組隊均分規則：</b><br>
       1. 須在<b>同一隊伍</b>且位於<b>同一張地圖</b>。<br>
       2. 與擊殺者 Base 等級差距在 <b>15 級以內</b>。<br>
-      3. 每多 1 名符合條件的存活隊友，總經驗 <b>+10%</b> 後平分。
+      3. 每多 1 名符合條件的存活隊友 <b>+10%</b>，且滿 6 人 <b>+100%</b>、滿 12 人 <b>+200%</b>、滿 18 人最高 <b>+300%</b>！
+
     </div>
   </span>
   <div style="display:flex; flex-direction:column; gap:3px; flex-shrink:0;">
@@ -222,17 +223,21 @@ skills: {}, map: "prt_fild08",
 equip: { head_top: null, head_mid: null, head_low: null, r_hand: null, l_hand: null, armor: null, garment: null, shoes: null, acc1: null, acc2: null }
 };
 }
-let state = JSON.parse(localStorage.getItem("ro_idle_v4")) || JSON.parse(localStorage.getItem("ro_idle_v3")) || {
-zeny: 2000, potions: 30, ori: 3, elu: 3, partyShare: true,
+let state = JSON.parse(localStorage.getItem("ro_idle_v4")) || {
+zeny: 50000, potions: 50, ori: 2, elu: 2, partyShare: true,
 chars: Array.from({ length: 18 }, function(_, i) { return makeChar(i); }),
 invEq: [
 { uid: 1, dbId: "main_gauche", refine: 0, cards: [] },
-{ uid: 2, dbId: "buckler", refine: 0, cards: [] },
-{ uid: 3, dbId: "apple_hat", refine: 0, cards: [] }
+{ uid: 2, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 3, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 4, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 5, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 6, dbId: "main_gauche", refine: 0, cards: [] }
 ],
-invCards: ["c_skel_worker", "c_poring"],
+invCards: [],
 lastSave: Date.now()
 };
+
 while (state.chars.length < 18) {
   const newChar = makeChar(state.chars.length);
   state.chars.push(newChar);
@@ -243,36 +248,48 @@ let running = Array(18).fill(false);
 let mobs = Array(18).fill(null);
 let logs = Array.from({ length: 18 }, function() { return []; });
 let timers = Array(18).fill(null);
+let _logRenderTimer = null;
 function addLog(idx, msg, cls) {
-cls = cls || "";
-const t = new Date().toLocaleTimeString("zh-TW", { hour12: false });
-logs[idx].push('[' + t + '] ' + msg + '');
-if (logs[idx].length > 150) logs[idx].shift();
-if (idx === activeIdx) renderLog();
+  cls = cls || "";
+  const t = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  logs[idx].push('<div>[' + t + '] ' + msg + '</div>');
+  while (logs[idx].length > 20) logs[idx].shift();
+  if (idx === activeIdx && !_logRenderTimer) {
+    _logRenderTimer = setTimeout(function () {
+      _logRenderTimer = null;
+      renderLog();
+    }, 2000);
+  }
 }
 function renderLog() {
-const box = document.getElementById("console-log");
-box.innerHTML = logs[activeIdx].join("");
-box.scrollTop = box.scrollHeight;
+  const box = document.getElementById("console-log");
+  if (!box) return;
+  box.innerHTML = logs[activeIdx].join("");
+  box.scrollTop = box.scrollHeight;
 }
+
+
+
 function getEqStats(c) {
-let atk = 0, matk = 0, def = 0, hp = 0;
+let atk = 0, matk = 0, def = 0, mdef = 0, hp = 0;
 SLOTS.forEach(function(s) {
 const item = c.equip[s.key];
 if (!item) return;
 const db = EQ_DB.find(function(x) { return x.id === item.dbId; });
 if (!db) return;
-const refBonus = item.refine * (db.slot === "weapon" ? 7 : 3);
-const handMult = (s.key === "l_hand" && db.slot === "weapon") ? 0.7 : 1.0;
-atk += Math.floor((db.atk + refBonus) * handMult);
-matk += db.matk + (db.slot === "weapon" ? item.refine * 5 : 0);
-def += db.def + (db.slot !== "weapon" ? item.refine * 2 : 0);
+const isWep = db.slot === "weapon";
+const refAtk = isWep ? item.refine * 7 : 0;
+const handMult = (s.key === "l_hand" && isWep) ? 0.7 : 1.0;
+atk += Math.floor((db.atk + refAtk) * handMult);
+matk += db.matk + (isWep ? item.refine * 5 : 0);
+def += db.def + (!isWep ? item.refine * 3 : 0);
+mdef += (db.mdef || 0) + (!isWep ? item.refine * 2 : 0);
 item.cards.forEach(function(cid) {
 const cd = CARD_DB.find(function(x) { return x.id === cid; });
-if (cd) { atk += cd.atk || 0; matk += cd.matk || 0; def += cd.def || 0; hp += cd.hp || 0; }
+if (cd) { atk += cd.atk || 0; matk += cd.matk || 0; def += cd.def || 0; mdef += cd.mdef || 0; hp += cd.hp || 0; }
 });
 });
-return { atk: atk, matk: matk, def: def, hp: hp };
+return { atk: atk, matk: matk, def: def, mdef: mdef, hp: hp };
 }
 function getStats(c) {
 const s = c.stats, eq = getEqStats(c);
@@ -291,7 +308,8 @@ const maxHp = Math.floor(baseHp * (1 + s.VIT * 0.01));
 const baseSp = 40 + c.baseLv * 6 + s.INT * 5;
 const maxSp = Math.floor(baseSp * (1 + s.INT * 0.01));
 const def = Math.floor(s.VIT / 2) + Math.floor(s.AGI / 5) + (eq.def || 0);
-const mdef = s.INT + Math.floor(s.VIT / 5) + Math.floor(s.DEX / 5);
+const mdef = s.INT + Math.floor(s.VIT / 5) + Math.floor(s.DEX / 5) + (eq.mdef || 0);
+
 const hit = c.baseLv + s.DEX + Math.floor(s.LUK / 3);
 const flee = c.baseLv + s.AGI + Math.floor(s.LUK / 5);
 const luckyDodge = 1 + Math.floor(s.LUK / 10);
@@ -532,8 +550,10 @@ mobs[idx].curHp -= dmg;
 if (mobs[idx].curHp <= 0) {
 c._deathStreak = 0;
 const m = mobs[idx];
-addLog(idx, "擊倒【" + m.name + "】！Zeny +" + m.zeny);
-state.zeny += m.zeny;
+const zGain = typeof window.calcMobZenyDrop === "function" ? window.calcMobZenyDrop(m.zeny) : Math.floor((m.zeny || 10) * 3.5);
+addLog(idx, "擊倒【" + m.name + "】！Zeny +" + zGain);
+state.zeny += zGain;
+
 
 const killer = state.chars[idx];
 const myPid = killer.partyId === undefined ? 1 : killer.partyId;
@@ -548,31 +568,23 @@ return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 
 });
 
 if (state.partyShare && activeMembers.length > 1) {
-const extraCount = activeMembers.length - 1;
-const bonus = 1 + extraCount * 0.10;
-const shareB = Math.max(1, Math.floor((m.exp * bonus) / activeMembers.length));
-const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / activeMembers.length));
+const pCnt = activeMembers.length;
+const extraCount = pCnt - 1;
+const tierBonusPct = pCnt >= 18 ? 130 : (pCnt >= 12 ? 90 : (pCnt >= 6 ? 50 : 0));
+const totalBonusPct = extraCount * 10 + tierBonusPct;
+const bonus = 1 + totalBonusPct / 100;
+const shareB = Math.max(1, Math.floor((m.exp * bonus) / pCnt));
+const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / pCnt));
 activeMembers.forEach(function(mi) { giveExp(mi, shareB, shareJ); });
-addLog(idx, "隊伍均分經驗(同圖15等內 " + activeMembers.length + "人, +" + (extraCount * 10) + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
+addLog(idx, "隊伍均分經驗(同圖15等內 " + pCnt + "人, +" + totalBonusPct + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
+
 } else {
+
 giveExp(idx, m.exp, m.jexp);
 }
 
-if (Math.random() < 0.08 && m.eq) {
-state.invEq.push({ uid: Date.now() + Math.random(), dbId: m.eq, refine: 0, cards: [] });
-const eqName = EQ_DB.find(function(x) { return x.id === m.eq; }).name;
-addLog(idx, "✨ 掉落裝備：【" + eqName + "】已存入倉庫！", "log-drop");
-}
-if (Math.random() < 0.03 && m.card) {
-state.invCards.push(m.card);
-const cdName = CARD_DB.find(function(x) { return x.id === m.card; }).name;
-addLog(idx, "🃏 稀有掉落：【" + cdName + "】已存入倉庫！", "log-drop");
-}
-const mapOre = mapData.ore;
-if (mapOre && Math.random() < 0.1) {
-state[mapOre]++;
-addLog(idx, "💎 獲得精煉礦石：【" + (mapOre === "ori" ? "神之金屬" : "鋁") + "】！", "log-drop");
-}
+// 掉寶判定已統一交由 3_world_db.js 精準控管（避免雙重重複抽獎）
+
 if (m._replacedBy) {
 mobs[idx] = m._replacedBy.curHp > 0 ? m._replacedBy : null;
 } else {
@@ -612,48 +624,63 @@ if (idx === activeIdx) renderUI();
 }
 function equipItem(uid) {
 const c = state.chars[activeIdx];
-const invIdx = state.invEq.findIndex(function(x) { return x.uid === uid; });
+if (!c || !Array.isArray(state.invEq)) return;
+const invIdx = state.invEq.findIndex(function(x) { return String(x.uid) === String(uid); });
 if (invIdx === -1) return;
 const item = state.invEq[invIdx];
-const db = EQ_DB.find(function(x) { return x.id === item.dbId; });
-let targetSlot = db.slot;
-if (db.slot === "weapon") {
+const db = EQ_DB.find(function(x) { return x.id === item.dbId; }) || {
+  id: item.dbId,
+  name: String(item.dbId || "").replace(/^(ex_|norm_|shop_)/, ""),
+  slot: "weapon",
+  hand: /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(item.dbId || "")) ? "2h" : "1h"
+};
+let targetSlot = db.slot || "weapon";
+if (targetSlot === "weapon") {
 if (db.hand === "2h") {
 unequipSlot("r_hand", true);
 unequipSlot("l_hand", true);
 targetSlot = "r_hand";
 } else {
 const rItem = c.equip.r_hand ? EQ_DB.find(function(x) { return x.id === c.equip.r_hand.dbId; }) : null;
-if (rItem && rItem.hand === "2h") {
+const rIs2h = (rItem && rItem.hand === "2h") || (c.equip.r_hand && /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(c.equip.r_hand.dbId || "")));
+if (rIs2h) {
 unequipSlot("r_hand", true);
 targetSlot = "r_hand";
-} else if (c.equip.r_hand && !c.equip.l_hand && JOBS[c.job].dual) {
+} else if (c.equip.r_hand && !c.equip.l_hand && JOBS[c.job] && JOBS[c.job].dual) {
 targetSlot = "l_hand";
 } else {
 unequipSlot("r_hand", true);
 targetSlot = "r_hand";
 }
 }
-} else if (db.slot === "shield") {
+} else if (targetSlot === "shield") {
 const rItem = c.equip.r_hand ? EQ_DB.find(function(x) { return x.id === c.equip.r_hand.dbId; }) : null;
-if (rItem && rItem.hand === "2h") unequipSlot("r_hand", true);
+const rIs2h = (rItem && rItem.hand === "2h") || (c.equip.r_hand && /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(c.equip.r_hand.dbId || "")));
+if (rIs2h) unequipSlot("r_hand", true);
 unequipSlot("l_hand", true);
 targetSlot = "l_hand";
-} else if (db.slot === "acc") {
+} else if (targetSlot === "acc") {
 targetSlot = !c.equip.acc1 ? "acc1" : (!c.equip.acc2 ? "acc2" : "acc1");
 unequipSlot(targetSlot, true);
 } else {
 unequipSlot(targetSlot, true);
 }
-state.invEq.splice(invIdx, 1);
+const realIdx = state.invEq.indexOf(item);
+if (realIdx !== -1) state.invEq.splice(realIdx, 1);
 c.equip[targetSlot] = item;
-addLog(activeIdx, "裝備了【+" + item.refine + " " + db.name + "】於 [" + SLOTS.find(function(s) { return s.key === targetSlot; }).name + "]", "log-sys");
+addLog(activeIdx, "裝備了【+" + (item.refine || 0) + " " + db.name + "】於 [" + (SLOTS.find(function(s) { return s.key === targetSlot; }) || { name: targetSlot }).name + "]", "log-sys");
 saveAll(); renderUI();
 }
 function unequipSlot(slotKey, silent) {
 const c = state.chars[activeIdx];
-if (!c.equip[slotKey]) return;
-const item = c.equip[slotKey];
+if (!c || !c.equip || !c.equip[slotKey]) return;
+const item = Object.assign({}, c.equip[slotKey]);
+if (!item.uid || state.invEq.some(function(x) { return String(x.uid) === String(item.uid); })) {
+  window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
+  item.uid = Date.now() + "_" + window._roEqUidSeq;
+}
+
+item._unequipped = true;
 state.invEq.push(item);
 c.equip[slotKey] = null;
 if (!silent) { saveAll(); renderUI(); }
@@ -689,8 +716,9 @@ function renderUI() {
   const c = state.chars[activeIdx], st = getStats(c), jInfo = JOBS[c.job];
   document.getElementById("char-name").value = c.name;
   document.getElementById("c-job").innerText = jInfo.name;
-  const reqBExp = Math.floor(c.baseLv * 350 + Math.pow(c.baseLv, 2) * 18);
-  const reqJExp = Math.floor(c.jobLv * 260 + Math.pow(c.jobLv, 2) * 14);
+  const rebMultUi = c.isRebirth ? 2.0 : 1.0;
+  const reqBExp = Math.floor((c.baseLv * 350 + Math.pow(c.baseLv, 2) * 18) * 12 * rebMultUi);
+  const reqJExp = Math.floor((c.jobLv * 260 + Math.pow(c.jobLv, 2) * 14) * 12 * rebMultUi);
   document.getElementById("c-blv").innerText = c.baseLv;
   document.getElementById("c-bexp").innerText = Math.min(99, Math.floor((c.baseExp / reqBExp) * 100));
   document.getElementById("c-jlv").innerText = c.jobLv;
@@ -769,8 +797,8 @@ function setInvTab(t) {
 function renameChar() { state.chars[activeIdx].name = document.getElementById("char-name").value || ("角色" + (activeIdx + 1)); saveAll(); renderUI(); }
 function upStat(s) { const c = state.chars[activeIdx]; if (c.statPts > 0) { c.stats[s]++; c.statPts--; saveAll(); renderUI(); } }
 function upSkill(k) { const c = state.chars[activeIdx]; if (c.skillPts > 0) { c.skills[k] = (c.skills[k] || 0) + 1; c.skillPts--; saveAll(); renderUI(); } }
-function doJob(nj) { const c = state.chars[activeIdx]; c.job = nj; c.jobLv = 1; c.jobExp = 0; addLog(activeIdx, "🎊 轉職為【" + JOBS[nj].name + "】！", "log-sys"); saveAll(); renderUI(); }
-function changeMap() { state.chars[activeIdx].map = document.getElementById("c-map").value; mobs[activeIdx] = null; addLog(activeIdx, "傳送至：【" + MAPS[state.chars[activeIdx].map].name + "】", "log-sys"); saveAll(); renderUI(); }
+function doJob(nj) { const c = state.chars[activeIdx]; c.job = nj; c.jobLv = 1; c.jobExp = 0; addLog(activeIdx, "🎊 轉職為【" + JOBS[nj].name + "】！", "log-sys"); saveAll(true); renderUI(); }
+function changeMap() { state.chars[activeIdx].map = document.getElementById("c-map").value; mobs[activeIdx] = null; addLog(activeIdx, "傳送至：【" + MAPS[state.chars[activeIdx].map].name + "】", "log-sys"); saveAll(true); renderUI(); }
 function buyPot() { if (state.zeny >= 500) { state.zeny -= 500; state.potions += 10; saveAll(); renderUI(); } }
 function toggleCurrent() { running[activeIdx] ? stopChar(activeIdx) : startChar(activeIdx); }
 function startChar(i) {
@@ -784,12 +812,43 @@ function stopChar(i) {
 }
 function startAll() { for (let i = 0; i < state.chars.length; i++) { try { startChar(i); } catch (e) {} } renderUI(); }
 function stopAll() { for (let i = 0; i < state.chars.length; i++) { try { stopChar(i); } catch (e) {} } renderUI(); }
-function saveAll() {
-  state.partyShare = document.getElementById("party-share").checked;
-  state.lastSave = Date.now();
-  localStorage.setItem("ro_idle_v4", JSON.stringify(state));
+let _saveTimer = null;
+function _flushSaveNow() {
+  try {
+    const ps = document.getElementById("party-share");
+    if (ps) state.partyShare = ps.checked;
+    state.lastSave = Date.now();
+    localStorage.setItem("ro_idle_v4", JSON.stringify(state));
+  } catch (e) {}
 }
-function resetAll() { if (confirm("確定重置全部 12 隻角色與倉庫存檔？")) { localStorage.removeItem("ro_idle_v4"); localStorage.removeItem("ro_idle_v3"); location.reload(); } }
+function saveAll(immediate) {
+  if (immediate) {
+    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+    _flushSaveNow();
+    return;
+  }
+  if (_saveTimer) return;
+  _saveTimer = setTimeout(function () {
+    _saveTimer = null;
+    _flushSaveNow();
+  }, 5000);
+}
+window.addEventListener("beforeunload", _flushSaveNow);
+
+function resetAll() {
+  if (!confirm("⚠️ 第一次警告：確定要重置全部 18 隻角色、等級、裝備、卡片與所有 Zeny 存檔嗎？\n（此動作無法復原，建議先至「帳號/雲端存檔」上傳備份！）")) return;
+  const checkTxt = prompt("🚨 最終防呆確認：請手動輸入大寫「RESET」五個英文字母（不含引號）以執行全隊重置：");
+  if (checkTxt !== "RESET") {
+    alert("✅ 輸入不符或已取消，全隊存檔已安全保留！");
+    return;
+  }
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+  window.removeEventListener("beforeunload", _flushSaveNow);
+  localStorage.removeItem("ro_idle_v4");
+  location.reload();
+
+}
+
 
 renderUI(); renderLog();
 addLog(0, "系統就緒！", "log-sys");

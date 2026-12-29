@@ -4,7 +4,23 @@
 (function () {
   'use strict';
 
+  // ==================== 零、全遊戲統一經濟與掉落倍率設定中心（以後只改這裡） ====================
+  window.RO_ECONOMY = {
+    zenyDropMult: 3.5,      // 魔物直接掉落 Zeny 倍率（線上主目標 / 怪群清怪 / 離線掛機共用）
+    junkSellMult: 2.0,      // 多樣材料與雜物自動變現倍率
+    merchantBuyRate: 0.8,   // 隊伍含商人時向 NPC 買東西折扣（0.8 = 8折）
+    merchantSellRate: 1.24  // 隊伍含商人時賣東西給 NPC 加成（1.24 = +24%）
+  };
+  window.calcMobZenyDrop = function (baseZeny) {
+    return Math.max(1, Math.floor((baseZeny || 10) * (window.RO_ECONOMY.zenyDropMult || 1)));
+  };
+  window.calcJunkZenyValue = function (estLv, focusDropMult) {
+    const mult = (window.RO_ECONOMY.junkSellMult || 1) * (focusDropMult || 1);
+    return Math.max(30, Math.floor((15 + (estLv || 1) * 2.5) * mult * (0.8 + Math.random() * 0.5)));
+  };
+
   // ==================== 一、全等級地圖與魔物庫 ====================
+
   
 const fullMaps = {
    
@@ -2871,10 +2887,11 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       }
       const chance = jIdx === 0 ? 32 : (jIdx === 1 ? 22 : 14);
       if (Math.random() * 100 < chance) {
-        const zVal = Math.max(15, Math.floor((15 + estLv * 2.5) * (0.8 + Math.random() * 0.5)));
+        const zVal = window.calcJunkZenyValue(estLv, fDropMult);
         totalJunkZeny += zVal;
         soldJunks.push(jName);
       }
+
     });
     if (soldJunks.length > 0) {
       state.zeny = (state.zeny || 0) + totalJunkZeny;
