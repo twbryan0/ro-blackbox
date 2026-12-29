@@ -2489,11 +2489,14 @@ function patchCombatLogAttackerName() {
         const msgCat = classifyLogCategory(taggedMsg, cls || "");
         if (isCurChar && logFilterCfg[msgCat] === false) {
           if (typeof logs !== "undefined" && Array.isArray(logs[idx])) {
-            logs[idx].push({ msg: taggedMsg, cls: cls || "" });
+            const dNow = new Date();
+            const ts = [dNow.getHours(), dNow.getMinutes(), dNow.getSeconds()].map(function (n) { return String(n).padStart(2, "0"); }).join(":");
+            logs[idx].push("[" + ts + "] " + taggedMsg);
             if (logs[idx].length > 150) logs[idx].shift();
           }
           return;
         }
+
         const res = prevAddLog(idx, taggedMsg, cls);
       formatConsoleLogLines();
       const logBox = document.getElementById("console-log");
