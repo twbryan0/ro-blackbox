@@ -5273,9 +5273,9 @@ function ensureAllShopEquipsInDB() {
     const mCrit = descStr.match(/CRIT\s*\+\s*(\d+)/i);
     const mHp = descStr.match(/HP\s*\+\s*(\d+)/i);
     const mSp = descStr.match(/SP\s*\+\s*(\d+)/i);
-    const mSlot = descStr.match(/(\d+)\s*洞/);
 
     let slotType = "weapon";
+
     if (item.cat === "shield") slotType = "shield";
     else if (item.cat === "armor") slotType = "armor";
     else if (item.cat === "garment") slotType = "garment";
