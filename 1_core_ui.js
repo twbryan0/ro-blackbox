@@ -2367,11 +2367,20 @@ function formatConsoleLogLines() {
       logBox.replaceChild(frag, node);
     }
   });
-  while (logBox.children.length > 150) {
-    logBox.removeChild(logBox.firstChild);
+  const visibleChildren = Array.from(logBox.children).filter(function (el) {
+    if (el.nodeType !== 1) return false;
+    const cat = el.dataset.logCat || classifyLogCategory(el.textContent || "", el.className || "");
+    el.dataset.logCat = cat;
+    const show = logFilterCfg[cat] !== false;
+    if (!show) el.remove();
+    return show;
+  });
+  while (visibleChildren.length > 120) {
+    const oldEl = visibleChildren.shift();
+    if (oldEl && oldEl.parentNode) oldEl.remove();
   }
-  applyLogFilters();
 }
+
 
 const grindMetrics = { startTs: Date.now(), kills: 0, baseExp: 0, jobExp: 0, zeny: 0 };
 function updateGrindStatsBar() {
@@ -2475,11 +2484,21 @@ function patchCombatLogAttackerName() {
           if (mZ) grindMetrics.zeny += parseInt(mZ[1], 10);
           if (mB || mJ || mZ || msg.includes("擊倒")) updateGrindStatsBar();
         }
+        const isCurChar = idx === (typeof activeIdx !== "undefined" ? activeIdx : 0);
+        const msgCat = classifyLogCategory(taggedMsg, cls || "");
+        if (isCurChar && logFilterCfg[msgCat] === false) {
+          if (typeof logs !== "undefined" && Array.isArray(logs[idx])) {
+            logs[idx].push({ msg: taggedMsg, cls: cls || "" });
+            if (logs[idx].length > 150) logs[idx].shift();
+          }
+          return;
+        }
         const res = prevAddLog(idx, taggedMsg, cls);
       formatConsoleLogLines();
       const logBox = document.getElementById("console-log");
       if (logBox && logAutoScroll) logBox.scrollTop = logBox.scrollHeight;
       return res;
+
 
     } catch (e) {
       return prevAddLog(idx, msg, cls);
