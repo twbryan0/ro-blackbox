@@ -1686,8 +1686,15 @@ const freeSlotsCnt = (it && dbForSlot) ? Math.max(0, (dbForSlot.slots || 0) - (A
 
 const topLine = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:3px;");
 topLine.appendChild(mk("span", "font-size:9px;color:#7f8c8d;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", lbl));
+const actGrp = mk("div", "display:flex;align-items:center;gap:2px;flex-shrink:0;");
+const swapBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:#0f766e;border:1px solid #14b8a6;color:#fff;font-weight:bold;cursor:pointer;", "🔄更換");
+swapBtn.title = "從倉庫挑選符合此部位與當前角色職業/等級限制的裝備直接穿戴或替換";
+swapBtn.onclick = function (e) {
+  e.stopPropagation();
+  if (typeof window._equipSlotFromBankPicker === "function") window._equipSlotFromBankPicker(k, lbl);
+};
+actGrp.appendChild(swapBtn);
 if (it) {
-  const actGrp = mk("div", "display:flex;align-items:center;gap:2px;flex-shrink:0;");
   if (freeSlotsCnt > 0) {
     const sockBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:#1d4ed8;border:1px solid #60a5fa;color:#fff;font-weight:bold;cursor:pointer;", "🃏插卡");
     sockBtn.title = "直接從倉庫挑選符合部位的卡片鑲嵌到此裝備（剩餘空槽：" + freeSlotsCnt + "）";
@@ -1706,8 +1713,8 @@ if (it) {
     renderClassicLayout();
   };
   actGrp.appendChild(qBtn);
-  topLine.appendChild(actGrp);
 }
+topLine.appendChild(actGrp);
 btn.appendChild(topLine);
 
 
@@ -6323,7 +6330,93 @@ window._safeSocketCardPicker = function (cardIdx) {
   renderUI();
 };
 window._safeSocketCard = window._safeSocketCardPicker;
+window._equipSlotFromBankPicker = function (slotKey, slotLabel) {
+  try {
+    if (typeof state === "undefined" || !Array.isArray(state.chars) || typeof EQ_DB === "undefined") return;
+    const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+    const c = state.chars[idx];
+    if (!c) return;
+    const invEq = Array.isArray(state.invEq) ? state.invEq : [];
+
+    const matchBankSlot = function (dbSlot) {
+      if (slotKey === "r_hand") return dbSlot === "weapon";
+      if (slotKey === "l_hand") return dbSlot === "shield" || dbSlot === "weapon";
+      if (slotKey === "acc1" || slotKey === "acc2") return dbSlot === "acc";
+      return dbSlot === slotKey;
+    };
+
+    const validList = invEq.filter(function (it) {
+      if (!it || !it.dbId) return false;
+      const db = EQ_DB.find(function (x) { return x.id === it.dbId; });
+      if (!db || !matchBankSlot(db.slot)) return false;
+      if (slotKey === "l_hand" && db.slot === "weapon") {
+        const is2h = db.hand === "2h" || /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(db.name || "");
+        if (is2h) return false;
+      }
+      if (typeof window.checkCharCanEquip === "function") {
+        return window.checkCharCanEquip(c, it.dbId).ok;
+      }
+      return true;
+    });
+
+    if (validList.length === 0) {
+      alert("⚠️ 共用倉庫中目前沒有符合【" + (slotLabel || slotKey) + "】且【" + c.name + "】可穿戴的裝備！");
+      return;
+    }
+
+    const grouped = [];
+    const grpMap = new Map();
+    validList.forEach(function (it) {
+      const db = EQ_DB.find(function (x) { return x.id === it.dbId; });
+      const eName = db ? db.name : it.dbId;
+      const cSig = Array.isArray(it.cards) ? it.cards.join(",") : "";
+      const gKey = eName + "|" + (it.refine || 0) + "|" + cSig;
+      if (!grpMap.has(gKey)) {
+        const entry = { rep: it, db: db, count: 1 };
+        grpMap.set(gKey, entry);
+        grouped.push(entry);
+      } else {
+        grpMap.get(gKey).count++;
+      }
+    });
+
+    const optLines = grouped.map(function (g, i) {
+      const it = g.rep, db = g.db;
+      const statsArr = [];
+      if (db.atk) statsArr.push("ATK+" + db.atk);
+      if (db.matk) statsArr.push("MATK+" + db.matk);
+      if (db.def) statsArr.push("DEF+" + db.def);
+      statsArr.push("洞:" + (db.slots || 0));
+      const cNames = (Array.isArray(it.cards) && it.cards.length > 0)
+        ? (" [插卡:" + it.cards.map(function (cid) { return typeof resolveCardMeta === "function" ? resolveCardMeta(cid).name : cid; }).join(",") + "]")
+        : "";
+      const cntTag = g.count > 1 ? (" × " + g.count + " 件") : "";
+      return (i + 1) + ". +" + (it.refine || 0) + " " + db.name + " (" + statsArr.join(" ") + ")" + cNames + cntTag;
+    });
+
+    const pickRaw = prompt("🔄 請選擇【" + c.name + "】要穿戴在【" + (slotLabel || slotKey) + "】的合規裝備（輸入編號 1 ~ " + grouped.length + "）：\n\n" + optLines.join("\n"), "1");
+    if (pickRaw === null) return;
+    const pickIdx = Math.floor(Number(pickRaw)) - 1;
+    if (!Number.isInteger(pickIdx) || pickIdx < 0 || pickIdx >= grouped.length) {
+      alert("⚠️ 輸入編號無效！");
+      return;
+    }
+
+    const chosenItem = grouped[pickIdx].rep;
+    if (c.equip && c.equip[slotKey] && typeof unequipSlot === "function") {
+      unequipSlot(slotKey, true);
+    }
+    if (typeof equipItem === "function") {
+      equipItem(chosenItem.uid);
+    }
+    const win = document.getElementById("ro-classic-mid-win");
+    if (win) win.dataset.lastSig = "";
+    if (typeof saveAll === "function") saveAll(true);
+    if (typeof renderUI === "function") renderUI();
+  } catch (e) {}
+};
 window._socketEquippedSlot = function (slotKey) {
+
   try {
     if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
     const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
