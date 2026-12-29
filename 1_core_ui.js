@@ -5255,8 +5255,15 @@ function ensureAllShopEquipsInDB() {
   SHOP_CATALOG.forEach(function (item) {
     if (!item || !item.eqName) return;
     const eqName = item.eqName;
-    if (EQ_DB.some(function (e) { return e.name === eqName || e.id === ("shop_" + eqName); })) return;
     const descStr = item.desc || "";
+    const mSlot = descStr.match(/(\d+)\s*洞/);
+    const shopSlots = mSlot ? parseInt(mSlot[1], 10) : 1;
+    const existing = EQ_DB.find(function (e) { return e.name === eqName || e.id === ("shop_" + eqName); });
+    if (existing) {
+      if (shopSlots > (existing.slots || 0)) existing.slots = shopSlots;
+      return;
+    }
+
     const mAtk = descStr.match(/(?:^|[^M])ATK\s*\+\s*(\d+)/i);
     const mMatk = descStr.match(/MATK\s*\+\s*(\d+)/i);
     const mDef = descStr.match(/(?:^|[^M])DEF\s*\+\s*(\d+)/i);
