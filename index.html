@@ -223,7 +223,7 @@ skills: {}, map: "prt_fild08",
 equip: { head_top: null, head_mid: null, head_low: null, r_hand: null, l_hand: null, armor: null, garment: null, shoes: null, acc1: null, acc2: null }
 };
 }
-let state = JSON.parse(localStorage.getItem("ro_idle_v4")) || JSON.parse(localStorage.getItem("ro_idle_v3")) || {
+let state = JSON.parse(localStorage.getItem("ro_idle_v4")) || {
 zeny: 50000, potions: 50, ori: 2, elu: 2, partyShare: true,
 chars: Array.from({ length: 18 }, function(_, i) { return makeChar(i); }),
 invEq: [
@@ -839,8 +839,8 @@ function resetAll() {
   if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
   window.removeEventListener("beforeunload", _flushSaveNow);
   localStorage.removeItem("ro_idle_v4");
-  localStorage.removeItem("ro_idle_v3");
   location.reload();
+
 }
 
 

@@ -1900,49 +1900,6 @@ setTimeout(ensureThreeTabsMounted, 100);
 setInterval(ensureThreeTabsMounted, 1200);
 
 
-// ==================== 三、角色職業立繪同步（零閃爍降級） ====================
-const FALLBACK_JOB = {
-knight: "swordman", crusader: "swordman", rune_knight: "knight", royal_guard: "crusader", dragon_knight: "rune_knight", imperial_guard: "royal_guard",
-wizard: "mage", sage: "mage", warlock: "wizard", sorcerer: "sage", arch_mage: "warlock", elemental_master: "sorcerer",
-hunter: "archer", bard: "archer", dancer: "archer", ranger: "hunter", minstrel: "bard", wanderer: "dancer", windhawk: "ranger", troubadour: "minstrel", trouvere: "wanderer",
-assassin: "thief", rogue: "thief", guillotine_cross: "assassin", shadow_chaser: "rogue", shadow_cross: "guillotine_cross", abyss_chaser: "shadow_chaser",
-priest: "acolyte", monk: "acolyte", arch_bishop: "priest", sura: "monk", cardinal: "arch_bishop", inquisitor: "sura",
-blacksmith: "merchant", alchemist: "merchant", mechanic: "blacksmith", genetic: "alchemist", meister: "mechanic", biolo: "genetic"
-};
-let cachedJob = "";
-let cachedImgHtml = "";
-function syncPortraitInstant() {
-try {
-const c = state.chars[activeIdx];
-const midWin = document.getElementById("ro-classic-mid-win");
-if (!c || !midWin || !midWin.firstElementChild) return;
-const eqPane = midWin.firstElementChild.children[1];
-const dollGrid = eqPane ? eqPane.children[1] : null;
-if (!dollGrid || !dollGrid.children[1]) return;
-const avatarBox = dollGrid.children[1].firstElementChild;
-if (!avatarBox || avatarBox.dataset.synced === "1") return;
-const job = c.job || "novice";
-if (cachedJob !== job) {
-cachedJob = job;
-const fb1 = FALLBACK_JOB[job] || "swordman";
-const fb2 = FALLBACK_JOB[fb1] || "swordman";
-const fb3 = FALLBACK_JOB[fb2] || "swordman";
-cachedImgHtml = '';
-}
-avatarBox.dataset.synced = "1";
-avatarBox.style.fontSize = "12px";
-avatarBox.innerHTML = cachedImgHtml;
-} catch (e) {}
-}
-const portraitObserver = new MutationObserver(syncPortraitInstant);
-setInterval(function () {
-const midWin = document.getElementById("ro-classic-mid-win");
-if (midWin && !midWin.dataset.observed) {
-midWin.dataset.observed = "1";
-portraitObserver.observe(midWin, { childList: true, subtree: true });
-syncPortraitInstant();
-}
-}, 200);
 // ==================== 四、戰報分類過濾 & 戰鬥策略 / 喝水保底 & 自動施放規則器 ====================
 let logFilterCfg = {
   combat: true,
@@ -4440,17 +4397,7 @@ const SHOP_CAT_DEFS = [
   { key: "ore", label: "礦石" }
 ];
 
-function getShopItemCategory(idx) {
-  if (idx <= 7) return "consume";
-  if (idx >= 8 && idx <= 17) return "weapon";
-  if (idx === 18 || idx === 23) return "shield";
-  if (idx === 19 || idx === 24) return "armor";
-  if (idx === 20 || idx === 25) return "garment";
-  if (idx === 21 || idx === 26) return "shoes";
-  if (idx === 22 || idx === 27) return "acc";
-  if (idx >= 28) return "ore";
-  return "other";
-}
+
 function renderShopModal() {
   const modal = document.getElementById("ro-merchant-modal");
   if (!modal) return;

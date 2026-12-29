@@ -4972,8 +4972,6 @@ potent_venom:     { name: "強效毒液", jobs: ["shadow_cross"], type: "buff", 
 enchanting_shadow:{ name: "魅影強化", jobs: ["shadow_cross"], type: "buff", sp: 85, max: 10, req: { shadow_sense: 2 }, desc: "賦予暗影之力強化，開啟 Buff 期間最終 ATK +3.5%/級（Lv.10 達 +35%）與 4 Flee/級。" },
 shadow_exceed:    { name: "暗影超越", jobs: ["shadow_cross"], type: "buff", sp: 105, max: 10, req: { enchanting_shadow: 3 }, desc: "超越暗殺者極限！開啟 Buff 期間每級提升 25 ATK、3% Crit、8 Flee，並使《永恆斬擊》與《野蠻衝擊》威力額外 +30%！" },
 
-deft_stab:        { name: "靈巧刺擊", jobs: ["abyss_chaser"], type: "active", sp: 78, mult: 9.1, max: 5, req: { dagger_bow_mastery: 3 }, desc: "高速致命短劍連續突刺。" },
-frenzy_shot:      { name: "狂暴射擊", jobs: ["abyss_chaser"], type: "active", sp: 88, mult: 9.8, max: 5, req: { dagger_bow_mastery: 5 }, desc: "深淵追跡者頂級狂暴箭雨連射。" },
 // === 服事系 ===
 heal:             { name: "治癒術", jobs: ["acolyte", "priest", "monk", "arch_bishop", "sura"], type: "heal", sp: 15, max: 10, desc: "消耗 SP 15，自動恢復目標 HP 血量（受 BaseLv 與 INT 加成）。" },
 divine_protection:{ name: "天使之護", jobs: ["acolyte", "priest", "monk", "arch_bishop", "sura"], type: "passive", max: 10, desc: "神聖庇護體魄，每級永久增加 3 點 DEF 與 1 點 MDEF。" },
@@ -5040,11 +5038,7 @@ fallen_empire:    { name: "大纏崩捶", jobs: ["sura"], type: "active", sp: 55
 knuckle_arrow:    { name: "修羅身彈", jobs: ["sura"], type: "active", sp: 50, mult: 6.0, max: 10, desc: "化作流星高速突進撞擊敵人（600% 物理傷害），並有 50% 機率將敵人向後擊退硬直 1.5 秒！" },
 tiger_cannon:     { name: "虎砲", jobs: ["sura"], type: "active", sp: 80, mult: 7.2, max: 10, req: { fallen_empire: 3 }, desc: "【練功核爆範圍神技】消耗氣彈釋放猛虎咆哮衝擊波橫掃全場怪群（720%＋依 MaxHP 與 MaxSP 追加無視防禦氣彈轟炸，在《潛龍昇天》狀態下再 +30%）！" },
 gates_of_hell:    { name: "羅剎破凰擊", jobs: ["sura"], type: "active", sp: 90, mult: 8.0, max: 10, req: { tiger_cannon: 5, rising_dragon: 5 }, desc: "【修羅終極奧義】凝聚全部氣彈轟出毀天滅地破凰必殺拳（Lv.10 達 800% 全場橫掃，對半血以下目標再追加 +35% 斬殺傷害，《潛龍昇天》期間再 +30%）！" },
-competentia:      { name: "全心奉獻", jobs: ["cardinal"], type: "buff", sp: 80, max: 5, desc: "樞機主教四轉頂級全隊光環，每級提升 22 ATK 與 22 MATK。" },
-arbitrium:        { name: "制裁謳歌", jobs: ["cardinal"], type: "magic", sp: 95, mult: 9.8, max: 10, desc: "樞機主教四轉主力聖光核爆！召喚聖光天罰轟擊敵陣（聖屬性魔法傷害）。" },
-pneumaticus_procella:{ name: "驅魔風暴", jobs: ["cardinal"], type: "magic", sp: 110, mult: 10.6, max: 10, desc: "樞機主教終極神聖禁咒！掀起聖光風暴持續淨化全場敵軍（聖屬性魔法傷害）。" },
-reparatio:        { name: "聖光治癒", jobs: ["cardinal"], type: "heal", sp: 80, max: 5, req: { highness_heal: 3 }, desc: "樞機主教頂級聖光恢復術，瞬間回滿目標生命。" },
-religio:          { name: "神聖權能", jobs: ["cardinal"], type: "buff", sp: 85, max: 5, req: { clementia: 3 }, desc: "賦予神聖全能祝福，每級提升 25 ATK/MATK 與 5 DEF。" },
+
 // === 商人系（一轉商人 ➔ 二轉鐵匠 ➔ 轉生神工匠） ===
 
 loud_voice:       { name: "大聲吶喊", jobs: ["merchant", "blacksmith", "alchemist", "mechanic", "genetic"], type: "buff", sp: 8, max: 1, desc: "開啟 Buff 期間提升 20 ATK 與 8 Hit（且永久提升 10 點基礎 ATK）。" },

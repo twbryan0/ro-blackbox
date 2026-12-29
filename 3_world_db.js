@@ -1916,7 +1916,7 @@ const RO_CARD_TARGET_MAP = {
 "突變蛙卡片": "shield", "盜蟲卵卡片": "shield", "羅達蛙卡片": "armor", "大腳熊卡片": "shield",
 "獸人戰士卡片": "shield", "梅納海葵卡片": "shield", "三頭龍卡片": "shield", "史汀卡片": "shield",
 "阿努比斯卡片": "shield", "監視者卡片": "shield", "古代監視者卡片": "shield", "獨角甲蟲卡片": "shield",
-"幻影岩石龜卡片": "shield", "次元的物質型卡片": "shield", "深淵蛇神衛士卡片": "shield", "深淵卡利斯格卡片": "shield",
+"幻影岩石龜卡片": "shield", "次元的物質型卡片": "shield", "深淵蛇神衛士卡片": "shield",
 // 鎧甲卡
 "波利卡片": "armor", "大嘴鳥卡片": "armor", "蟲蛹卡片": "armor", "盜蟲卡片": "armor", "幽靈波利卡片": "armor",
 "馬克卡片": "armor", "帕莎納卡片": "armor", "異變魚卡片": "armor", "水靈龜卡片": "armor", "摩卡卡片": "armor",
