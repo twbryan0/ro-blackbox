@@ -2869,8 +2869,9 @@ const cInt = (c.stats && c.stats.INT) || 10;
 const medMult = 1 + ((c.skills && c.skills.meditatio) || 0) * 0.04;
 const offerMult = (c.activeBuffs && (c.activeBuffs.offertorium || 0) > now) ? 1.30 : 1.0;
 const ancMult = (c.activeBuffs && (c.activeBuffs.ancilla || 0) > now) ? 1.15 : 1.0;
+const eqHealBonus = Math.max(1.0, (stSelf && stSelf.healMult ? stSelf.healMult : 1.0) - ((c.stats && c.stats.VIT) || 1) * 0.02);
 const skHealMult = rule.skKey === "highness_heal" ? 2.2 : (rule.skKey === "coluceo_heal" ? 1.5 : (rule.skKey === "dilectio_heal" ? 3.0 : (rule.skKey === "reparatio" ? 3.5 : (rule.skKey === "mediale_votum" ? 2.4 : 1.0))));
-const healAmt = Math.max(50, Math.floor(((c.baseLv || 10) + cInt) * (1.1 + castLv * 0.55) * medMult * offerMult * ancMult * skHealMult));
+const healAmt = Math.max(50, Math.floor(((c.baseLv || 10) + cInt) * (1.1 + castLv * 0.55) * medMult * offerMult * ancMult * skHealMult * eqHealBonus));
 const isAoeHealPr = (rule.skKey === "sanctuary" || rule.skKey === "coluceo_heal" || rule.skKey === "dilectio_heal" || rule.skKey === "mediale_votum");
 
 if (isAoeHealPr) {

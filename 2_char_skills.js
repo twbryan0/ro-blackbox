@@ -525,7 +525,7 @@
       const rebExpMult = c.isRebirth ? 2.0 : 1.0;
 
       const calcReqBaseExp = function (lv) {
-        return Math.floor((lv * 350 + Math.pow(lv, 2) * 18) * 14 * rebExpMult);
+        return Math.floor((lv * 350 + Math.pow(lv, 2) * 18) * 12 * rebExpMult);
       };
       while (c.baseExp >= calcReqBaseExp(c.baseLv) && c.baseLv < maxB) {
         c.baseExp -= calcReqBaseExp(c.baseLv);
@@ -546,8 +546,9 @@
       const isAdvT2 = c.isRebirth && tier === 2;
       const maxJ = c.job === "novice" ? 10 : (tier >= 4 ? 50 : ((tier === 3 || isAdvT2) ? 70 : 50));
       const calcReqJobExp = function (jlv) {
-        return Math.floor((jlv * 260 + Math.pow(jlv, 2) * 14) * 14 * rebExpMult);
+        return Math.floor((jlv * 260 + Math.pow(jlv, 2) * 14) * 12 * rebExpMult);
       };
+
 
       while (c.jobExp >= calcReqJobExp(c.jobLv) && c.jobLv < maxJ) {
         c.jobExp -= calcReqJobExp(c.jobLv);
@@ -677,19 +678,28 @@
             const atkScale = Math.min(2.0, 1.2 + (scaleMembers - 1) * 0.043);
             const focusDropMult = (scaleMembers > 1) ? (1 + Math.max(0, 0.40 - (scaleMembers - 1) * 0.045)) : 1.0;
 
+            const focusExpMult = (scaleMembers > 1) ? Math.min(3.5, 1 + Math.max(0, (hpScale / 3.0) - 1) * 0.40) : 1.0;
+
             const baseRawHp = mob.maxHp || mob.hp || mob.curHp || 100;
             const scaledHp = Math.max(10, Math.floor(baseRawHp * hpScale));
             mob.hp = scaledHp;
             mob.maxHp = scaledHp;
             mob.curHp = scaledHp;
             mob.atk = Math.max(1, Math.floor((mob.atk || 10) * atkScale));
+            if (focusExpMult > 1.0) {
+              mob.exp = Math.max(1, Math.floor((mob.exp || 10) * focusExpMult));
+              mob.jexp = Math.max(1, Math.floor((mob.jexp || 10) * focusExpMult));
+            }
             mob._focusScaleMembers = scaleMembers;
             mob._focusDropMult = focusDropMult;
+            mob._focusExpMult = focusExpMult;
 
             if (scaleMembers > 1) {
               const bonusPctTxt = Math.round((focusDropMult - 1) * 100);
-              origAddLogCombat(idx, "🔥 【集火動態強化】(" + scaleMembers + "人參戰) 【" + mob.name + "】體力提升至 " + hpScale.toFixed(1) + " 倍 (" + scaledHp.toLocaleString() + " HP)、攻擊 " + atkScale.toFixed(2) + " 倍" + (bonusPctTxt > 0 ? ("｜集火額外掉寶紅利 +" + bonusPctTxt + "%") : "｜大團集火無額外掉寶紅利") + "！", "log-sys");
+              const expBonusPctTxt = Math.round((focusExpMult - 1) * 100);
+              origAddLogCombat(idx, "🔥 【集火動態強化】(" + scaleMembers + "人參戰) 【" + mob.name + "】體力提升至 " + hpScale.toFixed(1) + " 倍 (" + scaledHp.toLocaleString() + " HP)、攻擊 " + atkScale.toFixed(2) + " 倍｜經驗補償 +" + expBonusPctTxt + "%" + (bonusPctTxt > 0 ? ("｜掉寶紅利 +" + bonusPctTxt + "%") : "") + "！", "log-sys");
             }
+
 
             if (!isMvpMob) {
               const rPack = Math.random() * 100;
@@ -721,8 +731,11 @@
                     zeny: mob.zeny || 10,
                     drop: mob.drop || "",
                     eq: mob.eq || "",
-                    card: mob.card || ""
+                    card: mob.card || "",
+                    _focusDropMult: focusDropMult,
+                    _focusExpMult: focusExpMult
                   });
+
                 }
                 const totalPack = extraCnt + 1;
                 const warnTag = totalPack >= 30 ? "🚨 【百怪魔物攻城！】" : (totalPack >= 12 ? "🔥 【大型怪群圍攻！】" : "⚠️ 【遭遇怪群】");
