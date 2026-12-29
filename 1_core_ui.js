@@ -8359,7 +8359,8 @@ setInterval(runAutoSellJunkTick, 3000);
       for (var d = 0; d < dropKills; d++) {
         var dIdx = d % normalMobs.length;
         var dMb = normalMobs[dIdx];
-        sumZeny += (dMb.zeny || 10);
+        sumZeny += Math.floor((dMb.zeny || 10) * 3.5);
+
 
         if (dMb.eq && Math.random() < 0.008 && Array.isArray(state.invEq)) {
           var offEqPick = Array.isArray(dMb.eq) ? dMb.eq[Math.floor(Math.random() * dMb.eq.length)] : dMb.eq;
