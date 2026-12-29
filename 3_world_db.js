@@ -3414,6 +3414,7 @@ window.ARROW_DB = [
     // 法杖＆書
     "手杖":       { atk: 15,  matk: 30,  reqLv: 1,  fams: ["novice","mage","acolyte"], label: "初心者/魔法師/服事系" },
     "長杖":       { atk: 40,  matk: 70,  reqLv: 12, fams: ["mage","acolyte"], label: "魔法師/服事系" },
+    "巫杖魂咬":   { atk: 50,  matk: 175, reqLv: 70, reqRebirth: true, jobs: ["high_wizard","professor","high_priest","creator","warlock","sorcerer","arch_bishop","genetic","arch_mage","elemental_master","cardinal","biolo"], label: "轉生法系/神官/基因系" },
     "巫師之杖":   { atk: 120, matk: 200, reqLv: 90, reqRebirth: true, jobs: ["high_wizard","warlock","arch_mage"], label: "超魔導師/咒術/大魔導士" },
     "大巫師之杖": { atk: 110, matk: 215, reqLv: 70, reqRebirth: true, jobs: ["high_wizard","warlock","arch_mage"], label: "超魔導師/咒術/大魔導士" },
     "元素魔杖":   { atk: 60,  matk: 180, reqLv: 70, reqRebirth: true, jobs: ["professor","sorcerer","elemental_master"], label: "智者/妖術師/元素支配者" },
