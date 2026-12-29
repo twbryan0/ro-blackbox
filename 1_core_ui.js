@@ -7561,15 +7561,16 @@ window.renderBankWith12Cats = function () {
     invBox.parentElement.insertBefore(catBar, invBox);
   }
   const activeEl = document.activeElement;
-  const isInteractingCatBar = !!(catBar && activeEl && catBar.contains(activeEl));
+  const isInteractingSelect = !!(catBar && activeEl && activeEl.tagName === "SELECT" && catBar.contains(activeEl));
   const barSig = curBankCat + "|" + curBankSubCat + "|" + curBankSort;
-  if (catBar && !isInteractingCatBar && catBar.dataset.lastSig !== barSig) {
+  if (catBar && !isInteractingSelect && catBar.dataset.lastSig !== barSig) {
     catBar.dataset.lastSig = barSig;
     catBar.innerHTML = "";
     BANK_CATS.forEach(function (cObj) {
       const active = curBankCat === cObj.key;
       const b = mk("button", "padding:3px 7px;font-size:11px;border-radius:4px;font-weight:bold;background:" + (active ? "#2563eb" : "#1e293b") + ";border:1px solid " + (active ? "#60a5fa" : "#475569") + ";color:" + (active ? "#fff" : "#cbd5e1") + ";", cObj.label);
       b.onclick = function () {
+        b.blur();
         curBankCat = cObj.key;
         curBankSubCat = "all";
         window.renderBankWith12Cats();
@@ -7584,6 +7585,7 @@ window.renderBankWith12Cats = function () {
         const subAct = curBankSubCat === sp[0];
         const sb = mk("button", "padding:2px 6px;font-size:10px;border-radius:3px;font-weight:bold;background:" + (subAct ? "#0f766e" : "#1e293b") + ";border:1px solid " + (subAct ? "#14b8a6" : "#334155") + ";color:" + (subAct ? "#fff" : "#cbd5e1") + ";", sp[1]);
         sb.onclick = function () {
+          sb.blur();
           curBankSubCat = sp[0];
           window.renderBankWith12Cats();
         };
@@ -7591,6 +7593,7 @@ window.renderBankWith12Cats = function () {
       });
       catBar.appendChild(subRow);
     }
+
 
     const sortSel = mk("select", "margin-left:auto;padding:3px 6px;font-size:11px;border-radius:4px;font-weight:bold;background:#0f172a;border:1px solid #f59e0b;color:#facc15;cursor:pointer;");
     [
@@ -7611,8 +7614,9 @@ window.renderBankWith12Cats = function () {
     };
     catBar.appendChild(sortSel);
   }
-  if (isInteractingCatBar) return;
+  if (isInteractingSelect) return;
   invBox.innerHTML = "";
+
 
   let renderedCnt = 0;
   if (curBankCat === "all" || curBankCat === "consume") {
