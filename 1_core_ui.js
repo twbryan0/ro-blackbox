@@ -2770,7 +2770,7 @@ if ((c.hp / mHp) * 100 < cb.hpPct) {
       boughtPotThisTick = true;
     }
   }
-  const bPotMult = st._basicPotMult || 1;
+  const bPotMult = (st._basicPotMult || 1) + (st.potHealPct || 0);
   if ((state.slimWhitePot || 0) > 0) {
     state.slimWhitePot -= 1;
     const hGain = Math.floor((Math.floor(mHp * 0.25) + 350) * bPotMult);
@@ -7980,16 +7980,37 @@ window.renderBankWith12Cats = function () {
 
   if (curBankCat === "card" && curBankSubCat === "set" && Array.isArray(state.invCards)) {
     if (typeof window._bankCardSetOnlyOwned === "undefined") window._bankCardSetOnlyOwned = false;
-    const optBar = mk("div", "display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin-bottom:6px;background:#2e1065;border:1px solid #7c3aed;border-radius:5px;font-size:11px;color:#e9d5ff;");
-    optBar.appendChild(mk("span", "", "📚 正版職業套卡集郵冊（✅ 已持有亮色顯示 ｜ ⬜ 未持有反灰標示）"));
+    if (!(window._bankCollapsedCardSets instanceof Set)) window._bankCollapsedCardSets = new Set();
+
+    const setDefs = (typeof window !== "undefined" && Array.isArray(window.RO_SET_DEFS))
+      ? window.RO_SET_DEFS.filter(function (s) { return s && s.kind === "card" && Array.isArray(s.members); })
+      : [];
+
+    const optBar = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;margin-bottom:6px;background:#2e1065;border:1px solid #7c3aed;border-radius:5px;font-size:11px;color:#e9d5ff;");
+    optBar.appendChild(mk("span", "", "📚 正版職業套卡集郵冊（點擊套裝標題列可收合／展開）"));
+    const ctrlRight = mk("div", "display:flex;align-items:center;gap:8px;");
+
+    const allCollapsed = setDefs.length > 0 && setDefs.every(function (sd) { return window._bankCollapsedCardSets.has(sd.id || sd.name); });
+    const foldAllBtn = mk("button", "background:#4c1d95;border:1px solid #a855f7;color:#f3e8ff;padding:2px 8px;font-size:11px;border-radius:4px;font-weight:bold;cursor:pointer;", allCollapsed ? "📂 全部展開" : "📁 全部收合");
+    foldAllBtn.onclick = function () {
+      if (allCollapsed) {
+        window._bankCollapsedCardSets.clear();
+      } else {
+        setDefs.forEach(function (sd) { window._bankCollapsedCardSets.add(sd.id || sd.name); });
+      }
+      window.renderBankWith12Cats();
+    };
+
     const onlyLbl = mk("label", "display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-weight:bold;color:#fde047;");
     const onlyChk = document.createElement("input");
     onlyChk.type = "checkbox";
     onlyChk.checked = !!window._bankCardSetOnlyOwned;
     onlyChk.onchange = function () { window._bankCardSetOnlyOwned = !!onlyChk.checked; window.renderBankWith12Cats(); };
     onlyLbl.append(onlyChk, mk("span", "", "僅顯示有進度套卡"));
-    optBar.appendChild(onlyLbl);
+    ctrlRight.append(foldAllBtn, onlyLbl);
+    optBar.appendChild(ctrlRight);
     invBox.appendChild(optBar);
+
 
     const ownedByName = new Map();
     state.invCards.forEach(function (cid, idx) {
@@ -8008,10 +8029,6 @@ window.renderBankWith12Cats = function () {
       return hasMerchantDiscount() ? Math.floor(baseVal * 1.24) : baseVal;
     };
 
-    const setDefs = (typeof window !== "undefined" && Array.isArray(window.RO_SET_DEFS))
-      ? window.RO_SET_DEFS.filter(function (s) { return s && s.kind === "card" && Array.isArray(s.members); })
-      : [];
-
     let shownSets = 0;
     setDefs.forEach(function (sd) {
       let ownedKinds = 0;
@@ -8020,17 +8037,37 @@ window.renderBankWith12Cats = function () {
       shownSets++;
       renderedCnt++;
 
+      const setKey = sd.id || sd.name;
+      const isCollapsed = window._bankCollapsedCardSets.has(setKey);
       const isComplete = ownedKinds >= sd.members.length;
-      const setBox = mk("div", "background:#0f172a;border:1px solid " + (isComplete ? "#f59e0b" : "#5b21b6") + ";border-radius:6px;padding:8px;margin-bottom:8px;");
-      const setHdr = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:5px;margin-bottom:6px;border-bottom:1px solid #1e293b;");
-      setHdr.appendChild(mk("b", "font-size:12px;color:" + (isComplete ? "#fde047" : "#c084fc") + ";", sd.name));
-      setHdr.appendChild(mk("span", "font-size:11px;font-weight:bold;padding:1px 8px;border-radius:10px;" + (isComplete ? "background:#78350f;color:#fde047;border:1px solid #f59e0b;" : "background:#1e1b4b;color:#a5b4fc;border:1px solid #4338ca;"), (isComplete ? "👑 已集齊 " : "集齊進度：") + ownedKinds + " / " + sd.members.length + " 張"));
+
+      const setBox = mk("div", "background:#0f172a;border:1px solid " + (isComplete ? "#f59e0b" : "#5b21b6") + ";border-radius:6px;padding:" + (isCollapsed ? "6px 8px" : "8px") + ";margin-bottom:6px;");
+      const setHdr = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer;user-select:none;" + (isCollapsed ? "" : "padding-bottom:5px;margin-bottom:6px;border-bottom:1px solid #1e293b;"));
+      setHdr.title = "點擊收合或展開此套卡明細";
+      setHdr.onclick = function () {
+        if (window._bankCollapsedCardSets.has(setKey)) window._bankCollapsedCardSets.delete(setKey);
+        else window._bankCollapsedCardSets.add(setKey);
+        window.renderBankWith12Cats();
+      };
+
+      setHdr.appendChild(mk("b", "font-size:12px;color:" + (isComplete ? "#fde047" : "#c084fc") + ";", (isCollapsed ? "▶ " : "▼ ") + sd.name));
+      const hdrRight = mk("div", "display:flex;align-items:center;gap:6px;");
+      hdrRight.appendChild(mk("span", "font-size:11px;font-weight:bold;padding:1px 8px;border-radius:10px;" + (isComplete ? "background:#78350f;color:#fde047;border:1px solid #f59e0b;" : "background:#1e1b4b;color:#a5b4fc;border:1px solid #4338ca;"), (isComplete ? "👑 已集齊 " : "集齊進度：") + ownedKinds + " / " + sd.members.length + " 張"));
+      hdrRight.appendChild(mk("span", "background:#1e293b;border:1px solid #475569;color:#cbd5e1;font-size:10px;padding:1px 6px;border-radius:4px;", isCollapsed ? "展開" : "收合"));
+      setHdr.appendChild(hdrRight);
       setBox.appendChild(setHdr);
+
       if (sd.desc) {
-        setBox.appendChild(mk("div", "font-size:11px;color:#38bdf8;margin-bottom:6px;line-height:1.4;", "【套裝共鳴效果】" + sd.desc));
+        setBox.appendChild(mk("div", "font-size:11px;color:#38bdf8;" + (isCollapsed ? "margin-top:3px;" : "margin-bottom:6px;") + "line-height:1.4;", "【套裝共鳴效果】" + sd.desc));
+      }
+
+      if (isCollapsed) {
+        invBox.appendChild(setBox);
+        return;
       }
 
       sd.members.forEach(function (cn) {
+
         const grp = ownedByName.get(cn);
         const isOwned = !!grp && grp.count > 0;
         const cd = isOwned ? grp.cd : resolveCardMeta(cn);

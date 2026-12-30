@@ -6763,10 +6763,21 @@ st.healMult = (st.healMult || 1) + sb.healPct;
 st._setPhysPct = sb.physPct;
 st._setMagicPct = sb.magicPct;
 st._setAllDmgPct = sb.allDmgPct;
+if (sb.hpPct > 0) st.maxHp = Math.floor(st.maxHp * (1 + sb.hpPct));
+if (sb.mageMatkPct > 0) st.matk = Math.floor(st.matk * (1 + sb.mageMatkPct));
+if (sb.potPct > 0) st.potHealPct = (st.potHealPct || 0) + sb.potPct;
+if (sb.ignoreSize) st._ignoreSizePenalty = true;
+if (sb.killRedPot) st._setKillRedPot = true;
+if (sb.holyArmor) st._holyArmorGuard = true;
+if (sb.archerAnimal) st._archerAnimalInstakill = true;
+if (sb.bardAutoTarot) st._bardAutoTarot = true;
 st._setZenyPct = sb.zenyPct;
 st._setDropPct = sb.dropPct;
 st._activeSets = sb.activeList;
 }
+
+
+
 if (typeof state !== "undefined" && (state.homunElixirUntil || 0) > Date.now()) {
 st.atk += 45;
 st.matk += 45;
@@ -6782,16 +6793,18 @@ return st;
 getStats._fullPatched = true;
 }
 const RO_SET_DEFS = [
-  { id: "set_swd", name: "⚔️ 劍士系五龜正版套卡", kind: "card", members: ["岩石龜卡片", "水靈龜卡片", "火焰龜卡片", "風靈龜卡片", "果樹龜卡片"], bonus: { atk: 65, def: 15, maxHp: 2500, physPct: 0.20 }, desc: "STR+10, ATK+65, DEF+15, MaxHP+2500, 物理技能+20% (原版劍士套卡)" },
-  { id: "set_mag", name: "🔮 魔法師系六卡正版套裝", kind: "card", members: ["鳥人哈比卡片", "妖仙女卡片", "銀月魔女卡片", "苗娃佩瑞絲卡片", "米雅畢卡片", "血蝴蝶卡片"], bonus: { matk: 85, def: 12, mdef: 12, maxHp: 1500, magicPct: 0.20 }, desc: "MATK+85, 雙防+12, MaxHP+1500, 屬性箭術與全魔法傷害+20% (原版法師套卡)" },
-  { id: "set_arc", name: "🏹 弓箭手系五卡正版套裝", kind: "card", members: ["虎蜥人卡片", "玩具士兵卡片", "人魚士兵卡片", "刺尾蜻蜓卡片", "鱷魚人卡片"], bonus: { atk: 65, hit: 35, crit: 12, aspd: 0.08, physPct: 0.20 }, desc: "DEX+5, AGI+5, 遠距離物理傷害+20%, 必中誘導攻擊 (原版弓手套卡)" },
+  { id: "set_swd", name: "⚔️ 劍士系五龜正版套裝", kind: "card", members: ["風靈龜卡片", "果樹龜卡片", "岩石龜卡片", "水靈龜卡片", "火焰龜卡片"], bonus: { str: 10, atk: 75, def: 15, maxHp: 2500, hpPct: 0.20, physPct: 0.20, ignoreSize: true, killRedPot: true, swordOnlyPotPct: 0.50 }, desc: "STR+10, ATK+75, DEF+15, MaxHP+2500與+20%, 物理技能+20%, 無視體型懲罰, 擊殺機率掉紅水｜【劍士系專屬】喝水恢復+50%" },
+  { id: "set_cru", name: "🛡️ 十字軍系四龜正版套裝", kind: "card", members: ["果樹龜卡片", "阿克坦卡片", "水靈龜卡片", "火焰龜卡片"], bonus: { str: 5, int: 5, def: 25, mdef: 25, maxHp: 3000, physPct: 0.20, magicPct: 0.15, aspd: 0.06, cruOnlyHolyArmor: true }, desc: "STR+5, INT+5, 雙防+25, MaxHP+3000, 盾擊/捨命/聖十字審判+25%, 詠唱間隔-0.06s｜【十字軍系專屬】常駐聖屬性守護(暗/不死/惡魔減傷+15%)" },
+  { id: "set_mag", name: "🔮 魔法師系六卡正版套裝", kind: "card", members: ["鳥人哈比卡片", "妖仙女卡片", "銀月魔女卡片", "苗娃佩瑞絲卡片", "米雅畢卡片", "血蝴蝶卡片"], bonus: { matk: 95, def: 15, mdef: 15, maxHp: 1500, magicPct: 0.20, mageOnlyMatkPct: 0.06, mageOnlyAspd: 0.08 }, desc: "MATK+95, 雙防+15, MaxHP+1500, 火箭/冰箭/雷擊與全魔法傷害+20%｜【法師系專屬】MATK+6%, 詠唱間隔-0.08s" },
+  { id: "set_arc", name: "🏹 弓箭手系五卡正版套裝", kind: "card", members: ["玩具士兵卡片", "虎蜥人卡片", "刺尾蜻蜓卡片", "鱷魚人卡片", "人魚士兵卡片"], bonus: { agi: 5, dex: 3, atk: 65, hit: 35, crit: 12, aspd: 0.08, physPct: 0.20, archerOnlyAnimalBonus: true }, desc: "AGI+5, DEX+3, ATK+65, Hit+35, Crit+12%, 遠距離物理傷害+20%, 必中誘導攻擊+20%｜【弓箭手系專屬】擊殺動物系經驗+5%, 攻擊機率使動物系瀕死" },
+  { id: "set_brd", name: "🎵 詩人／舞孃系五卡正版套裝", kind: "card", members: ["玩具士兵卡片", "虎蜥人卡片", "刺尾蜻蜓卡片", "鱷魚人卡片", "綠貝勒斯卡片"], bonus: { dex: 5, atk: 65, matk: 65, maxHp: 1500, physPct: 0.20, magicPct: 0.15, bardOnlyAutoTarot: true }, desc: "DEX+5, ATK/MATK+65, MaxHP+1500, 《奧義箭亂舞》傷害+15%, 《樂器攻擊》《纏箭投擲》傷害+20%｜【詩舞系專屬】受物理攻擊機率自動施展《命運的塔羅牌 Lv.2》" },
   { id: "set_aco", name: "✝️ 服事系五卡正版套裝", kind: "card", members: ["飛行魔書卡片", "甜餅人卡片", "海豹寶寶卡片", "邪惡向日葵卡片", "猴桃木卡片"], bonus: { matk: 65, maxSp: 900, def: 15, mdef: 15, healPct: 0.30 }, desc: "VIT+10, 詠唱時間-10%, SP消耗-10%, 治療量+30% (原版服事套卡)" },
-  { id: "set_thf", name: "🗡️ 盜賊系五卡正版套裝", kind: "card", members: ["邪骸浪人卡片", "舞獅卡片", "紙妖卡片", "狂暴野貓卡片", "火忍西怒畢卡片"], bonus: { atk: 60, flee: 35, crit: 18, aspd: 0.08, physPct: 0.15 }, desc: "STR+5, AGI+5, 攻速與移動速度提升, 技能SP消耗-20% (原版盜賊套卡)" },
-  { id: "set_mer", name: "💰 商人系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "邪惡禮盒卡片", "小花豹卡片", "奈吉鳥卡片", "兔斯拉卡片"], bonus: { atk: 65, crit: 12, zenyPct: 0.45, dropPct: 0.30 }, desc: "LUK+10, 金錢攻擊傷害+20%, 打怪Zeny+45%, 掉寶率+30% (原版商人套卡)" },
-  { id: "set_cru", name: "🛡️ 十字軍三龜正版套卡", kind: "card", members: ["阿克坦卡片", "水靈龜卡片", "火焰龜卡片", "風靈龜卡片"], bonus: { atk: 55, matk: 55, def: 22, mdef: 22, maxHp: 3000 }, desc: "DEF+22, MDEF+22, MaxHP+3000, 聖十字審判傷害+10% (原版十字軍套卡)" },
   { id: "set_mnk", name: "👊 武道家系四卡正版套裝", kind: "card", members: ["七彩大嘴鳥卡片", "廢鐵暖爐卡片", "赤焰小惡魔卡片", "吸血蝙蝠卡片"], bonus: { atk: 70, maxSp: 600, crit: 12, physPct: 0.15 }, desc: "STR+3, MaxSP+600, 猛龍誇強/阿修羅霸凰拳傷害+15% (原版武道家套卡)" },
+  { id: "set_thf", name: "🗡️ 盜賊系五卡正版套裝", kind: "card", members: ["邪骸浪人卡片", "舞獅卡片", "紙妖卡片", "狂暴野貓卡片", "火忍西怒畢卡片"], bonus: { atk: 60, flee: 35, crit: 18, aspd: 0.08, physPct: 0.15 }, desc: "STR+5, AGI+5, 攻速與移動速度提升, 技能SP消耗-20% (原版盜賊套卡)" },
   { id: "set_rog", name: "🎭 流氓系五卡正版套裝", kind: "card", members: ["邪骸浪人卡片", "希爾隊長卡片", "狂暴米洛斯卡片", "邪骸弓箭手卡片", "赤焰小惡魔卡片"], bonus: { atk: 70, flee: 30, hit: 25, aspd: 0.08, physPct: 0.15 }, desc: "STR+6, AGI+4, 攻速提升, 背刺/二連矢傷害+15% (原版流氓套卡)" },
+  { id: "set_mer", name: "💰 商人系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "邪惡禮盒卡片", "小花豹卡片", "奈吉鳥卡片", "兔斯拉卡片"], bonus: { atk: 65, crit: 12, zenyPct: 0.45, dropPct: 0.30 }, desc: "LUK+10, 金錢攻擊傷害+20%, 打怪Zeny+45%, 掉寶率+30% (原版商人套卡)" },
   { id: "set_nov", name: "🌱 初心者雙卡正版套裝", kind: "card", members: ["萬聖魔卡片", "南瓜魂卡片"], bonus: { atk: 35, maxHp: 600, maxSp: 200 }, desc: "VIT+4, MaxHP+600, MaxSP+200, 對不死與惡魔系傷害+20% (原版初心者套卡)" },
+
   { id: "set_valk", name: "👑 巴基力神裝套裝", kind: "eq", members: ["巴基力亞鋼盾", "巴基力鎧甲", "巴基力斗篷"], bonus: { atk: 80, matk: 80, def: 35, mdef: 35, maxHp: 5000 }, desc: "ATK/MATK+80, 雙防+35, MaxHP+5000" },
   { id: "set_diab", name: "😈 魔王夢羅克套裝", kind: "eq", members: ["魔王的外袍", "魔王戰甲", "魔王的戒指"], bonus: { atk: 110, matk: 110, crit: 18, hit: 35, allDmgPct: 0.20 }, desc: "ATK/MATK+110, Crit+18%, Hit+35, 全傷害+20%" },
   { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
@@ -6840,11 +6853,39 @@ window.evalCharSetBonuses = function (c) {
       res.allDmgPct += b.allDmgPct || 0;
       res.zenyPct += b.zenyPct || 0;
       res.dropPct += b.dropPct || 0;
+      if (b.hpPct) res.hpPct = (res.hpPct || 0) + b.hpPct;
+      if (b.ignoreSize) res.ignoreSize = true;
+      if (b.killRedPot) res.killRedPot = true;
+      const isSwordLine = ["swordsman", "swordman", "knight", "crusader", "lord_knight", "paladin", "rune_knight", "royal_guard", "dragon_knight", "imperial_guard"].includes(c.job);
+      if (isSwordLine && b.swordOnlyPotPct) {
+        res.potPct = (res.potPct || 0) + b.swordOnlyPotPct;
+      }
+      const isCruLine = ["crusader", "paladin", "royal_guard", "imperial_guard"].includes(c.job);
+      if (isCruLine && b.cruOnlyHolyArmor) {
+        res.holyArmor = true;
+      }
+      const isArcherLine = ["archer", "hunter", "sniper", "ranger", "windhawk"].includes(c.job);
+      if (isArcherLine && b.archerOnlyAnimalBonus) {
+        res.archerAnimal = true;
+      }
+      const isBardDancerLine = ["bard", "dancer", "clown", "gypsy", "minstrel", "wanderer", "troubadour", "trouvere"].includes(c.job);
+      if (isBardDancerLine && b.bardOnlyAutoTarot) {
+        res.bardAutoTarot = true;
+      }
+
+      const isMageLine = ["mage", "wizard", "sage", "high_wizard", "professor", "warlock", "sorcerer", "arch_mage", "elemental_master"].includes(c.job);
+      if (isMageLine) {
+        if (b.mageOnlyMatkPct) res.mageMatkPct = (res.mageMatkPct || 0) + b.mageOnlyMatkPct;
+        if (b.mageOnlyAspd) res.aspd += b.mageOnlyAspd;
+      }
       res.activeList.push({ name: sDef.name, matched: matched, total: sDef.members.length, desc: sDef.desc });
+
+
     }
   });
   return res;
 };
+
 
 // ==================== 四、技能預配點與 "?" 說明展開系統 ====================
 let pendingSkills = {}, pendingSkillCost = 0, lastSkillCharIdx = -1;

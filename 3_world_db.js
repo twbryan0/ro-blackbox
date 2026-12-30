@@ -1352,7 +1352,7 @@ const fullMaps = {
     "大嘴烏賊卡片": { type: "card", atk: 16, hit: 8 },
     "異變魚卡片": { type: "card", atk: 18, crit: 4 },
     "水靈龜卡片": { type: "card", def: 10, hp: 280 },
-    "人魚士兵卡片": { type: "card", atk: 20, def: 6 },
+    "人魚士兵卡片": { type: "card", target: "shoes", hpRegen: 12, spRegen: 6, desc: "鞋子卡: HP自然恢復力+10%, SP自然恢復力+10% (原版人魚士兵卡)" },
     "海神卡片": { type: "card", atk: 28, matk: 28, hp: 450 },
     "殭屍卡片": { type: "card", hp: 200, def: 4 },
     "邪骸戰士卡片": { type: "card", atk: 12, hit: 6 },
@@ -1772,7 +1772,7 @@ const fullMaps = {
 "薑餅人卡片": { target: "shoes", hp: 150, crit: 4, desc: "鞋子卡: 對天使系魔物經驗值+10%, MaxHP+150 (原版薑餅人卡)" },
 "禮物箱卡片": { target: "acc", crit: 5, hit: 5, desc: "飾品卡: 擊倒敵人時有機率掉落禮物箱, CRIT+5 (原版禮物箱卡)" },
 "冰波利卡片": { target: "armor", def: 5, resWater: 0.20, desc: "鎧甲卡: 受到水屬性攻擊傷害減少 20%, DEF+5 (原版冰波利卡)" },
-"玩具士兵卡片": { target: "shoes", atk: 12, crit: 4, desc: "鞋子卡: 對動物系魔物經驗值+10%, ATK+12 (原版玩具士兵卡)" },
+"玩具士兵卡片": { target: "weapon", atk: 12, critDmgPct: 0.10, critRaceBrute: 0.07, desc: "武器卡: 暴擊傷害+10%, 對動物系暴擊傷害提升 (原版玩具士兵卡)" },
 "波利之王卡片": { target: "acc", atk: 10, matk: 10, flee: 5, desc: "飾品卡: 全素質+1, 完全迴避+2 (原版波利之王卡)" },
 "安東尼卡片": { target: "garment", flee: 15, crit: 5, desc: "披肩卡: 受到物理傷害時自動發動《瞬間移動》, FLEE+15 (原版安東尼卡)" },
 "甜餅人卡片": { target: "shoes", matk: 12, crit: 4, desc: "鞋子卡: 對天使系魔法傷害+10%, MATK+12 (原版甜餅人卡)" },
@@ -2018,16 +2018,18 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
 }
 }
 
-    // 補齊正版 RO 套卡中原本遊戲地圖缺少的 21 張經典套卡成員（開放於虛擬拍賣場與百科查詢取得）
+      // 補齊正版 RO 套卡中原本遊戲地圖缺少的 21 張經典套卡成員（開放於虛擬拍賣場與百科查詢取得）
     const MISSING_OFFICIAL_SET_CARDS = {
       "果樹龜卡片": { target: "garment", crit: 3, flee: 3, critRaceBrute: 0.20, desc: "披肩卡: CRIT+3, 動物系暴擊傷害+20% (原版果樹龜卡)" },
-      "銀月魔女卡片": { target: "shield", resDemiHuman: 0.15, def: 12, desc: "盾牌卡: 受到人形系傷害-15%, 魔法反彈+5% (原版銀月魔女卡)" },
-      "苗娃佩瑞絲卡片": { target: "armor", def: 8, hp: 300, desc: "鎧甲卡: 受到物理傷害機率使敵人陷入黑暗狀態 (原版苗娃佩瑞絲卡)" },
+      "銀月魔女卡片": { target: "armor", def: 6, autoHealHit: true, desc: "鎧甲卡: DEF+6, 受到物理傷害時有機率對自己施展《治癒術 Lv.3》 (原版銀月魔女卡)" },
+      "苗娃佩瑞絲卡片": { target: "shield", def: 5, resNeutral: 0.05, desc: "盾牌卡: DEF+5, 對無屬性攻擊抗性+5% (原版苗娃佩瑞絲卡)" },
       "米雅畢卡片": { target: "shoes", matk: 12, spPct: 0.10, skillBoost: { names: ["冰箭術"], pct: 0.05 }, desc: "鞋子卡: MaxSP+10%, 《冰箭術》傷害+5% (原版米雅畢卡)" },
-      "血蝴蝶卡片": { target: "acc", matk: 10, uninterruptible: true, skillBoost: { names: ["火箭術"], pct: 0.05 }, desc: "飾品卡: 詠唱不會被中斷(詠唱時間+30%), 《火箭術》傷害+5% (原版血蝴蝶卡)" },
+      "血蝴蝶卡片": { target: "acc", matk: 10, uninterruptible: true, skillBoost: { names: ["火箭術"], pct: 0.05 }, desc: "飾品卡: 詠唱不會被中斷(變動詠唱+30%), 《火箭術》傷害+5% (原版血蝴蝶卡)" },
 
-      "刺尾蜻蜓卡片": { target: "garment", flee: 10, aspd: 0.02, desc: "披肩卡: AGI+1, FLEE+10 (原版刺尾蜻蜓卡)" },
+
+      "刺尾蜻蜓卡片": { target: "garment", flee: 10, aspd: 0.02, skillBoost: { names: ["二連矢", "箭雨"], pct: 0.05 }, desc: "披肩卡: AGI+1, FLEE+10, 《二連矢》《箭雨》傷害+5% (原版刺尾蜻蜓卡)" },
       "鱷魚人卡片": { target: "acc", resRanged: 0.05, atk: 8, desc: "飾品卡: 受到遠距離物理傷害減少 5% (原版鱷魚人卡)" },
+      "綠貝勒斯卡片": { target: "shoes", hpPct: 0.10, hp: 350, desc: "鞋子卡: VIT+1, MaxHP+10% (原版綠貝勒斯卡)" },
       "猴桃木卡片": { target: "shield", def: 10, hp: 250, desc: "盾牌卡: 物理攻擊時機率自動念咒《治癒術 Lv.1》 (原版猴桃木卡)" },
       "紙妖卡片": { target: "weapon", crit: 10, atk: 15, critDmgPct: 0.20, desc: "武器卡: 暴擊傷害+20% (每次攻擊消耗 SP 1，原版紙妖卡)" },
       "狂暴野貓卡片": { target: "shoes", flee: 10, aspd: 0.03, desc: "鞋子卡: AGI+1 (原版狂暴野貓卡)" },
@@ -2044,32 +2046,52 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       "南瓜魂卡片": { target: "weapon", atk: 12, raceDemon: 0.20, desc: "武器卡: 對惡魔系物理傷害+20% (原版南瓜魂卡)" }
     };
 
+    Object.assign(MISSING_OFFICIAL_SET_CARDS, {
+      "風靈龜卡片": { target: "weapon", critDmg: 0.10, critRaceDemiHuman: 0.07, crit: 2, desc: "武器卡: 暴擊傷害+10%, 對人形系暴擊率與暴擊傷害提升 (原版風靈龜卡)" },
+      "果樹龜卡片": { target: "head_top", crit: 3, flee: 3, desc: "頭飾卡: CRIT+3, FLEE+3, 暗/不死屬性耐性-15% (原版果樹龜頭具卡)" },
+      "岩石龜卡片": { target: "armor", def: 4, mdef: 4, desc: "鎧甲卡: DEF+4, MDEF+4 (原版岩石龜卡)" },
+      "水靈龜卡片": { target: "shoes", hp: 300, skillBoost: { names: ["狂擊"], pct: 0.15 }, desc: "鞋子卡: MaxHP+300, 精煉+9以上《狂擊》傷害+15% (原版水靈龜卡)" },
+      "火焰龜卡片": { target: "acc", crit: 3, flee: 3, desc: "飾品卡: CRIT+3, 劍士系列裝備時完全迴避+3 (原版火焰龜卡)" },
+      "阿克坦卡片": { target: "armor", def: 12, mdef: 5, desc: "鎧甲卡: 依武器精煉度追加提升DEF, 念屬性耐性-15% (原版阿克坦卡)" }
+    });
+
     for (const mName in MISSING_OFFICIAL_SET_CARDS) {
       const mc = MISSING_OFFICIAL_SET_CARDS[mName];
       NEW_CARDS[mName] = Object.assign({ type: "card" }, mc);
-      if (!CARD_DB.some(function (c) { return c.name === mName; })) {
+      const existC = CARD_DB.find(function (c) { return c.name === mName; });
+      if (existC) {
+        existC.target = mc.target;
+        existC.atk = mc.atk || 0;
+        existC.matk = mc.matk || 0;
+        existC.def = mc.def || 0;
+        existC.desc = mc.desc;
+      } else {
         CARD_DB.push({ id: "card_" + mName, name: mName, target: mc.target, atk: mc.atk || 0, matk: mc.matk || 0, def: mc.def || 0, desc: mc.desc });
       }
     }
 
+
+
     // 正版 RO Online 套卡歸屬對照表（全部 10 大官方經典職業套卡）
     const OFFICIAL_SET_CARD_MAP = {
-      "岩石龜卡片": ["⚔️劍士系五龜套卡"],
-      "水靈龜卡片": ["⚔️劍士系五龜套卡", "🛡️十字軍三龜套卡"],
-      "火焰龜卡片": ["⚔️劍士系五龜套卡", "🛡️十字軍三龜套卡"],
-      "風靈龜卡片": ["⚔️劍士系五龜套卡", "🛡️十字軍三龜套卡"],
-      "果樹龜卡片": ["⚔️劍士系五龜套卡"],
+      "岩石龜卡片": ["⚔️劍士系五龜套裝"],
+      "水靈龜卡片": ["⚔️劍士系五龜套裝", "🛡️十字軍四龜套裝"],
+      "火焰龜卡片": ["⚔️劍士系五龜套裝", "🛡️十字軍四龜套裝"],
+      "風靈龜卡片": ["⚔️劍士系五龜套裝"],
+      "果樹龜卡片": ["⚔️劍士系五龜套裝", "🛡️十字軍四龜套裝"],
+
       "鳥人哈比卡片": ["🔮魔法師系六卡套裝"],
       "妖仙女卡片": ["🔮魔法師系六卡套裝"],
       "銀月魔女卡片": ["🔮魔法師系六卡套裝"],
       "苗娃佩瑞絲卡片": ["🔮魔法師系六卡套裝"],
       "米雅畢卡片": ["🔮魔法師系六卡套裝"],
       "血蝴蝶卡片": ["🔮魔法師系六卡套裝"],
-      "虎蜥人卡片": ["🏹弓箭手系五卡套裝"],
-      "玩具士兵卡片": ["🏹弓箭手系五卡套裝"],
+      "虎蜥人卡片": ["🏹弓箭手系五卡套裝", "🎵詩人/舞孃系五卡套裝"],
+      "玩具士兵卡片": ["🏹弓箭手系五卡套裝", "🎵詩人/舞孃系五卡套裝"],
       "人魚士兵卡片": ["🏹弓箭手系五卡套裝"],
-      "刺尾蜻蜓卡片": ["🏹弓箭手系五卡套裝"],
-      "鱷魚人卡片": ["🏹弓箭手系五卡套裝"],
+      "綠貝勒斯卡片": ["🎵詩人/舞孃系五卡套裝"],
+      "刺尾蜻蜓卡片": ["🏹弓箭手系五卡套裝", "🎵詩人/舞孃系五卡套裝"],
+      "鱷魚人卡片": ["🏹弓箭手系五卡套裝", "🎵詩人/舞孃系五卡套裝"],
       "飛行魔書卡片": ["✝️服事系五卡套裝"],
       "甜餅人卡片": ["✝️服事系五卡套裝"],
       "海豹寶寶卡片": ["✝️服事系五卡套裝"],
@@ -2085,7 +2107,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       "小花豹卡片": ["💰商人系五卡套裝"],
       "奈吉鳥卡片": ["💰商人系五卡套裝"],
       "兔斯拉卡片": ["💰商人系五卡套裝"],
-      "阿克坦卡片": ["🛡️十字軍三龜套卡"],
+      "阿克坦卡片": ["🛡️十字軍四龜套裝"],
       "七彩大嘴鳥卡片": ["👊武道家系四卡套裝"],
       "廢鐵暖爐卡片": ["👊武道家系四卡套裝"],
       "赤焰小惡魔卡片": ["👊武道家系四卡套裝", "🎭流氓系五卡套裝"],
@@ -2651,13 +2673,28 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                     mob._stunUntil = Math.max(mob._stunUntil || 0, Date.now() + 4000);
                     prevAddLogCard(idx, "🃏 【" + cd._name + "】催眠反擊！【" + mName + "】陷入睡眠狀態 (4秒)！", "log-skill");
                   }
+                  if (cd.autoHealHit && Math.random() < 0.15) {
+                    const stH = typeof getStats === "function" ? getStats(c) : c;
+                    const hAmt = Math.max(120, Math.floor(((c.baseLv || 10) + ((c.stats && c.stats.INT) || 10)) * 2.8));
+                    c.hp = Math.min(stH.maxHp || 100, (c.hp || 0) + hAmt);
+                    prevAddLogCard(idx, "🃏 【" + cd._name + "】受擊自動詠唱《治癒術 Lv.3》恢復 +" + hAmt + " HP！", "log-heal");
+                  }
+                  if (cd.uninterruptible && c._mobLockStunUntil) {
+                    c._mobLockStunUntil = 0;
+                  }
 
                 });
+
+                const stGuardChk = typeof getStats === "function" ? getStats(c) : null;
+                if (stGuardChk && stGuardChk._holyArmorGuard && (isDemon || isUndead || mMeta.elem === "暗" || mMeta.elem === "不死")) {
+                  redMult += 0.15;
+                }
                 if (redMult > 0) {
                   const saved = Math.floor(rawHit * Math.min(0.75, redMult));
-                  const stNow = typeof getStats === "function" ? getStats(c) : c;
+                  const stNow = stGuardChk || c;
                   c.hp = Math.min(stNow.maxHp || 100, c.hp + saved);
                 }
+
               }
             }
           }
@@ -2858,6 +2895,13 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     if (typeof msg === "string" && msg.includes("擊倒【") && typeof mobs !== "undefined" && mobs[idx]) {
     const mob = mobs[idx];
     const mobName = mob.name || "";
+    if (typeof state !== "undefined" && Array.isArray(state.chars) && state.chars[idx] && typeof getStats === "function") {
+      const killerSt = getStats(state.chars[idx]);
+      if (killerSt && killerSt._setKillRedPot && Math.random() < 0.25) {
+        state.potions = (state.potions || 0) + 1;
+      }
+    }
+
     const dropName = mob.drop || "";
     const cardName = mob.card || (dropName.includes("卡片") ? dropName : "");
     const isMVP = mobName.includes("MVP");
