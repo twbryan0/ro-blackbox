@@ -6587,6 +6587,20 @@ item.cards = [];
 if (typeof addLog === "function") addLog(activeIdx, "💎 花費 1 億 Zeny 成功將【" + eqName + "】上的 " + removedCnt + " 張卡片完整拆回倉庫！", "log-sys");
 saveAll(); renderUI();
 };
+function getAuthenticCardSetMap() {
+  const map = new Map();
+  if (typeof window !== "undefined" && Array.isArray(window.RO_SET_DEFS)) {
+    window.RO_SET_DEFS.forEach(function (sd) {
+      if (!sd || sd.kind !== "card" || !Array.isArray(sd.members)) return;
+      sd.members.forEach(function (cn) {
+        if (!map.has(cn)) map.set(cn, []);
+        map.get(cn).push(sd);
+      });
+    });
+  }
+  return map;
+}
+
 const SET_CORE_CARDS = new Set([
   "海葵卡片", "邪骸礦工卡片", "米洛斯卡片", "幽靈劍士卡片", "深淵騎士卡片", "虎蜥人卡片", "邪骸浪人卡片",
   "鐘怪卡片", "古鐘魔卡片", "鐘塔守護者卡片", "闇神官卡片", "飛行魔書卡片", "獸人戰士長卡片", "吸血蝙蝠卡片",
@@ -6702,11 +6716,16 @@ function generateVAuctionItems() {
       let tierTag = "一般卡";
       let minP = 100000, maxP = 600000;
       if (rc >= 95 && mvpCards.length > 0) { poolPick = mvpCards; tierTag = "👑MVP神卡"; minP = 30000000; maxP = 150000000; }
-      else if (rc >= 68 && setCards.length > 0) { poolPick = setCards; tierTag = "⭐套裝/核心卡"; minP = 2500000; maxP = 18000000; }
+      else if (rc >= 68 && setCards.length > 0) { poolPick = setCards; tierTag = "🔥高階進階卡"; minP = 2500000; maxP = 18000000; }
       if (poolPick.length === 0) poolPick = cardPool;
       const cd = poolPick[Math.floor(Math.random() * poolPick.length)];
+      const authSetMap = getAuthenticCardSetMap();
+      if (tierTag !== "👑MVP神卡" && (authSetMap.has(cd.name) || (cd.desc && cd.desc.includes("正版套裝")))) {
+        tierTag = "✨正版套卡";
+      }
       const price = Math.floor(minP + Math.random() * (maxP - minP));
       items.push({ id: uid, kind: "card", cardId: cd.id, name: cd.name, tierTag: tierTag, qty: 1, unitPrice: price, desc: cd.desc || "卡片" });
+
     } else {
       let rW = Math.random() * 100, chosen = oreDefs[0];
       for (let j = 0; j < oreDefs.length; j++) {
@@ -6768,8 +6787,10 @@ const CARD_SLOT_FILTER_DEFS = [
   ["armor", "👕 鎧甲卡"],
   ["garment", "🧣 披肩卡"],
   ["shoes", "👢 鞋子卡"],
-  ["acc", "💍 飾品卡"]
+  ["acc", "💍 飾品卡"],
+  ["set", "✨ 套卡"]
 ];
+
 
 const WEAPON_TYPE_FILTER_DEFS = [
   ["all", "全武器"],
@@ -7015,8 +7036,14 @@ function renderVAuctionModal(onlyBody) {
       fb.onclick = function () {
         curAucFilter = pair[0];
         if (curAucFilter !== "card") curAucCardSlotFilter = "all";
+        if (curAucFilter === "card" || curAucFilter === "ore") {
+          curAucSlotFilter = "all";
+          curAucJobFilter = "all";
+          curAucOnlyWearable = false;
+        }
         renderVAuctionModal(false);
       };
+
       fBar.appendChild(fb);
     });
 
@@ -7100,9 +7127,19 @@ function renderVAuctionModal(onlyBody) {
       } else if (it.kind === "card") {
         if (curAucFilter === "all" && (curAucSlotFilter !== "all" || curAucJobFilter !== "all" || curAucOnlyWearable)) return false;
         const cdMeta = typeof resolveCardMeta === "function" ? resolveCardMeta(it.cardId || it.name) : null;
-        if (curAucFilter === "card" && curAucCardSlotFilter !== "all" && getCardTargetSlotKey(cdMeta) !== curAucCardSlotFilter) return false;
+        if (curAucFilter === "card" && curAucCardSlotFilter !== "all") {
+          if (curAucCardSlotFilter === "set") {
+            const authSetMap = getAuthenticCardSetMap();
+            const cName = (cdMeta && cdMeta.name) || it.name || "";
+            const cDesc = (cdMeta && cdMeta.desc) || it.desc || "";
+            if (!authSetMap.has(cName) && !cDesc.includes("正版套裝")) return false;
+          } else if (getCardTargetSlotKey(cdMeta) !== curAucCardSlotFilter) {
+            return false;
+          }
+        }
         if (kw && !(it.name + " " + (it.tierTag || "") + " " + (it.desc || "")).toLowerCase().includes(kw)) return false;
       } else {
+
         if (curAucFilter === "all" && (curAucSlotFilter !== "all" || curAucJobFilter !== "all" || curAucOnlyWearable)) return false;
         if (kw && !(it.name + " " + (it.tierTag || "") + " " + (it.desc || "")).toLowerCase().includes(kw)) return false;
       }
@@ -7117,8 +7154,33 @@ function renderVAuctionModal(onlyBody) {
     list.forEach(function (it) {
       const row = mk("div", "background:#1e293b;border:1px solid #334155;border-radius:5px;padding:7px 8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;");
       const left = mk("div", "font-size:11px;line-height:1.5;");
-      const nameColor = it.kind === "card" ? (it.tierTag && it.tierTag.includes("MVP") ? "#f472b6" : "#facc15") : (it.refine >= 21 ? "#fb923c" : "#f8fafc");
-      left.appendChild(mk("b", "color:" + nameColor + ";font-size:12px;", it.name + (it.tierTag ? (" [" + it.tierTag + "]") : "") + (it.qty > 1 ? (" ×" + it.qty + "顆") : "")));
+      let dynTierTag = it.tierTag || "";
+      let setBadgeEl = null;
+      if (it.kind === "card") {
+        const authSetMap = getAuthenticCardSetMap();
+        const setsForCard = authSetMap.get(it.name);
+        if (setsForCard && setsForCard.length > 0) {
+          dynTierTag = "✨正版套卡";
+          const ownedCnt = (Array.isArray(state.invCards) ? state.invCards : []).filter(function (cid) {
+            const cm = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
+            return cm && cm.name === it.name;
+          }).length;
+          const setNameStr = setsForCard.map(function (s) { return s.name; }).join(" / ");
+          if (ownedCnt === 0) {
+            setBadgeEl = mk("span", "background:#701a75;color:#f5d0fe;border:1px solid #d946ef;font-size:10px;font-weight:bold;padding:0 5px;border-radius:4px;margin-left:5px;", "🆕 缺卡！可補齊【" + setNameStr + "】");
+          } else {
+            setBadgeEl = mk("span", "background:#064e3b;color:#6ee7b7;border:1px solid #10b981;font-size:10px;font-weight:bold;padding:0 5px;border-radius:4px;margin-left:5px;", "✅ 倉庫已有 ×" + ownedCnt + " 張");
+          }
+        } else if (dynTierTag === "⭐套裝/核心卡") {
+          dynTierTag = "🔥高階進階卡";
+        }
+      }
+      const nameColor = it.kind === "card" ? (dynTierTag.includes("MVP") ? "#f472b6" : "#facc15") : (it.refine >= 21 ? "#fb923c" : "#f8fafc");
+      const titleLine = mk("div", "display:flex;align-items:center;flex-wrap:wrap;");
+      titleLine.appendChild(mk("b", "color:" + nameColor + ";font-size:12px;", it.name + (dynTierTag ? (" [" + dynTierTag + "]") : "") + (it.qty > 1 ? (" ×" + it.qty + "顆") : "")));
+      if (setBadgeEl) titleLine.appendChild(setBadgeEl);
+      left.appendChild(titleLine);
+
       let showDesc = it.desc || "";
       if (it.kind === "eq") {
         const meta = getAucEquipFullMeta(it.dbId, it.name);
@@ -7204,12 +7266,21 @@ function renderVAuctionModal(onlyBody) {
         }
       });
     }
-    if ((curAucFilter === "all" || curAucFilter === "card") && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable) {
+    if (curAucFilter === "card" || (curAucFilter === "all" && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable)) {
+
       const cardGrpMap = new Map();
       (Array.isArray(state.invCards) ? state.invCards : []).forEach(function (cid, cIdx) {
         const cd = typeof resolveCardMeta === "function" ? resolveCardMeta(cid) : null;
         if (!cd) return;
-        if (curAucFilter === "card" && curAucCardSlotFilter !== "all" && getCardTargetSlotKey(cd) !== curAucCardSlotFilter) return;
+        if (curAucFilter === "card" && curAucCardSlotFilter !== "all") {
+          if (curAucCardSlotFilter === "set") {
+            const authSetMap = getAuthenticCardSetMap();
+            if (!authSetMap.has(cd.name) && !(cd.desc && cd.desc.includes("正版套裝"))) return;
+          } else if (getCardTargetSlotKey(cd) !== curAucCardSlotFilter) {
+            return;
+          }
+        }
+
         const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
         const baseCardVal = cd.name.includes("MVP") || sumStat >= 160 ? 25000000 : (SET_CORE_CARDS.has(cd.name) || sumStat >= 55 ? 3500000 : 250000);
         const fluct = getDailyBuyingItemFluct("card|" + cd.name);
@@ -7227,7 +7298,8 @@ function renderVAuctionModal(onlyBody) {
         }
       });
     }
-    if ((curAucFilter === "all" || curAucFilter === "ore") && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable) {
+    if (curAucFilter === "ore" || (curAucFilter === "all" && curAucSlotFilter === "all" && curAucJobFilter === "all" && !curAucOnlyWearable)) {
+
       [{ k: "ori", n: "神之金屬", b: 75000 }, { k: "elu", n: "鋁", b: 60000 }, { k: "concOri1", n: "1階 濃縮神之金屬", b: 350000 }, { k: "concElu1", n: "1階 濃縮鋁", b: 290000 }, { k: "concOri2", n: "2階 濃縮強神之金屬", b: 1600000 }, { k: "concElu2", n: "2階 濃縮強鋁", b: 1360000 }, { k: "concOri3", n: "3階 濃縮神之金屬", b: 7200000 }, { k: "concElu3", n: "3階 濃縮鋁", b: 6240000 }, { k: "concOri4", n: "4階 濃縮神之金屬", b: 39000000 }, { k: "concElu4", n: "4階 濃縮鋁", b: 34200000 }, { k: "concOri5", n: "5階 濃縮神之金屬", b: 244000000 }, { k: "concElu5", n: "5階 濃縮鋁", b: 215200000 }].forEach(function (om) {
         const cnt = state[om.k] || 0;
         if (cnt <= 0 || (kw && !om.n.toLowerCase().includes(kw))) return;
@@ -7906,6 +7978,133 @@ window.renderBankWith12Cats = function () {
     });
   }
 
+  if (curBankCat === "card" && curBankSubCat === "set" && Array.isArray(state.invCards)) {
+    if (typeof window._bankCardSetOnlyOwned === "undefined") window._bankCardSetOnlyOwned = false;
+    const optBar = mk("div", "display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin-bottom:6px;background:#2e1065;border:1px solid #7c3aed;border-radius:5px;font-size:11px;color:#e9d5ff;");
+    optBar.appendChild(mk("span", "", "📚 正版職業套卡集郵冊（✅ 已持有亮色顯示 ｜ ⬜ 未持有反灰標示）"));
+    const onlyLbl = mk("label", "display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-weight:bold;color:#fde047;");
+    const onlyChk = document.createElement("input");
+    onlyChk.type = "checkbox";
+    onlyChk.checked = !!window._bankCardSetOnlyOwned;
+    onlyChk.onchange = function () { window._bankCardSetOnlyOwned = !!onlyChk.checked; window.renderBankWith12Cats(); };
+    onlyLbl.append(onlyChk, mk("span", "", "僅顯示有進度套卡"));
+    optBar.appendChild(onlyLbl);
+    invBox.appendChild(optBar);
+
+    const ownedByName = new Map();
+    state.invCards.forEach(function (cid, idx) {
+      const cd = resolveCardMeta(cid);
+      if (!cd) return;
+      const cName = cd.name || cid;
+      if (!ownedByName.has(cName)) ownedByName.set(cName, { cd: cd, idxs: [], count: 0 });
+      const g = ownedByName.get(cName);
+      g.idxs.push(idx);
+      g.count++;
+    });
+
+    const calcCardNpcSellPrice = function (cd) {
+      const sumStat = (cd.atk || 0) + (cd.matk || 0) + (cd.def || 0) * 2;
+      const baseVal = (cd.name || "").includes("MVP") || sumStat >= 160 ? 2500000 : ((typeof SET_CORE_CARDS !== "undefined" && SET_CORE_CARDS.has(cd.name)) || sumStat >= 55 ? 250000 : 15000);
+      return hasMerchantDiscount() ? Math.floor(baseVal * 1.24) : baseVal;
+    };
+
+    const setDefs = (typeof window !== "undefined" && Array.isArray(window.RO_SET_DEFS))
+      ? window.RO_SET_DEFS.filter(function (s) { return s && s.kind === "card" && Array.isArray(s.members); })
+      : [];
+
+    let shownSets = 0;
+    setDefs.forEach(function (sd) {
+      let ownedKinds = 0;
+      sd.members.forEach(function (cn) { if (ownedByName.has(cn)) ownedKinds++; });
+      if (window._bankCardSetOnlyOwned && ownedKinds === 0) return;
+      shownSets++;
+      renderedCnt++;
+
+      const isComplete = ownedKinds >= sd.members.length;
+      const setBox = mk("div", "background:#0f172a;border:1px solid " + (isComplete ? "#f59e0b" : "#5b21b6") + ";border-radius:6px;padding:8px;margin-bottom:8px;");
+      const setHdr = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:5px;margin-bottom:6px;border-bottom:1px solid #1e293b;");
+      setHdr.appendChild(mk("b", "font-size:12px;color:" + (isComplete ? "#fde047" : "#c084fc") + ";", sd.name));
+      setHdr.appendChild(mk("span", "font-size:11px;font-weight:bold;padding:1px 8px;border-radius:10px;" + (isComplete ? "background:#78350f;color:#fde047;border:1px solid #f59e0b;" : "background:#1e1b4b;color:#a5b4fc;border:1px solid #4338ca;"), (isComplete ? "👑 已集齊 " : "集齊進度：") + ownedKinds + " / " + sd.members.length + " 張"));
+      setBox.appendChild(setHdr);
+      if (sd.desc) {
+        setBox.appendChild(mk("div", "font-size:11px;color:#38bdf8;margin-bottom:6px;line-height:1.4;", "【套裝共鳴效果】" + sd.desc));
+      }
+
+      sd.members.forEach(function (cn) {
+        const grp = ownedByName.get(cn);
+        const isOwned = !!grp && grp.count > 0;
+        const cd = isOwned ? grp.cd : resolveCardMeta(cn);
+        const row = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 7px;margin-bottom:4px;border-radius:4px;" + (isOwned ? "background:#1e293b;border:1px solid #10b981;" : "background:#090d16;border:1px dashed #334155;opacity:0.65;"));
+        const rLeft = mk("div", "min-width:0;flex:1;");
+        const rTop = mk("div", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+        rTop.appendChild(mk("span", "font-size:12px;font-weight:bold;color:" + (isOwned ? "#4ade80" : "#94a3b8") + ";", (isOwned ? "✅ " : "⬜ ") + cn));
+        if (isOwned) {
+          rTop.appendChild(mk("span", "background:#065f46;color:#a7f3d0;border:1px solid #10b981;font-size:10px;font-weight:bold;padding:0 6px;border-radius:10px;", "已擁有 ×" + grp.count + " 張"));
+        } else {
+          rTop.appendChild(mk("span", "background:#1e293b;color:#64748b;font-size:10px;padding:0 5px;border-radius:4px;", "未持有"));
+        }
+        rLeft.appendChild(rTop);
+        rLeft.appendChild(mk("div", "font-size:11px;color:" + (isOwned ? "#93c5fd" : "#64748b") + ";margin-top:2px;", cd.desc || "職業套卡組件"));
+        row.appendChild(rLeft);
+
+        if (isOwned) {
+          const idx = grp.idxs[0];
+          const unitSell = calcCardNpcSellPrice(cd);
+          const btnWrap = mk("div", "display:flex;align-items:center;gap:4px;flex-shrink:0;");
+          const bSock = mk("button", "white-space:nowrap;background:#1d4ed8;border-color:#60a5fa;color:#fff;font-weight:bold;font-size:11px;", "鑲嵌");
+          bSock.onclick = function () {
+            if (typeof window._safeSocketCardPicker === "function") window._safeSocketCardPicker(idx);
+            else if (typeof window._safeSocketCard === "function") window._safeSocketCard(idx);
+          };
+          btnWrap.appendChild(bSock);
+
+          if (grp.count > 1) {
+            const execSellCardStack = function (sellNum) {
+              const totalGain = unitSell * sellNum;
+              if (!confirm("🃏 確定要賣出 " + sellNum + " 張【" + cn + "】換取 " + totalGain.toLocaleString() + " Zeny 嗎？")) return;
+              const sortedIdxs = grp.idxs.slice(0, sellNum).sort(function (a, b) { return b - a; });
+              sortedIdxs.forEach(function (ci) { state.invCards.splice(ci, 1); });
+              state.zeny = (state.zeny || 0) + totalGain;
+              if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 批量賣出【" + cn + " ×" + sellNum + "】獲得 +" + totalGain.toLocaleString() + " Zeny！", "log-sys");
+              if (typeof saveAll === "function") saveAll();
+              if (typeof renderUI === "function") renderUI();
+            };
+            const bSellCustomCard = mk("button", "white-space:nowrap;background:#0369a1;border-color:#38bdf8;color:#fff;font-size:11px;", "賣N張");
+            bSellCustomCard.onclick = function () {
+              const raw = prompt("請輸入要賣出的【" + cn + "】張數（1 ~ " + grp.count + "，單張 " + unitSell.toLocaleString() + "z）：", String(grp.count - 1));
+              if (raw === null) return;
+              const n = Math.floor(Number(raw));
+              if (!Number.isInteger(n) || n < 1 || n > grp.count) { alert("⚠️ 請輸入 1 到 " + grp.count + " 之間的有效整數！"); return; }
+              execSellCardStack(n);
+            };
+            const bSellAllCard = mk("button", "white-space:nowrap;background:#991b1b;border-color:#f87171;color:#fecaca;font-size:11px;", "全賣(" + grp.count + ")");
+            bSellAllCard.onclick = function () { execSellCardStack(grp.count); };
+            btnWrap.append(bSellCustomCard, bSellAllCard);
+          }
+
+          const bSellCard = mk("button", "white-space:nowrap;background:#b91c1c;border-color:#ef4444;color:#fff;font-size:11px;", "賣出");
+          bSellCard.onclick = function () {
+            if (!confirm("🃏 確定要賣出 1 張【" + cn + "】換取 " + unitSell.toLocaleString() + " Zeny 嗎？")) return;
+            state.invCards.splice(idx, 1);
+            state.zeny = (state.zeny || 0) + unitSell;
+            if (typeof addLog === "function") addLog(typeof activeIdx !== "undefined" ? activeIdx : 0, "💰 賣出【" + cn + "】獲得 +" + unitSell.toLocaleString() + " Zeny！", "log-sys");
+            if (typeof saveAll === "function") saveAll();
+            if (typeof renderUI === "function") renderUI();
+          };
+          btnWrap.appendChild(bSellCard);
+          row.appendChild(btnWrap);
+        }
+        setBox.appendChild(row);
+      });
+      invBox.appendChild(setBox);
+    });
+    if (shownSets === 0) {
+      invBox.appendChild(mk("div", "color:#94a3b8;padding:12px;text-align:center;", "目前倉庫尚未持有任何職業套卡（取消勾選「僅顯示有進度套卡」可查看完整 10 大職業套卡圖鑑）。"));
+    }
+    injectSingleSellButtons();
+    return;
+  }
+
   if ((curBankCat === "all" || curBankCat === "card") && Array.isArray(state.invCards)) {
     let cardDisplayList = state.invCards.map(function (cid, origIdx) { return { cid: cid, idx: origIdx }; });
     if (curBankSort === "desc") {
@@ -7914,6 +8113,7 @@ window.renderBankWith12Cats = function () {
       cardDisplayList.sort(function (a, b) { return getBankCardSortScore(a.cid) - getBankCardSortScore(b.cid); });
     }
        const cardGroups = [];
+
     const cardGroupMap = new Map();
     cardDisplayList.forEach(function (entry) {
       const cd = resolveCardMeta(entry.cid);
