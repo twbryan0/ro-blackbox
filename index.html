@@ -814,6 +814,7 @@ function startAll() { for (let i = 0; i < state.chars.length; i++) { try { start
 function stopAll() { for (let i = 0; i < state.chars.length; i++) { try { stopChar(i); } catch (e) {} } renderUI(); }
 let _saveTimer = null;
 function _flushSaveNow() {
+  if (window._roSkipBeforeUnload) return;
   try {
     const ps = document.getElementById("party-share");
     if (ps) state.partyShare = ps.checked;

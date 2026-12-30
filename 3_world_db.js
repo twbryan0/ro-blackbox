@@ -2264,7 +2264,8 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       const OFFICIAL_SET_CARD_NAMES = new Set([
         "岩石龜卡片", "水靈龜卡片", "火焰龜卡片", "風靈龜卡片", "果樹龜卡片",
         "鳥人哈比卡片", "妖仙女卡片", "銀月魔女卡片", "苗娃佩瑞絲卡片", "米雅畢卡片", "血蝴蝶卡片",
-        "虎蜥人卡片", "玩具士兵卡片", "人魚士兵卡片", "刺尾蜻蜓卡片", "鱷魚人卡片",
+        "虎蜥人卡片", "玩具士兵卡片", "人魚士兵卡片", "綠貝勒斯卡片", "刺尾蜻蜓卡片", "鱷魚人卡片",
+
         "飛行魔書卡片", "甜餅人卡片", "海豹寶寶卡片", "邪惡向日葵卡片", "猴桃木卡片",
         "邪骸浪人卡片", "舞獅卡片", "紙妖卡片", "狂暴野貓卡片", "火忍西怒畢卡片",
         "拉鍊熊卡片", "邪惡禮盒卡片", "小花豹卡片", "奈吉鳥卡片", "兔斯拉卡片",
@@ -2506,11 +2507,17 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   if (cd.allDmgPct) bonusMult += cd.allDmgPct;
                   if (cd.napalmBoost && (msg.includes("心靈爆破") || msg.includes("念力連擊"))) bonusMult += cd.napalmBoost;
                 });
-
+                const stSetChk = typeof getStats === "function" ? getStats(c) : null;
+                if (stSetChk && stSetChk._archerAnimalInstakill && isBrute && !isMvp && msg.includes("攻擊【") && Math.random() < 0.04) {
+                  const bruteComa = Math.max(baseD, Math.floor(mob.curHp * 0.65));
+                  mob.curHp = Math.max(1, mob.curHp - bruteComa);
+                  prevAddLogCard(idx, "🏹 【弓箭手五卡套裝】獵殺本能發動！使動物系【" + mName + "】陷入瀕死重創 (-" + bruteComa + " HP)！", "log-skill");
+                }
                 if (bonusMult > 0) {
                   const extraCardDmg = Math.floor(baseD * bonusMult);
                   mob.curHp -= extraCardDmg;
                 }
+
 
                 // 普攻觸發卡片自動念咒與範圍擴散
                 if (msg.includes("攻擊【")) {
@@ -2689,6 +2696,13 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                 if (stGuardChk && stGuardChk._holyArmorGuard && (isDemon || isUndead || mMeta.elem === "暗" || mMeta.elem === "不死")) {
                   redMult += 0.15;
                 }
+                if (stGuardChk && stGuardChk._bardAutoTarot && Math.random() < 0.08) {
+                  const tDmg = Math.max(50, Math.floor(((stGuardChk.matk || 30) + (stGuardChk.atk || 30)) * 2.2));
+                  mob.curHp -= tDmg;
+                  mob._stunUntil = Math.max(mob._stunUntil || 0, Date.now() + 2000);
+                  prevAddLogCard(idx, "🎵 【詩舞五卡套裝】受擊自動施展《命運的塔羅牌 Lv.2》反擊【" + mName + "】造成 " + tDmg + " 點傷害並震懾定身！", "log-skill");
+                }
+
                 if (redMult > 0) {
                   const saved = Math.floor(rawHit * Math.min(0.75, redMult));
                   const stNow = stGuardChk || c;
