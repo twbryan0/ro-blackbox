@@ -405,18 +405,33 @@ if (!NET.connected || !NET.uid) {
 alert("尚未連線至伺服器！");
 return;
 }
-db.ref("cloud_saves/" + NET.uid + "/raw").once("value").then(function (snap) {
-const raw = snap.val();
+if (!confirm("⚠️ 確定要用雲端存檔覆蓋目前瀏覽器的本機進度嗎？（確認後將自動下載並重新整理頁面）")) return;
+const dlBtn = document.getElementById("ro-btn-cloud-download");
+if (dlBtn) { dlBtn.disabled = true; dlBtn.textContent = "⏳ 下載雲端存檔中..."; }
+
+db.ref("cloud_saves/" + NET.uid).once("value").then(function (snap) {
+const node = snap.val();
+let raw = node && node.raw ? node.raw : null;
+if (raw && typeof raw !== "string") {
+raw = JSON.stringify(raw);
+}
 if (!raw) {
-alert("此帳號在雲端還沒有任何存檔紀錄！");
+if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "📥 從雲端下載覆蓋本機"; }
+alert("此帳號在雲端還沒有完整的存檔資料（僅有摘要或尚未完成上傳），請先在原裝置手動按一次「☁️ 上傳本機進度至雲端」！");
 return;
 }
-if (!confirm("⚠️ 確定要用雲端存檔覆蓋目前瀏覽器的本機進度嗎？（確認後將自動重新整理頁面）")) return;
+const parsed = JSON.parse(raw);
+if (!parsed || !Array.isArray(parsed.chars)) {
+throw new Error("雲端存檔格式異常，無法解析角色資料");
+}
+window._roSkipBeforeUnload = true;
 if (typeof stopAll === "function") stopAll();
 localStorage.setItem("ro_idle_v4", raw);
-location.reload();
+alert("✅ 雲端存檔下載成功（角色1 Lv." + ((parsed.chars[0] && parsed.chars[0].baseLv) || 1) + "），即將重新整理載入進度！");
+window.location.href = window.location.href.split("#")[0];
 }).catch(function (err) {
-alert("下載失敗：" + (err.message || err));
+if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "📥 從雲端下載覆蓋本機"; }
+alert("下載失敗：" + (err && err.message ? err.message : err));
 });
 }
 // ==================== 4. 全服世界頻道聊天室 UI ====================
