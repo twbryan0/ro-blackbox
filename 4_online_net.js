@@ -239,11 +239,35 @@
       html += '  <button id="ro-btn-logout-google" style="padding:6px 10px;background:#991b1b;border:1px solid #ef4444;color:#fff;border-radius:5px;cursor:pointer;">登出 Google 帳號</button>';
       html += '</div>';
     }
-    html += '<div style="display:flex;gap:8px;">';
+    html += '<div style="display:flex;gap:8px;margin-bottom:10px;">';
     html += '  <button id="ro-btn-cloud-upload" style="flex:1;padding:8px;background:#047857;border:1px solid #34d399;color:#fff;border-radius:5px;font-weight:bold;cursor:pointer;">☁️ 上傳本機進度至雲端</button>';
     html += '  <button id="ro-btn-cloud-download" style="flex:1;padding:8px;background:#b45309;border:1px solid #f59e0b;color:#fff;border-radius:5px;font-weight:bold;cursor:pointer;">📥 從雲端下載覆蓋本機</button>';
     html += '</div>';
+
+    const autoCfg = getAutoCloudCfg();
+    const autoStatusTxt = !NET.isGoogle
+      ? '🔒 需先綁定並登入 Google 帳號才可啟用定時自動上傳'
+      : (autoCfg.enabled
+        ? ('🟢 定時備份運行中' + (NET.lastAutoUploadTs ? ('（上次自動上傳：' + new Date(NET.lastAutoUploadTs).toLocaleTimeString() + '）') : '（等待首次排程觸發）'))
+        : '⚪ 定時備份已關閉');
+    html += '<div style="background:#1e293b;border:1px solid #38bdf8;border-radius:6px;padding:9px 10px;font-size:12px;">';
+    html += '  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">';
+    html += '    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:bold;color:#7dd3fc;">';
+    html += '      <input type="checkbox" id="ro-chk-auto-upload" ' + (autoCfg.enabled ? 'checked' : '') + (NET.isGoogle ? '' : ' disabled') + '>';
+    html += '      <span>⏰ 定時自動上傳雲端</span>';
+    html += '    </label>';
+    html += '    <select id="ro-sel-auto-interval" style="background:#0f172a;color:#facc15;border:1px solid #475569;border-radius:4px;padding:3px 6px;font-size:11px;font-weight:bold;" ' + (NET.isGoogle ? '' : 'disabled') + '>';
+    html += '      <option value="3" ' + (autoCfg.mins === 3 ? 'selected' : '') + '>每 3 分鐘</option>';
+    html += '      <option value="5" ' + (autoCfg.mins === 5 ? 'selected' : '') + '>每 5 分鐘</option>';
+    html += '      <option value="10" ' + (autoCfg.mins === 10 ? 'selected' : '') + '>每 10 分鐘</option>';
+    html += '      <option value="30" ' + (autoCfg.mins === 30 ? 'selected' : '') + '>每 30 分鐘</option>';
+    html += '    </select>';
+    html += '  </div>';
+    html += '  <div id="ro-auto-upload-status" style="font-size:11px;color:#94a3b8;margin-top:4px;">' + escHtml(autoStatusTxt) + '</div>';
+    html += '  <div style="font-size:10px;color:#64748b;margin-top:2px;">🛡️ 防覆蓋保護：若本機為 Lv.1 初心者新手開局且雲端已有高等進度，定時器將自動跳過上傳以免誤洗白雲端紀錄。</div>';
+    html += '</div>';
     body.innerHTML = html;
+
 
 const linkBtn = document.getElementById("ro-btn-link-google");
 if (linkBtn) {
@@ -285,14 +309,73 @@ renderAccountModalBody();
 }
 document.getElementById("ro-btn-cloud-upload").onclick = function () { uploadCloudSave(false); };
 document.getElementById("ro-btn-cloud-download").onclick = downloadCloudSave;
+
+const autoChk = document.getElementById("ro-chk-auto-upload");
+const autoSel = document.getElementById("ro-sel-auto-interval");
+if (autoChk) {
+  autoChk.onchange = function () {
+    const cfg = getAutoCloudCfg();
+    cfg.enabled = !!autoChk.checked;
+    saveAutoCloudCfg(cfg);
+    restartAutoCloudTimer();
+    renderAccountModalBody();
+  };
 }
-function uploadCloudSave(silent) {
+if (autoSel) {
+  autoSel.onchange = function () {
+    const cfg = getAutoCloudCfg();
+    cfg.mins = Math.max(1, parseInt(autoSel.value, 10) || 5);
+    saveAutoCloudCfg(cfg);
+    restartAutoCloudTimer();
+    renderAccountModalBody();
+  };
+}
+}
+
+let _autoCloudTimer = null;
+function getAutoCloudCfg() {
+  try {
+    const raw = localStorage.getItem("ro_auto_cloud_cfg");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { enabled: !!parsed.enabled, mins: Math.max(1, parseInt(parsed.mins, 10) || 5) };
+    }
+  } catch (e) {}
+  return { enabled: false, mins: 5 };
+}
+function saveAutoCloudCfg(cfg) {
+  try { localStorage.setItem("ro_auto_cloud_cfg", JSON.stringify(cfg)); } catch (e) {}
+}
+function runScheduledCloudUpload() {
+  const cfg = getAutoCloudCfg();
+  if (!cfg.enabled || !NET.connected || !NET.isGoogle || !NET.uid || typeof state === "undefined") return;
+  const c0 = Array.isArray(state.chars) ? state.chars[0] : null;
+  const localLv = (c0 && c0.baseLv) || 1;
+  const localJob = (c0 && c0.job) || "novice";
+  const cloudLv = (NET.cloudMeta && NET.cloudMeta.c0Lv) || 0;
+  if (localLv <= 1 && localJob === "novice" && cloudLv > 1) {
+    const stEl = document.getElementById("ro-auto-upload-status");
+    if (stEl) stEl.textContent = "🛡️ 防覆蓋保護：偵測到本機為 Lv.1 新開局，已自動跳過上傳（請先下載雲端進度）";
+    return;
+  }
+  uploadCloudSave(true, true);
+}
+function restartAutoCloudTimer() {
+  if (_autoCloudTimer) { clearInterval(_autoCloudTimer); _autoCloudTimer = null; }
+  const cfg = getAutoCloudCfg();
+  if (!cfg.enabled) return;
+  _autoCloudTimer = setInterval(runScheduledCloudUpload, cfg.mins * 60 * 1000);
+}
+restartAutoCloudTimer();
+
+function uploadCloudSave(silent, isAuto) {
 if (!NET.connected || !NET.uid || typeof state === "undefined") {
 if (!silent) alert("尚未連線至伺服器！");
 return;
 }
-if (typeof saveAll === "function") saveAll();
+if (typeof saveAll === "function") saveAll(true);
 const rawJson = localStorage.getItem("ro_idle_v4") || JSON.stringify(state);
+
 const meta = {
 updatedAt: firebase.database.ServerValue.TIMESTAMP,
 nick: getPlayerNick(),
@@ -303,10 +386,19 @@ db.ref("cloud_saves/" + NET.uid).set({
 meta: meta,
 raw: rawJson
 }).then(function () {
-if (!silent) alert("☁️ 雲端存檔上傳成功！換手機或新電腦登入同一帳號即可一鍵下載繼承。");
+if (isAuto) {
+  NET.lastAutoUploadTs = Date.now();
+  if (typeof addLog === "function" && typeof activeIdx !== "undefined") {
+    addLog(activeIdx, "☁️ [定時雲端備份] 已自動將最新進度同步至雲端！", "log-sys");
+  }
+  if (document.getElementById("ro-account-modal")) renderAccountModalBody();
+} else if (!silent) {
+  alert("☁️ 雲端存檔上傳成功！換手機或新電腦登入同一帳號即可一鍵下載繼承。");
+}
 }).catch(function (err) {
 if (!silent) alert("上傳失敗：" + (err.message || err));
 });
+
 }
 function downloadCloudSave() {
 if (!NET.connected || !NET.uid) {
