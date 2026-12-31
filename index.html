@@ -854,13 +854,14 @@ function resetAll() {
 renderUI(); renderLog();
 addLog(0, "系統就緒！", "log-sys");
 </script>
-<script src="3_world_db.js?v=20451231"></script>
-<script src="2_char_skills.js?v=20271231"></script>
-<script src="1_core_ui.js?v=202615831"></script>
+<script src="3_world_db.js"></script>
+<script src="2_char_skills.js"></script>
+<script src="1_core_ui.js"></script>
 <script>
 (function(){
   var h = "https://www.gstatic." + "com/firebasejs/" + "10.14.1/";
-  var list = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js", "4_online_net.js?v=20261231"];
+  var list = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js", "4_online_net.js"];
+
   function next(i){
     if(i >= list.length) return;
     var s = document.createElement("script");

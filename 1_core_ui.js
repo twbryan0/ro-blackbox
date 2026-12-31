@@ -6700,7 +6700,7 @@ function generateVAuctionItems() {
       const ref = rollAuctionRefineLv();
       const baseP = getNpcEquipBasePrice(eq);
       let price = 0;
-      if (ref === 0) {
+
        if (ref === 0) {
         const discMult = 0.50 + Math.random() * 0.40;
         price = Math.max(400, Math.floor(baseP * discMult * 0.8));
