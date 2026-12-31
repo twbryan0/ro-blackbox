@@ -6701,12 +6701,13 @@ function generateVAuctionItems() {
       const baseP = getNpcEquipBasePrice(eq);
       let price = 0;
       if (ref === 0) {
+       if (ref === 0) {
         const discMult = 0.50 + Math.random() * 0.40;
-        price = Math.max(500, Math.floor(baseP * discMult));
+        price = Math.max(400, Math.floor(baseP * discMult * 0.8));
       } else {
         const buildCost = calcCumulativeRefineCost(baseP, ref);
         const rareMult = +(3.0 + Math.random() * 7.0).toFixed(2);
-        price = Math.floor(buildCost * rareMult);
+        price = Math.floor(buildCost * rareMult * 0.8);
       }
 
       items.push({ id: uid, kind: "eq", dbId: eq.id, name: "+" + ref + " " + eq.name, refine: ref, qty: 1, unitPrice: price, desc: "ATK:" + (eq.atk || 0) + " MATK:" + (eq.matk || 0) + " DEF:" + (eq.def || 0) + " 洞:" + (eq.slots || 0) });
@@ -6723,7 +6724,7 @@ function generateVAuctionItems() {
       if (tierTag !== "👑MVP神卡" && (authSetMap.has(cd.name) || (cd.desc && cd.desc.includes("正版套裝")))) {
         tierTag = "✨正版套卡";
       }
-      const price = Math.floor(minP + Math.random() * (maxP - minP));
+      const price = Math.floor((minP + Math.random() * (maxP - minP)) * 0.8);
       items.push({ id: uid, kind: "card", cardId: cd.id, name: cd.name, tierTag: tierTag, qty: 1, unitPrice: price, desc: cd.desc || "卡片" });
 
     } else {
@@ -6734,7 +6735,8 @@ function generateVAuctionItems() {
       }
       const qty = 1 + Math.floor(Math.random() * 100);
       const mult = 0.70 + Math.random() * 0.60;
-      const uPrice = Math.max(1000, Math.floor(chosen.baseUnit * mult));
+      const uPrice = Math.max(800, Math.floor(chosen.baseUnit * mult * 0.8));
+
       const pctDiff = Math.round((mult - 1) * 100);
       const tag = pctDiff <= 0 ? ("比基準便宜 " + Math.abs(pctDiff) + "%") : ("市場搶手 +" + pctDiff + "%");
       items.push({ id: uid, kind: "ore", oreKey: chosen.key, name: chosen.name, qty: qty, unitPrice: uPrice, desc: "單顆價格波動：" + tag + "（支援單買 1 顆或全包）" });
