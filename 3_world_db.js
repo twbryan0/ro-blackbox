@@ -2052,8 +2052,31 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       "岩石龜卡片": { target: "armor", def: 4, mdef: 4, desc: "鎧甲卡: DEF+4, MDEF+4 (原版岩石龜卡)" },
       "水靈龜卡片": { target: "shoes", hp: 300, skillBoost: { names: ["狂擊"], pct: 0.15 }, desc: "鞋子卡: MaxHP+300, 精煉+9以上《狂擊》傷害+15% (原版水靈龜卡)" },
       "火焰龜卡片": { target: "acc", crit: 3, flee: 3, desc: "飾品卡: CRIT+3, 劍士系列裝備時完全迴避+3 (原版火焰龜卡)" },
-      "阿克坦卡片": { target: "armor", def: 12, mdef: 5, desc: "鎧甲卡: 依武器精煉度追加提升DEF, 念屬性耐性-15% (原版阿克坦卡)" }
+      "阿克坦卡片": { target: "armor", def: 12, mdef: 5, desc: "鎧甲卡: 依武器精煉度追加提升DEF, 念屬性耐性-15% (原版阿克坦卡)" },
+      "紙妖卡片": { target: "weapon", crit: 8, atk: 15, critDmgPct: 0.20, attackSpDrain: 1, desc: "武器卡: 暴擊傷害+20%, 每次攻擊時 SP-1 (原版紙妖卡)" },
+      "邪骸浪人卡片": { target: "garment", flee: 20, autoIntimidate: true, desc: "披肩卡: 物理攻擊時 2% 機率自動施展《脅持 Lv.1》; 盜賊系裝備時 FLEE+20 (原版邪骸浪人卡)" },
+      "狂暴野貓卡片": { target: "shoes", flee: 8, luckyDodge: 5, desc: "鞋子卡: AGI+1; 盜賊系列裝備時完全迴避+5 (原版狂暴野貓卡)" },
+      "火忍西怒畢卡片": { target: "acc", flee: 5, aspd: 0.02, desc: "飾品卡: AGI+1 (原版火忍西怒畢卡)" },
+      "舞獅卡片": { target: "acc", flee: 5, crit: 3, desc: "飾品卡: AGI+1, CRIT+3 (原版舞獅卡)" },
+      "瓢蟲卡片": { target: "head_top", def: 1, mdef: 3, desc: "頭飾卡: DEF+1, 對沉默攻擊抗性+20% (原版瓢蟲卡)" },
+      "闇●盜賊卡片": { target: "acc", atk: 10, autoStripArmorLv1: true, desc: "飾品卡: 物理攻擊時有機率自動施展《卸除鎧甲 Lv.1》 (原版闇●盜賊卡)" },
+      "拉鍊熊卡片": { target: "weapon", atk: 30, attackSpDrain: 1, desc: "武器卡: ATK+30; 每次物理攻擊時 SP-1; 商人系列裝備時武器不會受損 (原版拉鍊熊卡)" },
+      "小花豹卡片": { target: "armor", luk: 3, def: 3, desc: "鎧甲卡: LUK+3; 商人系列裝備時鎧甲不會受損 (原版小花豹卡)" },
+      "奈吉鳥卡片": { target: "shoes", str: 1, vit: 1, hp: 150, desc: "鞋子卡: STR+1, VIT+1 (原版奈吉鳥卡)" },
+      "邪惡禮盒卡片": { target: "head_top", luk: 2, giftBoxDrop: true, desc: "頭飾卡: 擊殺魔物時有機率掉落禮物箱 (原版邪惡禮盒卡)" },
+      "兔斯拉卡片": { target: "acc", luk: 2, polymoprhChaos: true, desc: "飾品卡: 物理攻擊時有機率將目標魔物變形並造成混亂重創 (原版兔斯拉卡)" },
+      "摩爾卡片": { target: "head_top", int: 2, mdef: 3, desc: "頭飾卡: INT+2, MDEF+3 (原版摩爾卡)" },
+      "摩卡卡片": { target: "acc", atk: 8, autoBashProc: true, desc: "飾品卡: 物理攻擊時有機率自動施展《狂擊 Lv.1》(習得 Lv.10 則施展 Lv.10) (原版摩卡卡)" },
+      "飛行魔書卡片": { target: "head_top", int: 2, mdef: 1, matk: 12, sp: 60, desc: "頭飾卡: INT+1; 服事系列裝備時再追加 INT+1, MDEF+1 (原版飛行魔書卡)" },
+      "海豹寶寶卡片": { target: "weapon", hit: 10, flee: 3, crit: 9, desc: "武器卡: HIT+10, FLEE+3; 服事系列裝備時對惡魔/不死系 CRIT+9 (原版海豹寶寶卡)" },
+      "甜餅人卡片": { target: "acc", luk: 2, matk: 12, skillBoost: { names: ["神聖之光"], pct: 0.10 }, desc: "飾品卡: LUK+2, 《神聖之光》傷害+10% (原版甜餅人卡)" },
+      "邪惡向日葵卡片": { target: "armor", def: 6, autoBlessingHit: true, desc: "鎧甲卡: 受到物理傷害時 3% 機率自動施展《天使之賜福 Lv.2》(習得 Lv.10 則施展 Lv.10) (原版邪惡向日葵卡)" },
+      "猴桃木卡片": { target: "shield", def: 10, hp: 250, autoHealAttack: true, desc: "盾牌卡: 物理攻擊時 2% 機率自動施展《治癒術 Lv.1》(習得 Lv.10 則施展 Lv.10) (原版猴桃木卡)" },
+      "廢鐵暖爐卡片": { target: "armor", atk: 5, int: 1, def: 10, hp: 300, desc: "鎧甲卡: ATK+5, INT+1 (原版廢鐵暖爐卡)" }
     });
+
+
+
 
     for (const mName in MISSING_OFFICIAL_SET_CARDS) {
       const mc = MISSING_OFFICIAL_SET_CARDS[mName];
@@ -2092,29 +2115,27 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
       "綠貝勒斯卡片": ["🎵詩人/舞孃系五卡套裝"],
       "刺尾蜻蜓卡片": ["🏹弓箭手系五卡套裝", "🎵詩人/舞孃系五卡套裝"],
       "鱷魚人卡片": ["🏹弓箭手系五卡套裝", "🎵詩人/舞孃系五卡套裝"],
-      "飛行魔書卡片": ["✝️服事系五卡套裝"],
-      "甜餅人卡片": ["✝️服事系五卡套裝"],
-      "海豹寶寶卡片": ["✝️服事系五卡套裝"],
+      "飛行魔書卡片": ["✝️服事系五卡套裝", "👊武道家系四卡套裝"],
+      "海豹寶寶卡片": ["✝️服事系五卡套裝", "👊武道家系四卡套裝"],
+      "甜餅人卡片": ["✝️服事系五卡套裝", "👊武道家系四卡套裝"],
       "邪惡向日葵卡片": ["✝️服事系五卡套裝"],
       "猴桃木卡片": ["✝️服事系五卡套裝"],
       "邪骸浪人卡片": ["🗡️盜賊系五卡套裝", "🎭流氓系五卡套裝"],
       "舞獅卡片": ["🗡️盜賊系五卡套裝"],
       "紙妖卡片": ["🗡️盜賊系五卡套裝"],
-      "狂暴野貓卡片": ["🗡️盜賊系五卡套裝"],
-      "火忍西怒畢卡片": ["🗡️盜賊系五卡套裝"],
-      "拉鍊熊卡片": ["💰商人系五卡套裝"],
+      "狂暴野貓卡片": ["🗡️盜賊系五卡套裝", "🎭流氓系五卡套裝"],
+      "火忍西怒畢卡片": ["🗡️盜賊系五卡套裝", "🎭流氓系五卡套裝"],
+      "瓢蟲卡片": ["🎭流氓系五卡套裝"],
+      "闇●盜賊卡片": ["🎭流氓系五卡套裝"],
+      "拉鍊熊卡片": ["💰商人系五卡套裝", "⚗️鍊金術師系五卡套裝"],
+      "小花豹卡片": ["💰商人系五卡套裝", "⚗️鍊金術師系五卡套裝"],
+      "奈吉鳥卡片": ["💰商人系五卡套裝", "⚗️鍊金術師系五卡套裝"],
       "邪惡禮盒卡片": ["💰商人系五卡套裝"],
-      "小花豹卡片": ["💰商人系五卡套裝"],
-      "奈吉鳥卡片": ["💰商人系五卡套裝"],
       "兔斯拉卡片": ["💰商人系五卡套裝"],
+      "摩爾卡片": ["⚗️鍊金術師系五卡套裝"],
+      "摩卡卡片": ["⚗️鍊金術師系五卡套裝"],
       "阿克坦卡片": ["🛡️十字軍四龜套裝"],
-      "七彩大嘴鳥卡片": ["👊武道家系四卡套裝"],
       "廢鐵暖爐卡片": ["👊武道家系四卡套裝"],
-      "赤焰小惡魔卡片": ["👊武道家系四卡套裝", "🎭流氓系五卡套裝"],
-      "吸血蝙蝠卡片": ["👊武道家系四卡套裝"],
-      "希爾隊長卡片": ["🎭流氓系五卡套裝"],
-      "狂暴米洛斯卡片": ["🎭流氓系五卡套裝"],
-      "邪骸弓箭手卡片": ["🎭流氓系五卡套裝"],
       "萬聖魔卡片": ["🌱初心者雙卡套裝"],
       "南瓜魂卡片": ["🌱初心者雙卡套裝"]
     };
@@ -2265,13 +2286,16 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
         "岩石龜卡片", "水靈龜卡片", "火焰龜卡片", "風靈龜卡片", "果樹龜卡片",
         "鳥人哈比卡片", "妖仙女卡片", "銀月魔女卡片", "苗娃佩瑞絲卡片", "米雅畢卡片", "血蝴蝶卡片",
         "虎蜥人卡片", "玩具士兵卡片", "人魚士兵卡片", "綠貝勒斯卡片", "刺尾蜻蜓卡片", "鱷魚人卡片",
-
         "飛行魔書卡片", "甜餅人卡片", "海豹寶寶卡片", "邪惡向日葵卡片", "猴桃木卡片",
         "邪骸浪人卡片", "舞獅卡片", "紙妖卡片", "狂暴野貓卡片", "火忍西怒畢卡片",
+        "瓢蟲卡片", "闇●盜賊卡片",
         "拉鍊熊卡片", "邪惡禮盒卡片", "小花豹卡片", "奈吉鳥卡片", "兔斯拉卡片",
+        "摩爾卡片", "摩卡卡片",
         "阿克坦卡片", "七彩大嘴鳥卡片", "廢鐵暖爐卡片", "赤焰小惡魔卡片", "吸血蝙蝠卡片",
-        "希爾隊長卡片", "狂暴米洛斯卡片", "邪骸弓箭手卡片", "萬聖魔卡片", "南瓜魂卡片"
+
+        "萬聖魔卡片", "南瓜魂卡片"
       ]);
+
 
       window.calcCardDropPct = function (mapKey, cardName, isMvp) {
         const mObj = (typeof MAPS !== "undefined" && MAPS[mapKey]) ? MAPS[mapKey] : fullMaps[mapKey];
@@ -2518,11 +2542,65 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                   mob.curHp -= extraCardDmg;
                 }
 
-
                 // 普攻觸發卡片自動念咒與範圍擴散
                 if (msg.includes("攻擊【")) {
+                  const stThiefRog = typeof getStats === "function" ? getStats(c) : null;
+                  if (stThiefRog && stThiefRog._setAttackSpGain) {
+                    c.sp = Math.min(stThiefRog.maxSp || 50, (c.sp || 0) + stThiefRog._setAttackSpGain);
+                  }
+                  if (stThiefRog && stThiefRog._rogueAutoStripArmor && (!mob._debuffs || (mob._debuffs.divest_armor || 0) <= Date.now()) && Math.random() < 0.05) {
+                    if (!mob._debuffs) mob._debuffs = {};
+                    const hasStripLv5 = (c.skills && (c.skills.divest_armor || 0) >= 5);
+                    mob._debuffs.divest_armor = Date.now() + 20000;
+                    prevAddLogCard(idx, "🎭 【流氓五卡套裝】自動施展《卸除鎧甲 " + (hasStripLv5 ? "Lv.5" : "Lv.1") + "》！目標承受物理傷害 +25% (20秒)！", "log-skill");
+                  }
+                  if (stThiefRog && stThiefRog._alchemistSetBonus && Math.random() < 0.025) {
+                    c._adrenalineBoostUntil = Date.now() + 15000;
+                    prevAddLogCard(idx, "⚗️ 【鍊金五卡套裝】自動施展《速度激發 Lv.1》！15秒內攻擊速度大幅提升！", "log-skill");
+                  }
+                  if (stThiefRog && stThiefRog._monkAutoAngelus && Math.random() < 0.05) {
+                    if (!mob._debuffs) mob._debuffs = {};
+                    mob._debuffs.signum_crucis = Date.now() + 18000;
+                    prevAddLogCard(idx, "👊 【武道家四卡套裝】自動施展《天使之光 Lv.5》！目標防禦力大幅降低 (18秒)！", "log-skill");
+                  }
                   cards.forEach(function (cd) {
+                    if (cd.autoHealAttack && Math.random() < 0.02) {
+                      const stHealM = typeof getStats === "function" ? getStats(c) : c;
+                      const hasHeal10 = (c.skills && (c.skills.heal || 0) >= 10);
+                      const hMult = hasHeal10 ? 7.5 : 2.0;
+                      const hVal = Math.max(100, Math.floor(((c.baseLv || 10) + ((c.stats && c.stats.INT) || 10)) * hMult));
+                      c.hp = Math.min(stHealM.maxHp || 100, (c.hp || 0) + hVal);
+                      prevAddLogCard(idx, "🃏 【猴桃木卡片】自動施展《治癒術 " + (hasHeal10 ? "Lv.10" : "Lv.1") + "》恢復 +" + hVal + " HP！", "log-heal");
+                    }
+
+                    if (cd.autoBashProc && Math.random() < 0.04) {
+                      const hasBash10 = (c.skills && (c.skills.bash || 0) >= 10);
+                      const bashMult = hasBash10 ? 3.5 : 1.3;
+                      const bashD = Math.floor(baseD * bashMult);
+                      mob.curHp -= bashD;
+                      prevAddLogCard(idx, "🃏 【摩卡卡片】自動施展《狂擊 " + (hasBash10 ? "Lv.10" : "Lv.1") + "》造成 " + bashD + " 點重擊傷害！", "log-skill");
+                    }
+                    if (cd.polymoprhChaos && !isMvp && Math.random() < 0.025) {
+                      const polyD = Math.floor(baseD * 1.8);
+                      mob.curHp -= polyD;
+                      prevAddLogCard(idx, "🃏 【兔斯拉卡片】發動魔物變形混亂！造成 " + polyD + " 點額外傷害！", "log-skill");
+                    }
+
+                    if (cd.attackSpDrain && (c.sp || 0) > 0) {
+                      c.sp = Math.max(0, (c.sp || 0) - cd.attackSpDrain);
+                    }
+                    if (cd.autoIntimidate && !(stThiefRog && stThiefRog._sealAutoIntimidate) && !isMvp && Math.random() < 0.02) {
+                      const intimD = Math.floor(baseD * 1.5);
+                      mob.curHp -= intimD;
+                      prevAddLogCard(idx, "🃏 【邪骸浪人卡片】自動施展《脅持 Lv.1》追加 " + intimD + " 點突襲傷害！", "log-skill");
+                    }
+                    if (cd.autoStripArmorLv1 && (!mob._debuffs || (mob._debuffs.divest_armor || 0) <= Date.now()) && Math.random() < 0.03) {
+                      if (!mob._debuffs) mob._debuffs = {};
+                      mob._debuffs.divest_armor = Date.now() + 15000;
+                      prevAddLogCard(idx, "🃏 【闇●盜賊卡片】自動施展《卸除鎧甲 Lv.1》！目標承受物理傷害 +25% (15秒)！", "log-skill");
+                    }
                     if (cd.splashAoe && Array.isArray(mob._packMobs)) {
+
                       const splashD = Math.max(1, Math.floor(baseD * 0.50));
                       mob._packMobs.forEach(function (pm) { if (pm && pm.curHp > 0) pm.curHp -= splashD; });
                     }
@@ -2686,6 +2764,12 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                     c.hp = Math.min(stH.maxHp || 100, (c.hp || 0) + hAmt);
                     prevAddLogCard(idx, "🃏 【" + cd._name + "】受擊自動詠唱《治癒術 Lv.3》恢復 +" + hAmt + " HP！", "log-heal");
                   }
+                  if (cd.autoBlessingHit && Math.random() < 0.03) {
+                    if (!c.activeBuffs) c.activeBuffs = {};
+                    const hasBless10 = (c.skills && (c.skills.blessing || 0) >= 10);
+                    c.activeBuffs.blessing = Date.now() + 30000;
+                    prevAddLogCard(idx, "🃏 【邪惡向日葵卡片】受擊自動施展《天使之賜福 " + (hasBless10 ? "Lv.10" : "Lv.2") + "》！", "log-skill");
+                  }
                   if (cd.uninterruptible && c._mobLockStunUntil) {
                     c._mobLockStunUntil = 0;
                   }
@@ -2693,15 +2777,28 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
                 });
 
                 const stGuardChk = typeof getStats === "function" ? getStats(c) : null;
+                if (stGuardChk && stGuardChk._monkSetBonus && c._mobLockStunUntil) {
+                  c._mobLockStunUntil = 0;
+                }
+                if (stGuardChk && stGuardChk._acolyteSetBonus && (isDemon || isUndead)) {
+                  redMult += 0.30;
+                }
                 if (stGuardChk && stGuardChk._holyArmorGuard && (isDemon || isUndead || mMeta.elem === "暗" || mMeta.elem === "不死")) {
                   redMult += 0.15;
                 }
+
                 if (stGuardChk && stGuardChk._bardAutoTarot && Math.random() < 0.08) {
                   const tDmg = Math.max(50, Math.floor(((stGuardChk.matk || 30) + (stGuardChk.atk || 30)) * 2.2));
                   mob.curHp -= tDmg;
                   mob._stunUntil = Math.max(mob._stunUntil || 0, Date.now() + 2000);
                   prevAddLogCard(idx, "🎵 【詩舞五卡套裝】受擊自動施展《命運的塔羅牌 Lv.2》反擊【" + mName + "】造成 " + tDmg + " 點傷害並震懾定身！", "log-skill");
                 }
+                if (stGuardChk && stGuardChk._merchantPurpleBox && Math.random() < 0.20) {
+                  const reflD = Math.max(80, Math.floor((stGuardChk.atk || 100) * 1.4));
+                  mob.curHp -= reflD;
+                  prevAddLogCard(idx, "🪞 【商人五卡套裝】發動 20% 魔法反射！反彈 " + reflD + " 點魔法傷害！", "log-skill");
+                }
+
 
                 if (redMult > 0) {
                   const saved = Math.floor(rawHit * Math.min(0.75, redMult));
@@ -2910,9 +3007,34 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     const mob = mobs[idx];
     const mobName = mob.name || "";
     if (typeof state !== "undefined" && Array.isArray(state.chars) && state.chars[idx] && typeof getStats === "function") {
-      const killerSt = getStats(state.chars[idx]);
+      const killerChar = state.chars[idx];
+      const killerSt = getStats(killerChar);
+      const killerCards = getCharWornCardList(killerChar);
       if (killerSt && killerSt._setKillRedPot && Math.random() < 0.25) {
         state.potions = (state.potions || 0) + 1;
+      }
+      if (killerCards.some(function (cd) { return cd.giftBoxDrop; }) && Math.random() < 0.06) {
+        const giftZ = Math.floor((800 + (mob.lv || 10) * 35) * (window.RO_ECONOMY ? window.RO_ECONOMY.junkSellMult : 2));
+        state.zeny = (state.zeny || 0) + giftZ;
+        origLogWorld(idx, "🎁 【邪惡禮盒卡片】擊殺掉落【禮物箱】自動開出 " + giftZ.toLocaleString() + " Zeny！", "log-drop");
+      }
+      if (killerSt && killerSt._merchantPurpleBox && Math.random() < 0.05) {
+        const purpZ = Math.floor((2500 + (mob.lv || 10) * 80) * (window.RO_ECONOMY ? window.RO_ECONOMY.junkSellMult : 2));
+        state.zeny = (state.zeny || 0) + purpZ;
+        if (Math.random() < 0.35) {
+          const isOriDrop = Math.random() < 0.5;
+          if (isOriDrop) state.ori = (state.ori || 0) + 1;
+          else state.elu = (state.elu || 0) + 1;
+          origLogWorld(idx, "📦 【商人五卡套裝】擊殺掉落【神秘紫箱】開出 " + purpZ.toLocaleString() + " Zeny ＋【" + (isOriDrop ? "神之金屬" : "鋁") + " ×1】！", "log-drop");
+        } else {
+          origLogWorld(idx, "📦 【商人五卡套裝】擊殺掉落【神秘紫箱】開出 " + purpZ.toLocaleString() + " Zeny！", "log-drop");
+        }
+      }
+      if (killerSt && killerSt._alchemistSetBonus && Math.random() < 0.08) {
+        const brewMat = Math.random() < 0.5 ? "護貝藥" : "植物梗";
+        const matZ = Math.floor(650 * (window.RO_ECONOMY ? window.RO_ECONOMY.junkSellMult : 2));
+        state.zeny = (state.zeny || 0) + matZ;
+        origLogWorld(idx, "🧪 【鍊金五卡套裝】擊殺採集到製藥材料【" + brewMat + "】，自動變現 +" + matZ.toLocaleString() + " Zeny！", "log-drop");
       }
     }
 

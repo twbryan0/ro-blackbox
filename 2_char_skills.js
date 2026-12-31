@@ -6771,6 +6771,15 @@ if (sb.killRedPot) st._setKillRedPot = true;
 if (sb.holyArmor) st._holyArmorGuard = true;
 if (sb.archerAnimal) st._archerAnimalInstakill = true;
 if (sb.bardAutoTarot) st._bardAutoTarot = true;
+if (sb.sealAutoIntimidate) st._sealAutoIntimidate = true;
+if (sb.attackSpGain) st._setAttackSpGain = sb.attackSpGain;
+if (sb.rogueAutoStripArmor) st._rogueAutoStripArmor = true;
+if (sb.merchantPurpleBox) st._merchantPurpleBox = true;
+if (sb.alchemistSetBonus) st._alchemistSetBonus = true;
+if (sb.acolyteSetBonus) st._acolyteSetBonus = true;
+if (sb.monkSetBonus) st._monkSetBonus = true;
+if (sb.autoAngelusAttack) st._monkAutoAngelus = true;
+if (sb.spReducePct > 0) st._spCostReducePct = Math.min(0.50, (st._spCostReducePct || 0) + sb.spReducePct);
 st._setZenyPct = sb.zenyPct;
 st._setDropPct = sb.dropPct;
 st._activeSets = sb.activeList;
@@ -6798,12 +6807,13 @@ const RO_SET_DEFS = [
   { id: "set_mag", name: "🔮 魔法師系六卡正版套裝", kind: "card", members: ["鳥人哈比卡片", "妖仙女卡片", "銀月魔女卡片", "苗娃佩瑞絲卡片", "米雅畢卡片", "血蝴蝶卡片"], bonus: { matk: 95, def: 15, mdef: 15, maxHp: 1500, magicPct: 0.20, mageOnlyMatkPct: 0.06, mageOnlyAspd: 0.08 }, desc: "MATK+95, 雙防+15, MaxHP+1500, 火箭/冰箭/雷擊與全魔法傷害+20%｜【法師系專屬】MATK+6%, 詠唱間隔-0.08s" },
   { id: "set_arc", name: "🏹 弓箭手系五卡正版套裝", kind: "card", members: ["玩具士兵卡片", "虎蜥人卡片", "刺尾蜻蜓卡片", "鱷魚人卡片", "人魚士兵卡片"], bonus: { agi: 5, dex: 3, atk: 65, hit: 35, crit: 12, aspd: 0.08, physPct: 0.20, archerOnlyAnimalBonus: true }, desc: "AGI+5, DEX+3, ATK+65, Hit+35, Crit+12%, 遠距離物理傷害+20%, 必中誘導攻擊+20%｜【弓箭手系專屬】擊殺動物系經驗+5%, 攻擊機率使動物系瀕死" },
   { id: "set_brd", name: "🎵 詩人／舞孃系五卡正版套裝", kind: "card", members: ["玩具士兵卡片", "虎蜥人卡片", "刺尾蜻蜓卡片", "鱷魚人卡片", "綠貝勒斯卡片"], bonus: { dex: 5, atk: 65, matk: 65, maxHp: 1500, physPct: 0.20, magicPct: 0.15, bardOnlyAutoTarot: true }, desc: "DEX+5, ATK/MATK+65, MaxHP+1500, 《奧義箭亂舞》傷害+15%, 《樂器攻擊》《纏箭投擲》傷害+20%｜【詩舞系專屬】受物理攻擊機率自動施展《命運的塔羅牌 Lv.2》" },
-  { id: "set_aco", name: "✝️ 服事系五卡正版套裝", kind: "card", members: ["飛行魔書卡片", "甜餅人卡片", "海豹寶寶卡片", "邪惡向日葵卡片", "猴桃木卡片"], bonus: { matk: 65, maxSp: 900, def: 15, mdef: 15, healPct: 0.30 }, desc: "VIT+10, 詠唱時間-10%, SP消耗-10%, 治療量+30% (原版服事套卡)" },
-  { id: "set_mnk", name: "👊 武道家系四卡正版套裝", kind: "card", members: ["七彩大嘴鳥卡片", "廢鐵暖爐卡片", "赤焰小惡魔卡片", "吸血蝙蝠卡片"], bonus: { atk: 70, maxSp: 600, crit: 12, physPct: 0.15 }, desc: "STR+3, MaxSP+600, 猛龍誇強/阿修羅霸凰拳傷害+15% (原版武道家套卡)" },
-  { id: "set_thf", name: "🗡️ 盜賊系五卡正版套裝", kind: "card", members: ["邪骸浪人卡片", "舞獅卡片", "紙妖卡片", "狂暴野貓卡片", "火忍西怒畢卡片"], bonus: { atk: 60, flee: 35, crit: 18, aspd: 0.08, physPct: 0.15 }, desc: "STR+5, AGI+5, 攻速與移動速度提升, 技能SP消耗-20% (原版盜賊套卡)" },
-  { id: "set_rog", name: "🎭 流氓系五卡正版套裝", kind: "card", members: ["邪骸浪人卡片", "希爾隊長卡片", "狂暴米洛斯卡片", "邪骸弓箭手卡片", "赤焰小惡魔卡片"], bonus: { atk: 70, flee: 30, hit: 25, aspd: 0.08, physPct: 0.15 }, desc: "STR+6, AGI+4, 攻速提升, 背刺/二連矢傷害+15% (原版流氓套卡)" },
-  { id: "set_mer", name: "💰 商人系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "邪惡禮盒卡片", "小花豹卡片", "奈吉鳥卡片", "兔斯拉卡片"], bonus: { atk: 65, crit: 12, zenyPct: 0.45, dropPct: 0.30 }, desc: "LUK+10, 金錢攻擊傷害+20%, 打怪Zeny+45%, 掉寶率+30% (原版商人套卡)" },
-  { id: "set_nov", name: "🌱 初心者雙卡正版套裝", kind: "card", members: ["萬聖魔卡片", "南瓜魂卡片"], bonus: { atk: 35, maxHp: 600, maxSp: 200 }, desc: "VIT+4, MaxHP+600, MaxSP+200, 對不死與惡魔系傷害+20% (原版初心者套卡)" },
+  { id: "set_aco", name: "✝️ 服事系五卡正版套裝", kind: "card", members: ["飛行魔書卡片", "海豹寶寶卡片", "甜餅人卡片", "邪惡向日葵卡片", "猴桃木卡片"], bonus: { vit: 10, matk: 55, hp: 1000, healPct: 0.25, aspd: 0.06, spReducePct: 0.10, acolyteOnlyBonus: true }, desc: "VIT+10, MATK+55, 治療量+25%, 變動詠唱-10%, 技能SP消耗-10%｜【服事系專屬】惡魔/不死系減傷30%＆擊殺經驗+5%" },
+  { id: "set_mnk", name: "👊 武道家系四卡正版套裝", kind: "card", members: ["飛行魔書卡片", "海豹寶寶卡片", "甜餅人卡片", "廢鐵暖爐卡片"], bonus: { str: 3, int: 1, atk: 65, sp: 80, crit: 12, physPct: 0.15, autoAngelusAttack: true, monkOnlyBonus: true }, desc: "STR+3, INT+1, ATK+65, MaxSP+80, 《阿修羅霸凰拳》與物理技能+15%, 普攻機率施展《天使之光 Lv.5》｜【武道家專屬】SP消耗-10%＆詠唱防斷詠" },
+  { id: "set_thf", name: "🗡️ 盜賊系五卡正版套裝", kind: "card", members: ["紙妖卡片", "邪骸浪人卡片", "狂暴野貓卡片", "火忍西怒畢卡片", "舞獅卡片"], bonus: { str: 5, agi: 5, atk: 60, flee: 35, crit: 18, aspd: 0.08, physPct: 0.15, attackSpGain: 1, sealAutoIntimidate: true, thiefOnlySpReduce: 0.20 }, desc: "STR+5, AGI+5, ATK+60, Flee+35, Crit+18%, 攻速-0.08s, 物理技能+15%, 普攻回魔+1 SP, 封印自動脅持｜【盜賊系專屬】技能SP消耗-20%" },
+  { id: "set_rog", name: "🎭 流氓系五卡正版套裝", kind: "card", members: ["瓢蟲卡片", "邪骸浪人卡片", "狂暴野貓卡片", "火忍西怒畢卡片", "闇●盜賊卡片"], bonus: { str: 6, agi: 4, atk: 70, flee: 30, hit: 25, aspd: 0.08, physPct: 0.15, sealAutoIntimidate: true, rogueAutoStripArmor: true, rogueOnlySpReduce: 0.20 }, desc: "STR+6, AGI+4, ATK+70, Flee+30, Hit+25, 攻速-0.08s, 《背刺》與物理技能+15%, 普攻機率自動施展《卸除鎧甲 Lv.5》, 封印自動脅持｜【流氓系專屬】技能SP消耗-20%" },
+  { id: "set_mer", name: "💰 商人系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "小花豹卡片", "奈吉鳥卡片", "邪惡禮盒卡片", "兔斯拉卡片"], bonus: { luk: 10, atk: 75, hp: 1200, zenyPct: 0.15, physPct: 0.20, attackSpGain: 2, merchantOnlyPurpleBox: true }, desc: "LUK+10, ATK+75, MaxHP+1200, Zeny+15%, 《金錢攻擊》與物理技能+20%, 普攻回魔+2 SP (淨賺+1)｜【商人系專屬】擊殺機率掉神秘紫箱＆20%反射魔法" },
+  { id: "set_alc", name: "⚗️ 鍊金術師系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "小花豹卡片", "奈吉鳥卡片", "摩爾卡片", "摩卡卡片"], bonus: { str: 4, int: 4, atk: 70, hp: 1200, sp: 180, physPct: 0.20, attackSpGain: 1, alchemistOnlyBonus: true }, desc: "STR+4, INT+4, ATK+70, MaxHP/SP+7%, 《金錢攻擊》與物理技能+20%, 普攻回魔+1 SP｜【鍊金專屬】普攻機率自動施展《速度激發》＆擊殺掉護貝藥/植物梗" },
+  { id: "set_nov", name: "🌱 初心者雙卡正版套裝", kind: "card", members: ["波利卡片", "瘋兔卡片"], bonus: { atk: 25, hp: 350, flee: 15, crit: 8 }, desc: "全素質+2, 早期開荒最愛雙卡組合" }
 
   { id: "set_valk", name: "👑 巴基力神裝套裝", kind: "eq", members: ["巴基力亞鋼盾", "巴基力鎧甲", "巴基力斗篷"], bonus: { atk: 80, matk: 80, def: 35, mdef: 35, maxHp: 5000 }, desc: "ATK/MATK+80, 雙防+35, MaxHP+5000" },
   { id: "set_diab", name: "😈 魔王夢羅克套裝", kind: "eq", members: ["魔王的外袍", "魔王戰甲", "魔王的戒指"], bonus: { atk: 110, matk: 110, crit: 18, hit: 35, allDmgPct: 0.20 }, desc: "ATK/MATK+110, Crit+18%, Hit+35, 全傷害+20%" },
@@ -6872,8 +6882,38 @@ window.evalCharSetBonuses = function (c) {
       if (isBardDancerLine && b.bardOnlyAutoTarot) {
         res.bardAutoTarot = true;
       }
+      const isThiefLine = ["thief", "assassin", "assassin_cross", "guillotine_cross", "shadow_cross"].includes(c.job);
+      if (isThiefLine && b.thiefOnlySpReduce) {
+        res.spReducePct = (res.spReducePct || 0) + b.thiefOnlySpReduce;
+      }
+      const isRogueLine = ["rogue", "stalker", "shadow_chaser", "abyss_chaser"].includes(c.job);
+      if (isRogueLine && b.rogueOnlySpReduce) {
+        res.spReducePct = (res.spReducePct || 0) + b.rogueOnlySpReduce;
+      }
+      const isMerchantLine = ["merchant", "blacksmith", "alchemist", "whitesmith", "creator", "mechanic", "genetic", "meister", "biolo"].includes(c.job);
+      if (isMerchantLine && b.merchantOnlyPurpleBox) {
+        res.merchantPurpleBox = true;
+      }
+      const isAlchemistLine = ["alchemist", "creator", "genetic", "biolo"].includes(c.job);
+      if (isAlchemistLine && b.alchemistOnlyBonus) {
+        res.alchemistSetBonus = true;
+      }
+      const isAcolytePriestLine = ["acolyte", "priest", "high_priest", "arch_bishop", "cardinal"].includes(c.job);
+      if (isAcolytePriestLine && b.acolyteOnlyBonus) {
+        res.acolyteSetBonus = true;
+      }
+      const isMonkLine = ["monk", "champion", "sura", "inquisitor"].includes(c.job);
+      if (isMonkLine && b.monkOnlyBonus) {
+        res.monkSetBonus = true;
+        res.spReducePct = (res.spReducePct || 0) + 0.10;
+      }
+      if (b.sealAutoIntimidate) res.sealAutoIntimidate = true;
+      if (b.attackSpGain) res.attackSpGain = (res.attackSpGain || 0) + b.attackSpGain;
+      if (b.rogueAutoStripArmor) res.rogueAutoStripArmor = true;
 
       const isMageLine = ["mage", "wizard", "sage", "high_wizard", "professor", "warlock", "sorcerer", "arch_mage", "elemental_master"].includes(c.job);
+
+
       if (isMageLine) {
         if (b.mageOnlyMatkPct) res.mageMatkPct = (res.mageMatkPct || 0) + b.mageOnlyMatkPct;
         if (b.mageOnlyAspd) res.aspd += b.mageOnlyAspd;
