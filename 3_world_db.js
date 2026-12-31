@@ -6,7 +6,7 @@
 
   // ==================== 零、全遊戲統一經濟與掉落倍率設定中心（以後只改這裡） ====================
   window.RO_ECONOMY = {
-    zenyDropMult: 3.5,      // 魔物直接掉落 Zeny 倍率（線上主目標 / 怪群清怪 / 離線掛機共用）
+    zenyDropMult: 2.0,      // 魔物直接掉落 Zeny 倍率（線上主目標 / 怪群清怪 / 離線掛機共用）
     junkSellMult: 2.0,      // 多樣材料與雜物自動變現倍率
     merchantBuyRate: 0.8,   // 隊伍含商人時向 NPC 買東西折扣（0.8 = 8折）
     merchantSellRate: 1.24  // 隊伍含商人時賣東西給 NPC 加成（1.24 = +24%）
@@ -709,7 +709,8 @@ const fullMaps = {
       { name: "慰勞者", size: "中", hp: 56500, atk: 1260, exp: 27800, jexp: 20850, zeny: 15600, drop: "神之金屬", card: "慰勞者卡片", eq: ["熾天使花冠"] },
       { name: "執行者", size: "大", hp: 58500, atk: 1300, exp: 28800, jexp: 21600, zeny: 16200, drop: "神之金屬", card: "執行者卡片", eq: ["紫電雙手劍"] },
       { name: "天怒天使", size: "大", hp: 61000, atk: 1350, exp: 30200, jexp: 22650, zeny: 16900, drop: "神之金屬", card: "天怒天使卡片", eq: ["魔王戰甲"] },
-      { name: "蘭特克力斯(MVP)", size: "大", hp: 135000, atk: 1650, exp: 62000, jexp: 46500, zeny: 34000, drop: "神之金屬", card: "蘭特克力斯卡片", eq: ["魔王戰甲", "巴基力斗篷", "赤焰小惡魔戒指"] }
+      { name: "蘭特克力斯(MVP)", size: "大", hp: 135000, atk: 1650, exp: 62000, jexp: 46500, zeny: 34000, drop: "神之金屬", card: "蘭特克力斯卡片", eq: ["巴基力頭具", "巴基力長靴", "巴基力斗篷", "魔王戰甲", "赤焰小惡魔戒指"] }
+
       ] },
 
       tha_t12: { name: "達納托斯之塔頂層 (Lv.148~165)", mobs: [
@@ -1107,7 +1108,9 @@ const fullMaps = {
     "毀滅之杖": { type: "equip", slot: "rHand", twoHand: true, atk: 60, matk: 210, magicPct: 0.15, slots: 2, specialDesc: "【正版詞條】魔法技能傷害+15%" },
     "薔薇鋼盾": { type: "equip", slot: "lHand", def: 28, hp: 600, resBoss: 0.10, slots: 1, specialDesc: "【正版詞條】BOSS級魔物減傷+10%，MaxHP+600" },
     "魔王的外袍": { type: "equip", slot: "armor", def: 32, hp: 1200, matk: 25, magicPct: 0.08, slots: 1, specialDesc: "【正版詞條】MaxHP+1200，魔法傷害+8%，搭配魔王套裝全傷+20%" },
-    "巴基力鎧甲": { type: "equip", slot: "armor", def: 38, hp: 1500, atk: 25, resAll: 0.08, slots: 1, specialDesc: "【正版詞條】永不損壞，全屬性減傷+8%，搭配巴基力套裝雙攻+80" },
+    "巴基力頭具": { type: "equip", slot: "headTop", def: 12, mdef: 5, atk: 15, matk: 15, slots: 1, specialDesc: "【正版詞條】MDEF+5，永不損壞，搭配巴基力五件套裝雙攻+120" },
+    "巴基力鎧甲": { type: "equip", slot: "armor", def: 38, hp: 1500, atk: 25, resAll: 0.08, slots: 1, specialDesc: "【正版詞條】永不損壞，全屬性減傷+8%，搭配巴基力五件套裝雙攻+120" },
+    "巴基力長靴": { type: "equip", slot: "shoes", def: 18, hp: 1200, sp: 150, hpPct: 0.10, spPct: 0.10, slots: 1, specialDesc: "【正版詞條】永不損壞，MaxHP/MaxSP+10%，搭配巴基力五件套裝雙攻+120" },
     "代批之斗篷": { type: "equip", slot: "garment", def: 18, flee: 20, hp: 500, resNeutral: 0.10, slots: 1, specialDesc: "【正版詞條】無屬性減傷+10%，FLEE+20" },
     "變形長靴": { type: "equip", slot: "shoes", def: 16, hp: 800, hpPct: 0.10, spPct: 0.10, flee: 10, slots: 1, specialDesc: "【正版詞條】MaxHP+10%，MaxSP+10%" },
     "魔王的戒指": { type: "equip", slot: "acc", atk: 22, matk: 22, crit: 5, allDmgPct: 0.06, slots: 1, specialDesc: "【正版詞條】物理/魔法傷害+6%，搭配魔王套裝全傷+20%" },
@@ -1141,7 +1144,7 @@ const fullMaps = {
     "暴徒領巾": { type: "equip", slot: "headLow", atk: 30, matk: 30, crit: 12, critDmgPct: 0.20, slots: 0, specialDesc: "【正版詞條】暴擊傷害+20%，ATK/MATK+30" },
     "白銀神盾": { type: "equip", slot: "lHand", def: 38, hp: 1200, resAll: 0.10, slots: 1, specialDesc: "【正版詞條】全屬性/種族減傷+10%，MaxHP+1200" },
     "魔王戰甲": { type: "equip", slot: "armor", def: 48, hp: 2500, atk: 40, matk: 40, allDmgPct: 0.10, slots: 1, specialDesc: "【正版詞條】MaxHP+2500，物理/魔法傷害+10%" },
-    "巴基力斗篷": { type: "equip", slot: "garment", def: 24, flee: 30, crit: 10, critDmgPct: 0.12, slots: 1, specialDesc: "【正版詞條】暴擊傷害+12%，FLEE+30" },
+    "巴基力斗篷": { type: "equip", slot: "garment", def: 24, flee: 30, crit: 10, critDmgPct: 0.12, slots: 1, specialDesc: "【正版詞條】永不損壞，暴擊傷害+12%，FLEE+30，搭配巴基力五件套裝雙攻+120" },
     "時光幸運靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, crit: 15, atk: 25, critDmgPct: 0.25, slots: 1, specialDesc: "【正版詞條】暴擊傷害+25%，CRIT+15，MaxHP+1500" },
     "時光靈巧靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, hit: 25, matk: 25, rangedPct: 0.10, magicPct: 0.10, slots: 1, specialDesc: "【正版詞條】遠距離物傷+10%，魔法技能+10%，HIT+25" },
     "赤焰小惡魔戒指": { type: "equip", slot: "acc", atk: 38, matk: 38, crit: 10, hit: 15, allDmgPct: 0.10, slots: 1, specialDesc: "【正版詞條】物理/魔法傷害+10%，CRIT+10" },
@@ -2845,7 +2848,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     "巴風特(MVP)": ["狂擊之劍", "惡魔小翅膀"],
     "黑暗之王(MVP)": ["大巫師之杖", "魔王的外袍"],
     "雙子星-S58(MVP)": ["電子吉他", "專家戒指"],
-    "蘭特克力斯(MVP)": ["奧丁神殿王冠", "墮落天使羽翼耳飾", "帝國聖槍"],
+    "蘭特克力斯(MVP)": ["巴基力頭具", "巴基力長靴", "奧丁神殿王冠", "墮落天使羽翼耳飾", "帝國聖槍"],
     "首領憎恨天使": ["達納托斯記憶徽章", "帝國聖盾"],
     "魔劍士 達納托斯的記憶(MVP)": ["天龍巨劍", "達納托斯記憶徽章", "墮落天使斗篷"],
     "狂暴死靈法師": ["元素支配者法典"],
@@ -3446,7 +3449,7 @@ modal.appendChild(card);
               { id: "set_aco", name: "✝️ 服事／武僧系聖裁套裝卡", kind: "card", members: ["闇神官卡片", "邪骸戰俘卡片", "狂暴殭屍卡片", "瑞比歐卡片", "黑狐卡片"], bonus: { atk: 75, matk: 75, maxHp: 4000, healPct: 0.30 }, desc: "ATK/MATK+75, MaxHP+4000, 治療量+30%" },
               { id: "set_thf", name: "🗡️ 盜賊系暗影套裝卡", kind: "card", members: ["海葵卡片", "黑蛇卡片", "白幽靈卡片", "忍蜥卡片", "小丑卡片"], bonus: { atk: 90, flee: 45, crit: 22, aspd: 0.10 }, desc: "ATK+90, Flee+45, Crit+22%, 攻速-0.10s" },
               { id: "set_mer", name: "💰 商人系黃金套裝卡", kind: "card", members: ["拉鍊熊卡片", "甜餅人卡片", "邪骸礦工卡片", "豹貓卡片", "邪惡禮盒卡片"], bonus: { atk: 80, matk: 80, zenyPct: 0.45, dropPct: 0.30 }, desc: "ATK/MATK+80, 打怪Zeny+45%, 掉寶率+30%" },
-              { id: "set_valk", name: "👑 巴基力神裝套裝", kind: "eq", members: ["巴基力亞鋼盾", "巴基力鎧甲", "巴基力斗篷"], bonus: { atk: 80, matk: 80, def: 35, mdef: 35, maxHp: 5000 }, desc: "ATK/MATK+80, 雙防+35, MaxHP+5000" },
+              { id: "set_valk", name: "👑 巴基力五件神裝套裝", kind: "eq", members: ["巴基力頭具", "巴基力鎧甲", "巴基力亞鋼盾", "巴基力斗篷", "巴基力長靴"], bonus: { atk: 120, matk: 120, def: 45, mdef: 45, maxHp: 8000, maxSp: 800, allDmgPct: 0.15 }, desc: "ATK/MATK+120, 雙防+45, MaxHP+8000, MaxSP+800, 全傷害+15%" },
               { id: "set_diab", name: "😈 魔王夢羅克套裝", kind: "eq", members: ["魔王的外袍", "魔王戰甲", "魔王的戒指"], bonus: { atk: 110, matk: 110, crit: 18, hit: 35, allDmgPct: 0.20 }, desc: "ATK/MATK+110, Crit+18%, Hit+35, 全傷害+20%" },
               { id: "set_bio", name: "🧪 生體實驗室六人組全套卡", kind: "card", members: ["艾勒梅斯卡片", "迪文卡片", "凱特莉娜卡片", "瑪嘉雷特卡片", "哈沃得卡片", "賽依連MVP卡片"], bonus: { atk: 200, matk: 200, maxHp: 8000, allDmgPct: 0.30 }, desc: "ATK/MATK+200, MaxHP+8000, 全技能傷害+30%" },
               { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
@@ -3650,6 +3653,7 @@ window.ARROW_DB = [
     "防風鏡":     { def: 2,  reqLv: 1,  fams: ["archer","thief","merchant"], label: "弓箭手/盜賊/商人系" },
     "望遠鏡":     { def: 2,  reqLv: 1,  fams: ["archer","thief","merchant"], label: "弓箭手/盜賊/商人系" },
 "鐵釘口罩":   { def: 1,  reqLv: 50, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"巴基力頭具": { def: 12, reqLv: 1,  reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "太陽神頭盔": { def: 12, reqLv: 70, fams: ["sword","merchant"], label: "劍士/商人系" },
 "天使羽翼耳飾":{ def: 1, reqLv: 70, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
 "惡魔小翅膀": { def: 1,  reqLv: 70, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
@@ -3684,6 +3688,7 @@ window.ARROW_DB = [
 "尼芙菲姆幽冥披風":{ def: 42, reqLv: 180, reqTier: 4, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業專屬" },
 "長靴":       { def: 16, reqLv: 1,  fams: ["sword","archer","thief","merchant"], label: "劍士/弓箭手/盜賊/商人系" },
 "戰士長靴":   { def: 20, reqLv: 40, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"巴基力長靴": { def: 18, reqLv: 1,  reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "變形長靴":   { def: 13, reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "潮汐戰靴":   { def: 13, reqLv: 55, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "時光幸運靴": { def: 22, reqLv: 100, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
