@@ -5945,13 +5945,14 @@ modal.appendChild(card);
 function getBaseRefineRate(curRef) {
 const nextLv = curRef + 1;
 
-if (nextLv <= 10) return 1.00;
-if (nextLv <= 15) return 0.80;
-if (nextLv <= 20) return 0.60;
-if (nextLv <= 25) return 0.40;
-if (nextLv <= 30) return 0.30;
-return 0.10;
+if (nextLv <= 4) return 1.00;   // +1 ~ +4 安定值 100%
+if (nextLv <= 7) return 0.80;   // +5 ~ +7：一般80%（搭配1~2階濃縮可達100%）
+if (nextLv <= 10) return 0.55;  // +8 ~ +10：一般55%（搭配3~5階濃縮可達85%~100%且不碎）
+if (nextLv <= 13) return 0.35;  // +11 ~ +13：一般35%（搭配4~5階濃縮可達75%~85%）
+if (nextLv <= 16) return 0.20;  // +14 ~ +16：一般20%（搭配5階濃縮可達70%）
+return 0.10;                    // +17 ~ +20：一般10%（搭配5階濃縮+神工匠最高75%）
 }
+
 function getSmithRefineBonus() {
 if (typeof state === "undefined" || !Array.isArray(state.chars)) return { lv: 0, bonus: 0 };
 let maxLv = 0;
@@ -5995,8 +5996,9 @@ const modal = document.getElementById("ro-refine-modal");
 if (!modal || typeof state === "undefined") return;
 const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
 if (!item) return;
+const MAX_REFINE_LV = 20;
 const curRef = item.refine || 0;
-if (curRef >= 99) { alert("此裝備已達精煉上限 +99！"); return; }
+if (curRef >= MAX_REFINE_LV) { alert("此裝備已達正版精煉上限 +" + MAX_REFINE_LV + "！"); return; }
 const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
 const isWep = db && db.slot === "weapon";
 const cleanName = db ? db.name : item.dbId;
@@ -6006,7 +6008,7 @@ const maxStack = Math.max(1, stackList.length);
 
 if (refineBatchState.count > maxStack) refineBatchState.count = maxStack;
 if (refineBatchState.count < 1) refineBatchState.count = 1;
-if (refineBatchState.targetRef <= curRef) refineBatchState.targetRef = Math.min(99, curRef + 1);
+if (refineBatchState.targetRef <= curRef || refineBatchState.targetRef > MAX_REFINE_LV) refineBatchState.targetRef = Math.min(MAX_REFINE_LV, curRef + 1);
 
 const baseRate = getBaseRefineRate(curRef);
 const smith = getSmithRefineBonus();
@@ -6036,9 +6038,10 @@ if (refineBatchState.showHelp) {
     "2️⃣ <b>模式 A：批量衝刺（N 件一起衝到 +XX）</b>：從倉庫同規格堆疊中取出 <b>N 件</b>，全部衝到目標 <b>+XX</b>（或碎裂 / 礦石與 Zeny 用盡）為止。<br>" +
     "3️⃣ <b>模式 B：保底停手（不管幾件，出 1 件 +XX 就停）</b>：投入最多 <b>N 件</b> 作為備品，只要場上<b>有任意 1 件率先成功衝上 +XX</b>，立刻停手並保留剩餘未爆的裝備與礦石！<br>" +
     "4️⃣ <b>推進順序策略（批次時可選）</b>：<br>" +
-    "　• <b>⚖️ 齊頭式平推（最低先衝，推薦）</b>：系統永遠挑場上目前<b>精煉值最低</b>的那一件先敲（例如先把整批都拉到 +10，接著拿第一把 +10 點 +11；若成功變 +11 就改點下一把 +10，若失敗掉級也會優先補回同起跑線，全體站上 +11 後才統一往 +12 推進）。<br>" +
+    "　• <b>⚖️ 齊頭式平推（最低先衝，推薦）</b>：系統永遠挑場上目前<b>精煉值最低</b>的那一件先敲（例如先把整批都拉到 +4 安定值，接著拿第一把 +4 點 +5；若成功變 +5 就改點下一把 +4，若失敗掉級也會優先補回同起跑線，全體站上 +5 後才統一往 +6 推進，最高至 +20）。<br>" +
     "　• <b>🎯 單件死磕到底</b>：專心只敲第 1 件直到達標 +XX 或爆掉，才換下一件。<br>" +
-    "5️⃣ <b>省礦策略</b>：因 +0 ➔ +10 基礎成功率本來就是 100%，勾選後在 +10 前會自動優先消耗一般神金／鋁，達 +10 以上才動用你點擊的高階濃縮礦石。";
+    "5️⃣ <b>省礦策略</b>：因 +0 ➔ +4 安定值基礎成功率本來就是 100%，勾選後在 +4 前會自動優先消耗一般神金／鋁，達 +4 以上才動用你點擊的高階濃縮礦石。";
+
   modal.appendChild(helpBox);
 }
 
@@ -6098,14 +6101,14 @@ if (refineBatchState.mode !== "single") {
     cntInp.value = maxStack;
   };
 
-  paramRow.append(cntInp, allCntBtn, mk("span", "color:#e2e8f0;margin-left:4px;", "目標精煉：+"));
+    paramRow.append(cntInp, allCntBtn, mk("span", "color:#e2e8f0;margin-left:4px;", "目標精煉：+"));
   const tarInp = mk("input", "width:50px;background:#0f172a;color:#fbbf24;border:1px solid #f59e0b;border-radius:4px;padding:2px 4px;text-align:center;font-weight:bold;");
   tarInp.type = "number";
   tarInp.min = curRef + 1;
-  tarInp.max = 99;
+  tarInp.max = MAX_REFINE_LV;
   tarInp.value = refineBatchState.targetRef;
   tarInp.onchange = function () {
-    refineBatchState.targetRef = Math.max(curRef + 1, Math.min(99, Math.floor(Number(tarInp.value) || (curRef + 1))));
+    refineBatchState.targetRef = Math.max(curRef + 1, Math.min(MAX_REFINE_LV, Math.floor(Number(tarInp.value) || (curRef + 1))));
     tarInp.value = refineBatchState.targetRef;
   };
   paramRow.appendChild(tarInp);
@@ -6137,7 +6140,7 @@ if (refineBatchState.mode !== "single") {
   saveOreChk.onchange = function () {
     refineBatchState.saveOreBelow10 = saveOreChk.checked;
   };
-  saveOreLbl.append(saveOreChk, mk("span", "", "💡 +10 前自動優先使用一般礦石（100%必過不浪費濃縮礦）"));
+  saveOreLbl.append(saveOreChk, mk("span", "", "💡 安定值 +4 前自動優先使用一般礦石（100%必過不浪費濃縮礦）"));
   batchBox.appendChild(saveOreLbl);
 }
 modal.appendChild(batchBox);
@@ -6159,7 +6162,8 @@ const failDesc = oc.brk > 0
 : ("失敗：0%碎裂(不碎) / " + Math.round(oc.dwn * 100) + "%扣1~3級 / " + Math.round(oc.kep * 100) + "%保持");
 left.appendChild(mk("div", "color:#94a3b8;", failDesc));
 const isBatch = refineBatchState.mode !== "single";
-const canUseBaseBelow10 = isBatch && refineBatchState.saveOreBelow10 && curRef < 10 && (state[isWep ? "ori" : "elu"] || 0) > 0;
+const canUseBaseBelow10 = isBatch && refineBatchState.saveOreBelow10 && curRef < 4 && (state[isWep ? "ori" : "elu"] || 0) > 0;
+
 const noStock = stock <= 0 && !canUseBaseBelow10;
 const noZeny = (state.zeny || 0) < zCost;
 const isDisabled = noStock || noZeny;
@@ -6190,7 +6194,7 @@ const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.i
 const isWep = db && db.slot === "weapon";
 const cleanName = db ? db.name : baseItem.dbId;
 const startRef = baseItem.refine || 0;
-const targetRef = Math.max(startRef + 1, Math.min(99, refineBatchState.targetRef));
+const targetRef = Math.max(startRef + 1, Math.min(20, refineBatchState.targetRef));
 const stackAll = getSameStackEquipList(baseItem);
 const takeN = Math.max(1, Math.min(stackAll.length, refineBatchState.count));
 let candidates = stackAll.slice(0, takeN);
@@ -6230,7 +6234,7 @@ break;
 let useTier = tier;
 let useKey = mainOreKey;
 let useName = mainOreName;
-if (refineBatchState.saveOreBelow10 && curLv < 10 && tier > 0 && (state[baseOreKey] || 0) > 0) {
+if (refineBatchState.saveOreBelow10 && curLv < 4 && tier > 0 && (state[baseOreKey] || 0) > 0) {
 useTier = 0;
 useKey = baseOreKey;
 useName = isWep ? "一般神之金屬" : "一般鋁";
@@ -6285,10 +6289,10 @@ reachedCnt > 0 ? "log-sys" : "log-dmg"
 }
 saveAll();
 renderUI();
-const nextAlive = candidates.find(function (it) { return state.invEq.includes(it) && (it.refine || 0) < 99; }) ||
+const nextAlive = candidates.find(function (it) { return state.invEq.includes(it) && (it.refine || 0) < 20; }) ||
 state.invEq.find(function (it) {
 const d = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === it.dbId; }) : null;
-return (d ? d.name : it.dbId) === cleanName && (it.refine || 0) < 99;
+return (d ? d.name : it.dbId) === cleanName && (it.refine || 0) < 20;
 });
 if (nextAlive) {
 window._openRefineWorkshopModal(nextAlive.uid);
@@ -6299,7 +6303,8 @@ if (modal) modal.style.display = "none";
 };
 window._execRefineWithOre = function (uid, tier) {
 const item = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
-if (!item || (item.refine || 0) >= 99) return;
+if (!item || (item.refine || 0) >= 20) return;
+
 const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (x) { return x.id === item.dbId; }) : null;
 const isWep = db && db.slot === "weapon";
 const tObj = tier === 0 ? null : ORE_TIERS[tier - 1];
@@ -6656,13 +6661,12 @@ function calcCumulativeRefineCost(baseEqPrice, refLv) {
 function rollAuctionRefineLv() {
   const r = Math.random() * 100;
   if (r < 45) return 0;
-  if (r < 73) return 1 + Math.floor(Math.random() * 10);
-  if (r < 88) return 11 + Math.floor(Math.random() * 10);
-  if (r < 95) return 21 + Math.floor(Math.random() * 10);
-  if (r < 98.5) return 31 + Math.floor(Math.random() * 30);
-  if (r < 99.7) return 61 + Math.floor(Math.random() * 25);
-  return 86 + Math.floor(Math.random() * 14);
+  if (r < 75) return 1 + Math.floor(Math.random() * 4);   // +1 ~ +4 安定精煉
+  if (r < 90) return 5 + Math.floor(Math.random() * 6);   // +5 ~ +10 中高精煉
+  if (r < 97) return 11 + Math.floor(Math.random() * 5);  // +11 ~ +15 高階濃縮精煉
+  return 16 + Math.floor(Math.random() * 5);              // +16 ~ +20 頂級神裝精煉
 }
+
 function generateVAuctionItems() {
   const items = [];
   const eqPool = (typeof EQ_DB !== "undefined" && Array.isArray(EQ_DB)) ? EQ_DB : [];
