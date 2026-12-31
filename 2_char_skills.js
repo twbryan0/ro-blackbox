@@ -6814,11 +6814,16 @@ const RO_SET_DEFS = [
   { id: "set_mer", name: "💰 商人系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "小花豹卡片", "奈吉鳥卡片", "邪惡禮盒卡片", "兔斯拉卡片"], bonus: { luk: 10, atk: 75, hp: 1200, zenyPct: 0.15, physPct: 0.20, attackSpGain: 2, merchantOnlyPurpleBox: true }, desc: "LUK+10, ATK+75, MaxHP+1200, Zeny+15%, 《金錢攻擊》與物理技能+20%, 普攻回魔+2 SP (淨賺+1)｜【商人系專屬】擊殺機率掉神秘紫箱＆20%反射魔法" },
   { id: "set_alc", name: "⚗️ 鍊金術師系五卡正版套裝", kind: "card", members: ["拉鍊熊卡片", "小花豹卡片", "奈吉鳥卡片", "摩爾卡片", "摩卡卡片"], bonus: { str: 4, int: 4, atk: 70, hp: 1200, sp: 180, physPct: 0.20, attackSpGain: 1, alchemistOnlyBonus: true }, desc: "STR+4, INT+4, ATK+70, MaxHP/SP+7%, 《金錢攻擊》與物理技能+20%, 普攻回魔+1 SP｜【鍊金專屬】普攻機率自動施展《速度激發》＆擊殺掉護貝藥/植物梗" },
   { id: "set_nov", name: "🌱 初心者雙卡正版套裝", kind: "card", members: ["波利卡片", "瘋兔卡片"], bonus: { atk: 25, hp: 350, flee: 15, crit: 8 }, desc: "全素質+2, 早期開荒最愛雙卡組合" },
-
-  { id: "set_valk", name: "👑 巴基力神裝套裝", kind: "eq", members: ["巴基力亞鋼盾", "巴基力鎧甲", "巴基力斗篷"], bonus: { atk: 80, matk: 80, def: 35, mdef: 35, maxHp: 5000 }, desc: "ATK/MATK+80, 雙防+35, MaxHP+5000" },
-  { id: "set_diab", name: "😈 魔王夢羅克套裝", kind: "eq", members: ["魔王的外袍", "魔王戰甲", "魔王的戒指"], bonus: { atk: 110, matk: 110, crit: 18, hit: 35, allDmgPct: 0.20 }, desc: "ATK/MATK+110, Crit+18%, Hit+35, 全傷害+20%" },
+  { id: "set_valk", name: "👑 巴基力五件神裝套裝", kind: "eq", members: ["巴基力頭具", "巴基力鎧甲", "巴基力亞鋼盾", "巴基力斗篷", "巴基力長靴"], bonus: { atk: 120, matk: 120, def: 45, mdef: 45, maxHp: 8000, maxSp: 800, allDmgPct: 0.15 }, desc: "ATK/MATK+120, 雙防+45, MaxHP+8000, MaxSP+800, 全傷害+15%" },
+  { id: "set_diab_link_robe", name: "😈 魔王外袍＆赤焰魔戒連動", kind: "eq", members: ["魔王的外袍", "赤焰小惡魔魔戒"], bonus: { matk: 15, physPct: 0.03, magicPct: 0.03 }, desc: "物理傷害+3%, MATK+3% (正版連動)" },
+  { id: "set_diab_link_armor", name: "😈 魔王戰甲＆赤焰魔戒連動", kind: "eq", members: ["魔王戰甲", "赤焰小惡魔魔戒"], bonus: { matk: 15, physPct: 0.03, magicPct: 0.03 }, desc: "物理傷害+3%, MATK+3% (正版連動)" },
+  { id: "set_diab_link_boots", name: "😈 魔王斗篷＆長靴連動", kind: "eq", members: ["魔王的斗篷", "魔王的長靴"], bonus: { hpPct: 0.06 }, desc: "MaxHP+6% (正版連動)" },
+  { id: "set_diab_full_robe", name: "😈 魔王夢羅克外袍四件全套", kind: "eq", members: ["魔王的外袍", "魔王的斗篷", "魔王的長靴", "赤焰小惡魔魔戒"], bonus: { atk: 90, matk: 110, crit: 15, hit: 30, allDmgPct: 0.15 }, desc: "ATK+90, MATK+110, Crit+15%, Hit+30, 全傷害+15%" },
+  { id: "set_diab_full_armor", name: "😈 魔王夢羅克戰甲四件全套", kind: "eq", members: ["魔王戰甲", "魔王的斗篷", "魔王的長靴", "赤焰小惡魔魔戒"], bonus: { atk: 110, matk: 90, crit: 15, hit: 30, allDmgPct: 0.15 }, desc: "ATK+110, MATK+90, Crit+15%, Hit+30, 全傷害+15%" },
+  { id: "set_bio", name: "🧪 生體實驗室六人組全套卡", kind: "card", members: ["艾勒梅斯卡片", "迪文卡片", "凱特莉娜卡片", "瑪嘉雷特卡片", "哈沃得卡片", "賽依連MVP卡片"], bonus: { atk: 200, matk: 200, maxHp: 8000, allDmgPct: 0.30 }, desc: "ATK/MATK+200, MaxHP+8000, 全技能傷害+30%" },
   { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
-  { id: "set_abyss", name: "🌌 古代奧丁＆深淵四件套裝", kind: "eq", members: ["古代奧丁神鎧", "深淵支配者戰甲", "墮落天使斗篷", "亡者之主冥戒"], bonus: { atk: 350, matk: 350, def: 70, mdef: 70, maxHp: 18000, allDmgPct: 0.40 }, desc: "ATK/MATK+350, 雙防+70, MaxHP+18000, 全技能傷害+40%" }
+  { id: "set_odin", name: "🏛️ 古代奧丁四件神裝套裝", kind: "eq", members: ["奧丁神殿王冠", "古代奧丁神鎧", "古代奧丁斗篷", "古代奧丁戰靴"], bonus: { atk: 180, matk: 180, def: 30, mdef: 15, maxHp: 8000, allDmgPct: 0.15 }, desc: "基礎連動：ATK/MATK+180, DEF+30, MDEF+15, MaxHP+8000, 全傷+15%（依神鎧自選神性額外強化）" }
+
 ];
 window.RO_SET_DEFS = RO_SET_DEFS;
 
@@ -6923,8 +6928,43 @@ window.evalCharSetBonuses = function (c) {
 
     }
   });
+  // 🏛️ 古代奧丁神鎧單一自選神性屬性（只可選一次）與四件套專屬共鳴
+  try {
+    const armorIt = c && c.equip && c.equip.armor;
+    const aDb = (armorIt && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === armorIt.dbId; }) : null;
+    if (armorIt && aDb && aDb.name === "古代奧丁神鎧" && armorIt.odinAttr) {
+      const ODIN_SINGLE_MAP = {
+        STR: { label: "力量(STR)", atk: 45, physPct: 0.06, setDesc: "力量神性：ATK+120、物理技能+12%", setBonus: { atk: 120, physPct: 0.12 } },
+        AGI: { label: "敏捷(AGI)", flee: 25, aspd: 0.05, setDesc: "敏捷神性：FLEE+45、攻速間隔-0.10s", setBonus: { flee: 45, aspd: 0.10 } },
+        VIT: { label: "體質(VIT)", maxHp: 3500, def: 20, setDesc: "體質神性：MaxHP+12000、DEF+35", setBonus: { maxHp: 12000, def: 35 } },
+        INT: { label: "智慧(INT)", matk: 45, magicPct: 0.06, setDesc: "智慧神性：MATK+120、魔法技能+12%", setBonus: { matk: 120, magicPct: 0.12 } },
+        DEX: { label: "靈巧(DEX)", hit: 25, rangedPct: 0.06, setDesc: "靈巧神性：HIT+45、遠距/技能+12%", setBonus: { hit: 45, allDmgPct: 0.12 } },
+        LUK: { label: "幸運(LUK)", crit: 12, critDmgPct: 0.12, setDesc: "幸運神性：CRIT+20%、暴傷+25%", setBonus: { crit: 20, allDmgPct: 0.12 } }
+      };
+      const spec = ODIN_SINGLE_MAP[armorIt.odinAttr];
+      if (spec) {
+        if (spec.atk) res.atk += spec.atk;
+        if (spec.matk) res.matk += spec.matk;
+        if (spec.def) res.def += spec.def;
+        if (spec.maxHp) res.maxHp += spec.maxHp;
+        if (spec.hit) res.hit += spec.hit;
+        if (spec.flee) res.flee += spec.flee;
+        if (spec.crit) res.crit += spec.crit;
+        if (spec.aspd) res.aspd += spec.aspd;
+        if (spec.physPct) res.physPct += spec.physPct;
+        if (spec.magicPct) res.magicPct += spec.magicPct;
+        if (spec.rangedPct) res.rangedPct += spec.rangedPct;
+        const odinSetEntry = res.activeList.find(function (x) { return x.name === "🏛️ 古代奧丁四件神裝套裝"; });
+        if (odinSetEntry && spec.setBonus) {
+          Object.keys(spec.setBonus).forEach(function (k) { res[k] = (res[k] || 0) + spec.setBonus[k]; });
+          odinSetEntry.desc += " ＋ 【" + spec.setDesc + "】";
+        }
+      }
+    }
+  } catch (e) {}
   return res;
 };
+
 
 
 // ==================== 四、技能預配點與 "?" 說明展開系統 ====================

@@ -1772,6 +1772,19 @@ if (it && openEqSlotDesc === k) {
   } else if (db && db.desc) {
     descBox.appendChild(mk("div", "color:#cbd5e1;margin-top:2px;", "📝 " + db.desc.replace(/^【[^】]+】/, "")));
   }
+  if (cleanEqLabel === "古代奧丁神鎧") {
+    const odinRow = mk("div", "margin-top:4px;padding-top:4px;border-top:1px dashed #334155;display:flex;align-items:center;justify-content:space-between;gap:4px;");
+    if (it.odinAttr) {
+      odinRow.appendChild(mk("span", "color:#facc15;font-weight:bold;", "🔒 已附魔神性：【" + it.odinAttr + " 祝福】（永久鎖定）"));
+    } else {
+      odinRow.appendChild(mk("span", "color:#93c5fd;", "🔮 尚未選擇神性屬性"));
+      const odinBtn = mk("button", "padding:1px 6px;font-size:10px;background:#7e22ce;border:1px solid #c084fc;color:#fff;font-weight:bold;border-radius:3px;cursor:pointer;", "✨ 自選屬性(限1次)");
+      odinBtn.onclick = function (e) { e.stopPropagation(); window._chooseOdinArmorAttr(k, true); };
+      odinRow.appendChild(odinBtn);
+    }
+    descBox.appendChild(odinRow);
+  }
+
   if (Array.isArray(it.cards) && it.cards.length > 0) {
 
 
@@ -6592,6 +6605,37 @@ item.cards = [];
 if (typeof addLog === "function") addLog(activeIdx, "💎 花費 1 億 Zeny 成功將【" + eqName + "】上的 " + removedCnt + " 張卡片完整拆回倉庫！", "log-sys");
 saveAll(); renderUI();
 };
+window._chooseOdinArmorAttr = function (uidOrSlot, isEquipped) {
+  try {
+    const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+    const c = state.chars[idx];
+    const target = isEquipped ? (c && c.equip && c.equip[uidOrSlot]) : (Array.isArray(state.invEq) ? state.invEq.find(function (x) { return String(x.uid) === String(uidOrSlot); }) : null);
+    if (!target) return;
+    if (target.odinAttr) { alert("🔒 此件《古代奧丁神鎧》已完成【" + target.odinAttr + " 祝福】附魔，每件僅限選擇一次，無法更改！"); return; }
+    const pick = prompt(
+      "🏛️ 【古代奧丁神鎧 — 永久神性附魔】\n⚠️ 警告：每件神鎧「只能選擇一次」，確認後將永久鎖定不可更改！\n\n" +
+      "請輸入編號 1 ~ 6 選擇要賦予的單一神性屬性：\n" +
+      "1. 力量 (STR)：單件 ATK+45/物理技能+6%｜四件套額外 ATK+120/物理技能+12%\n" +
+      "2. 敏捷 (AGI)：單件 FLEE+25/攻速-0.05s｜四件套額外 FLEE+45/攻速-0.10s\n" +
+      "3. 體質 (VIT)：單件 MaxHP+3500/DEF+20｜四件套額外 MaxHP+12000/DEF+35\n" +
+      "4. 智慧 (INT)：單件 MATK+45/魔法技能+6%｜四件套額外 MATK+120/魔法技能+12%\n" +
+      "5. 靈巧 (DEX)：單件 HIT+25/遠距+6%｜四件套額外 HIT+45/全傷+12%\n" +
+      "6. 幸運 (LUK)：單件 CRIT+12%/暴傷+12%｜四件套額外 CRIT+20%/全傷+12%",
+      "1"
+    );
+    if (pick === null) return;
+    const mapIdx = { "1": "STR", "2": "AGI", "3": "VIT", "4": "INT", "5": "DEX", "6": "LUK" };
+    const chosenAttr = mapIdx[String(pick).trim()];
+    if (!chosenAttr) { alert("⚠️ 請輸入 1 ~ 6 之間的有效數字！"); return; }
+    if (!confirm("🔒 最終確認：確定要永久賦予此件《古代奧丁神鎧》【" + chosenAttr + " 祝福】嗎？（確認後不可反悔或重置）")) return;
+    target.odinAttr = chosenAttr;
+    const win = document.getElementById("ro-classic-mid-win");
+    if (win) win.dataset.lastSig = "";
+    if (typeof addLog === "function") addLog(idx, "🏛️ 【古代奧丁神鎧】成功覺醒【" + chosenAttr + " 祝福】永久神性屬性！", "log-sys");
+    saveAll(true); renderUI();
+  } catch (e) {}
+};
+
 function getAuthenticCardSetMap() {
   const map = new Map();
   if (typeof window !== "undefined" && Array.isArray(window.RO_SET_DEFS)) {
@@ -7928,13 +7972,22 @@ window.renderBankWith12Cats = function () {
       const bRef = mk("button", "white-space:nowrap;", "精煉");
       bRef.setAttribute("onclick", "refineEq('" + item.uid + "')");
       btns.append(bEq, bRef);
-
+      if (cleanName === "古代奧丁神鎧") {
+        if (item.odinAttr) {
+          leftInfo.appendChild(mk("div", "font-size:10px;color:#facc15;margin-top:2px;font-weight:bold;", "🔒 已附魔神性：【" + item.odinAttr + " 祝福】（永久不可更改）"));
+        } else {
+          const bOdin = mk("button", "white-space:nowrap;background:#7e22ce;border-color:#c084fc;color:#fff;font-size:11px;font-weight:bold;", "🔮自選神性(限1次)");
+          bOdin.onclick = function () { window._chooseOdinArmorAttr(item.uid, false); };
+          btns.appendChild(bOdin);
+        }
+      }
       if (Array.isArray(item.cards) && item.cards.length > 0) {
         const bUncard = mk("button", "white-space:nowrap;background:#7e22ce;border-color:#c084fc;color:#fff;font-size:11px;", "💎拔卡(1億z)");
         bUncard.className = "ro-uncard-btn";
         bUncard.onclick = function () { window._unsocketCards(item.uid); };
         btns.appendChild(bUncard);
       }
+
 
       if (stackCnt > 1 && (!item.cards || item.cards.length === 0)) {
         const isRefinedStack = (item.refine || 0) > 0;
