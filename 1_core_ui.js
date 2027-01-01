@@ -921,7 +921,9 @@ if (typeof renderUI === "function" && !renderUI._partyWrapped) {
   let curMainTab = "char";
   let curCharSubTab = "eq";
   let openEqSlotDesc = null;
+  let openEqSetBanner = false;
   let curSkillTierFilter = "all";
+
 
   const TIER_T1 = ["swordman", "mage", "archer", "thief", "acolyte", "merchant"];
   const TIER_T2 = ["knight", "crusader", "wizard", "sage", "hunter", "bard", "dancer", "assassin", "rogue", "priest", "monk", "blacksmith", "alchemist"];
@@ -1632,7 +1634,38 @@ t1Right.appendChild(unequipAllBtn);
 t1.append(mk("span", "", "🛡️ 裝備欄 (Alt+Q)"), t1Right);
 eqSubPane.appendChild(t1);
 
+if (Array.isArray(st._activeSets) && st._activeSets.length > 0) {
+  const setBannerWrap = mk("div", "background:linear-gradient(90deg,#2e1065,#1e1b4b);border-bottom:1px solid #6366f1;padding:5px 8px;font-size:11px;cursor:pointer;user-select:none;");
+  const setTopLine = mk("div", "display:flex;justify-content:space-between;align-items:center;gap:6px;");
+  const setNamesTxt = st._activeSets.map(function (as) { return as.name; }).join("、");
+  const titleSpan = mk("span", "color:#facc15;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", "✨ 已啟動套裝 (" + st._activeSets.length + ")：" + setNamesTxt);
+  titleSpan.title = setNamesTxt;
+  const toggleBadge = mk("span", "background:#312e81;border:1px solid #818cf8;color:#e0e7ff;padding:1px 6px;border-radius:3px;font-size:10px;white-space:nowrap;flex-shrink:0;", openEqSetBanner ? "收起 ▲" : "詳情 ▼");
+  setTopLine.append(titleSpan, toggleBadge);
+  setBannerWrap.appendChild(setTopLine);
+
+  if (openEqSetBanner) {
+    const detailList = mk("div", "margin-top:5px;padding-top:5px;border-top:1px dashed #4f46e5;display:flex;flex-direction:column;gap:4px;line-height:1.45;cursor:default;");
+    detailList.onclick = function (e) { e.stopPropagation(); };
+    st._activeSets.forEach(function (as) {
+      const itemDiv = mk("div", "background:rgba(15,23,42,0.75);border:1px solid #3730a3;border-radius:4px;padding:4px 6px;");
+      itemDiv.appendChild(mk("div", "color:#fde047;font-weight:bold;", "★ " + as.name));
+      itemDiv.appendChild(mk("div", "color:#c7d2fe;font-size:10px;margin-top:1px;", as.desc));
+      detailList.appendChild(itemDiv);
+    });
+    setBannerWrap.appendChild(detailList);
+  }
+
+  setBannerWrap.onclick = function () {
+    openEqSetBanner = !openEqSetBanner;
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+  };
+  eqSubPane.appendChild(setBannerWrap);
+}
+
 const doll = mk("div", "display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:6px;padding:8px;background:#11151a;align-items:center;");
+
 const rHandDb = (eqObj.r_hand && typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === eqObj.r_hand.dbId; }) : null;
 const rHandCleanName = rHandDb ? rHandDb.name : (eqObj.r_hand ? String(eqObj.r_hand.dbId || "").replace(/^(ex_|norm_|shop_)/, "") : "");
 const isRHandBow = !!(eqObj.r_hand && /弓|弩/.test(rHandCleanName));
