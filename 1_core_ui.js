@@ -8844,16 +8844,23 @@ setInterval(runAutoSellJunkTick, 3000);
 
       if (isShareOn && (c.partyId || 0) > 0 && !item.tooWeak) {
         var mates = perCharRes.filter(function (m) {
-          return m && !m.tooWeak && (m.c.partyId || 0) === c.partyId && m.c.map === c.map && Math.abs((m.c.baseLv || 1) - (c.baseLv || 1)) <= 15;
+          return m && !m.tooWeak && (m.c.partyId || 0) === c.partyId && m.c.map === c.map;
         });
         if (mates.length > 1) {
-          var totB = 0, totJ = 0;
-          mates.forEach(function (m) { totB += m.sumBase; totJ += m.sumJob; });
-          finalBase = Math.floor(totB / mates.length);
-          finalJob = Math.floor(totJ / mates.length);
-          shareTag = "（同圖15等內" + mates.length + "人均分後）";
+          var totB = 0, totJ = 0, maxDiff = 0;
+          mates.forEach(function (m) {
+            totB += m.sumBase;
+            totJ += m.sumJob;
+            var d = Math.abs((m.c.baseLv || 1) - (c.baseLv || 1));
+            if (d > maxDiff) maxDiff = d;
+          });
+          var penaltyMult = maxDiff <= 15 ? 1.0 : Math.max(0.10, 1.0 - (maxDiff - 15) * 0.02);
+          finalBase = Math.max(1, Math.floor((totB / mates.length) * penaltyMult));
+          finalJob = Math.max(1, Math.floor((totJ / mates.length) * penaltyMult));
+          shareTag = "（同圖" + mates.length + "人均分" + (penaltyMult < 1.0 ? ("·等差懲罰" + Math.round(penaltyMult * 100) + "%") : "") + "）";
         }
       }
+
 
       if (typeof giveExp === "function" && (finalBase > 0 || finalJob > 0)) {
         giveExp(item.idx, finalBase, finalJob);

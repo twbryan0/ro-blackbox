@@ -46,8 +46,8 @@
     <div id="party-share-tip" style="display:none; position:absolute; top:26px; right:0; width:260px; background:#161b22; border:1px solid #f1c40f; border-radius:6px; padding:8px; font-size:12px; color:#e6edf3; z-index:9999; box-shadow:0 4px 14px rgba(0,0,0,0.85); line-height:1.5;">
       <b style="color:#f1c40f;">📜 組隊均分規則：</b><br>
       1. 須在<b>同一隊伍</b>且位於<b>同一張地圖</b>。<br>
-      2. 與擊殺者 Base 等級差距在 <b>15 級以內</b>。<br>
-      3. 每多 1 名符合條件的存活隊友 <b>+10%</b>，且滿 6 人 <b>+100%</b>、滿 12 人 <b>+200%</b>、滿 18 人最高 <b>+300%</b>！
+      2. 與擊殺者 Base 等差 <b>15 級內 100%</b>；超過 15 級<b>每多 1 級遞減 2%</b>（最低保底 10%）。<br>
+      3. 每多 1 名符合條件的存活隊友 <b>+10%</b>，且滿 6 人 <b>+50%</b>、滿 12 人 <b>+100%</b>、滿 18 人最高 <b>+150%</b>！
 
     </div>
   </span>
@@ -550,7 +550,7 @@ mobs[idx].curHp -= dmg;
 if (mobs[idx].curHp <= 0) {
 c._deathStreak = 0;
 const m = mobs[idx];
-const zGain = typeof window.calcMobZenyDrop === "function" ? window.calcMobZenyDrop(m.zeny) : Math.floor((m.zeny || 10) * 2.0);
+const zGain = typeof window.calcMobZenyDrop === "function" ? window.calcMobZenyDrop(m.zeny) : Math.floor((m.zeny || 10) * 3.5);
 addLog(idx, "擊倒【" + m.name + "】！Zeny +" + zGain);
 state.zeny += zGain;
 
@@ -570,7 +570,7 @@ return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 
 if (state.partyShare && activeMembers.length > 1) {
 const pCnt = activeMembers.length;
 const extraCount = pCnt - 1;
-const tierBonusPct = pCnt >= 18 ? 130 : (pCnt >= 12 ? 90 : (pCnt >= 6 ? 50 : 0));
+const tierBonusPct = pCnt >= 18 ? 150 : (pCnt >= 12 ? 100 : (pCnt >= 6 ? 50 : 0));
 const totalBonusPct = extraCount * 10 + tierBonusPct;
 const bonus = 1 + totalBonusPct / 100;
 const shareB = Math.max(1, Math.floor((m.exp * bonus) / pCnt));
@@ -861,7 +861,6 @@ addLog(0, "系統就緒！", "log-sys");
 (function(){
   var h = "https://www.gstatic." + "com/firebasejs/" + "10.14.1/";
   var list = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js", "4_online_net.js"];
-
   function next(i){
     if(i >= list.length) return;
     var s = document.createElement("script");
