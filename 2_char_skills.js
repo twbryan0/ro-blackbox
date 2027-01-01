@@ -677,9 +677,7 @@
             const hpScale = Math.min(24.0, 3.0 + (scaleMembers - 1) * 1.15);
             const atkScale = Math.min(2.0, 1.2 + (scaleMembers - 1) * 0.043);
             const focusDropMult = (scaleMembers > 1) ? (1 + Math.max(0, 0.40 - (scaleMembers - 1) * 0.045)) : 1.0;
-
-            const focusExpMult = (scaleMembers > 1) ? Math.min(3.5, 1 + Math.max(0, (hpScale / 3.0) - 1) * 0.40) : 1.0;
-
+            const focusExpMult = (scaleMembers > 1) ? Math.min(1.5, 1 + Math.max(0, (hpScale / 3.0) - 1) * 0.08) : 1.0;
             const baseRawHp = mob.maxHp || mob.hp || mob.curHp || 100;
             const scaledHp = Math.max(10, Math.floor(baseRawHp * hpScale));
             mob.hp = scaledHp;
