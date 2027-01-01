@@ -6830,10 +6830,18 @@ const RO_SET_DEFS = [
   { id: "set_odin", name: "🏛️ 古代奧丁四件神裝套裝", kind: "eq", members: ["奧丁神殿王冠", "古代奧丁神鎧", "古代奧丁斗篷", "古代奧丁戰靴"], bonus: { atk: 180, matk: 180, def: 30, mdef: 15, maxHp: 8000, allDmgPct: 0.15 }, desc: "基礎連動：ATK/MATK+180, DEF+30, MDEF+15, MaxHP+8000, 全傷+15%（依神鎧自選神性額外強化）" },
   { id: "set_thanatos", name: "⚔️ 達納托斯記憶正版套裝", kind: "mixed", eqMembers: ["達納托斯記憶徽章"], cardMembers: ["達納托斯的記憶卡片"], members: ["達納托斯記憶徽章", "達納托斯的記憶卡片"], bonus: { atk: 180, crit: 20, bossDmgPct: 0.25 }, desc: "【原版連動＋本版強化】ATK+180, Crit+20, 對BOSS級魔物物理傷害+25%" },
   { id: "set_demon_god_morocc", name: "👿 魔王夢羅克魔神之戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔王夢羅克卡片"], members: ["魔王的戒指", "魔王夢羅克卡片"], bonus: { atk: 80, matk: 80, maxHp: 3000, allDmgPct: 0.15 }, desc: "【原版魔神連動】ATK/MATK+80, MaxHP+3000, 全傷害+15%" },
-  { id: "set_demon_god_despair", name: "👿 絕望之神夢羅克魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["絕望之神夢羅克卡片"], members: ["魔王的戒指", "絕望之神夢羅克卡片"], bonus: { atk: 110, matk: 110, maxHp: 4500, allDmgPct: 0.18 }, desc: "【原版魔神連動】ATK/MATK+110, MaxHP+4500, 全傷害+18%" },
-  { id: "set_demon_god_apostle", name: "👿 魔神使徒魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔神使徒卡片"], members: ["魔王的戒指", "魔神使徒卡片"], bonus: { atk: 60, matk: 60, maxHp: 2500, allDmgPct: 0.12 }, desc: "【原版魔神連動】ATK/MATK+60, MaxHP+2500, 全傷害+12%" }
+  { id: "set_demon_god_despair", name: "👿 絕望之神夢羅克魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["絕望之神夢羅克卡片"], members: ["魔王的戒指", "絕望之神夢羅克卡片"], bonus: { atk: 110, matk: 110, maxHp: 4500, allDmgPct: 0.18 }, desc: "【原版魔神連動】ATK/MATK+110, MaxHP+4500, 全傷害+18%" },  { id: "set_demon_god_apostle", name: "👿 魔神使徒魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔神使徒卡片"], members: ["魔王的戒指", "魔神使徒卡片"], bonus: { atk: 60, matk: 60, maxHp: 2500, allDmgPct: 0.12 }, desc: "【原版魔神連動】ATK/MATK+60, MaxHP+2500, 全傷害+12%" },
+  { id: "set_leather", name: "🧥 皮衣過渡兩件套", kind: "eq", members: ["皮製外套", "皮製腰帶"], bonus: { def: 2, maxHp: 350, flee: 5 }, desc: "【原版】DEF+2, MaxHP+100｜【本版強化】MaxHP+250, Flee+5" },
+  { id: "set_padded", name: "🛡️ 鐵製過渡兩件套", kind: "eq", members: ["鐵製鎧甲", "過度的改變"], bonus: { def: 5, maxHp: 500, atk: 15 }, desc: "【原版】DEF+5, MaxHP+150｜【本版強化】ATK+15, MaxHP+350" },
+  { id: "set_mink", name: "🔮 毛皮法系兩件套", kind: "eq", members: ["毛皮大衣", "毛皮領"], bonus: { matk: 20, mdef: 8, maxSp: 150 }, desc: "【原版】MDEF+3, INT+1｜【本版強化】MATK+20, MaxSP+150, MDEF+5" },
+  { id: "set_chain", name: "⛓️ 鏈甲重裝兩件套", kind: "eq", members: ["鏈甲", "鋼鐵手鐲"], bonus: { def: 14, maxHp: 500, atk: 18 }, desc: "【原版】DEF+4, VIT+1｜【本版強化】DEF+10, MaxHP+500, ATK+18" },
+  { id: "set_tights", name: "🏹 連身敏系兩件套", kind: "eq", members: ["緊身便衣", "敏銳別針"], bonus: { flee: 17, crit: 5, aspd: 0.04 }, desc: "【原版】AGI+1, Flee+5｜【本版強化】Flee+12, Crit+5, 攻速+4%" },
+  { id: "set_shinobi", name: "🥷 忍者血櫻兩件套", kind: "eq", members: ["忍服血櫻", "火忍西怒畢的腰帶"], bonus: { maxHp: 300, atk: 35, flee: 15, crit: 6, spReducePct: 0.20 }, desc: "【原版】MaxHP+300, 技能SP消耗-20%｜【本版強化】ATK+35, Flee+15, Crit+6" },
+  { id: "set_tidal_wool", name: "🌊 潮汐羊毛轉生兩件套", kind: "eq", members: ["潮汐戰靴", "羊毛圍巾"], bonus: { hpPct: 0.10, mdef: 10, atk: 35, matk: 35 }, desc: "【原版】MaxHP+10%, HP恢復+5%｜【本版強化】MDEF+10, ATK/MATK+35" },
+  { id: "set_sprint", name: "🏃 奔跑衝刺三件套", kind: "eq", members: ["奔跑鎧甲", "奔跑長靴", "奔跑指環"], bonus: { hpPct: 0.07, aspd: 0.06, atk: 60, matk: 60, allDmgPct: 0.08 }, desc: "【原版】MaxHP/SP+7%, 技能後延遲-15%｜【本版強化】攻速間隔-0.06s, ATK/MATK+60, 全傷+8%" }
 
 ];
+
 
 window.RO_SET_DEFS = RO_SET_DEFS;
 

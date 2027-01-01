@@ -40,12 +40,12 @@ const fullMaps = {
       ] },
 
       prt_fild07: { name: "普隆德拉西門 (Lv.5~18)", mobs: [
-      { name: "蝗蟲", size: "中", hp: 135, atk: 15, exp: 42, jexp: 31, zeny: 36, drop: "蝗蟲後腿", card: "蝗蟲卡片", eq: ["短劍"] },
-      { name: "小野豬", size: "小", hp: 120, atk: 14, exp: 38, jexp: 28, zeny: 32, drop: "野豬毛", card: "小野豬卡片", eq: ["棉襯衫"] },
-      { name: "小雞", size: "小", hp: 85, atk: 11, exp: 28, jexp: 21, zeny: 25, drop: "鳥嘴", card: "小雞卡片", eq: [] },
+      { name: "蝗蟲", size: "中", hp: 135, atk: 15, exp: 42, jexp: 31, zeny: 36, drop: "蝗蟲後腿", card: "蝗蟲卡片", eq: ["短劍", "皮製外套"] },
+      { name: "小野豬", size: "小", hp: 120, atk: 14, exp: 38, jexp: 28, zeny: 32, drop: "野豬毛", card: "小野豬卡片", eq: ["棉襯衫", "皮製腰帶"] },
+      { name: "小雞", size: "小", hp: 85, atk: 11, exp: 28, jexp: 21, zeny: 25, drop: "鳥嘴", card: "小雞卡片", eq: ["冒險衣"] },
       { name: "魔菇", size: "小", hp: 115, atk: 13, exp: 36, jexp: 28, zeny: 32, drop: "魔菇芽孢", card: "魔菇卡片", eq: ["無邊帽"] },
-      { name: "大嘴鳥", size: "大", hp: 165, atk: 18, exp: 56, jexp: 42, zeny: 48, drop: "鳥嘴", card: "大嘴鳥卡片", eq: ["長靴"] },
-      { name: "野豬", size: "中", hp: 185, atk: 20, exp: 64, jexp: 48, zeny: 55, drop: "野豬毛", card: "野豬卡片", eq: ["披肩"] },
+      { name: "大嘴鳥", size: "大", hp: 165, atk: 18, exp: 56, jexp: 42, zeny: 48, drop: "鳥嘴", card: "大嘴鳥卡片", eq: ["長靴", "鐵製鎧甲"] },
+      { name: "野豬", size: "中", hp: 185, atk: 20, exp: 64, jexp: 48, zeny: 55, drop: "野豬毛", card: "野豬卡片", eq: ["披肩", "過度的改變"] },
       { name: "搖滾蝗蟲", size: "小", hp: 245, atk: 25, exp: 88, jexp: 66, zeny: 75, drop: "蝗蟲後腿", card: "搖滾蝗蟲卡片", eq: ["長柄短劍"] },
       { name: "幻影蝗蟲", size: "中", hp: 480, atk: 32, exp: 165, jexp: 125, zeny: 140, drop: "蝗蟲後腿", card: "蝗蟲卡片", eq: ["長柄短劍"] },
       { name: "龐德(聲波)", size: "中", hp: 1650, atk: 68, exp: 620, jexp: 460, zeny: 480, drop: "歌唱之草", card: "蝗蟲卡片", eq: ["魯特琴"] }
@@ -185,8 +185,8 @@ const fullMaps = {
       { name: "劍魚", size: "小", hp: 1450, atk: 88, exp: 510, jexp: 380, zeny: 390, drop: "鋁", card: "劍魚卡片", eq: [] },
       { name: "水靈龜", size: "大", hp: 1540, atk: 91, exp: 535, jexp: 400, zeny: 410, drop: "神之金屬原石", card: "水靈龜卡片", eq: [] },
       { name: "馬克", size: "中", hp: 1600, atk: 94, exp: 560, jexp: 420, zeny: 430, drop: "鰓", card: "馬克卡片", eq: ["聖職之衣"] },
-      { name: "異變魚", size: "大", hp: 1680, atk: 98, exp: 585, jexp: 440, zeny: 445, drop: "鋁", card: "異變魚卡片", eq: ["三叉戟"] },
-      { name: "人魚士兵", size: "中", hp: 1750, atk: 102, exp: 615, jexp: 460, zeny: 468, drop: "神之金屬", card: "人魚士兵卡片", eq: ["長角之矛"] },
+      { name: "異變魚", size: "大", hp: 1680, atk: 98, exp: 585, jexp: 440, zeny: 445, drop: "鋁", card: "異變魚卡片", eq: ["三叉戟", "羊毛圍巾"] },
+      { name: "人魚士兵", size: "中", hp: 1750, atk: 102, exp: 615, jexp: 460, zeny: 468, drop: "神之金屬", card: "人魚士兵卡片", eq: ["長角之矛", "潮汐戰靴"] },
       { name: "狂暴劍魚", size: "小", hp: 3100, atk: 148, exp: 1120, jexp: 840, zeny: 780, drop: "鋁", card: "劍魚卡片", eq: ["三叉戟"] }
       ] },
 
@@ -215,7 +215,7 @@ const fullMaps = {
       pay_dun01: { name: "斐揚洞穴 2F (Lv.28~40)", mobs: [
       { name: "紅蝙蝠", size: "小", hp: 540, atk: 40, exp: 172, jexp: 130, zeny: 135, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: [] },
       { name: "毒魔菇", size: "小", hp: 560, atk: 41, exp: 178, jexp: 134, zeny: 140, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: ["防禦戒指"] },
-      { name: "轉轉蛋", size: "小", hp: 580, atk: 42, exp: 185, jexp: 140, zeny: 145, drop: "蛋殼", card: "轉轉蛋卡片", eq: [] },
+      { name: "轉轉蛋", size: "小", hp: 580, atk: 42, exp: 185, jexp: 140, zeny: 145, drop: "蛋殼", card: "轉轉蛋卡片", eq: ["毛皮領"] },
       { name: "邪骸士兵", size: "中", hp: 620, atk: 46, exp: 198, jexp: 150, zeny: 152, drop: "死人遺骨", card: "邪骸士兵卡片", eq: ["彎刀"] },
       { name: "邪骸弓箭手", size: "中", hp: 650, atk: 48, exp: 210, jexp: 160, zeny: 160, drop: "死人遺骨", card: "邪骸弓箭手卡片", eq: ["十字弓"] },
       { name: "土人", size: "中", hp: 680, atk: 50, exp: 220, jexp: 166, zeny: 168, drop: "鋁原石", card: "土人卡片", eq: [] },
@@ -258,7 +258,7 @@ const fullMaps = {
       gef_fild10: { name: "獸人村落 (Lv.32~48)", mobs: [
       { name: "獸人嬰兒", size: "小", hp: 650, atk: 46, exp: 220, jexp: 165, zeny: 175, drop: "奶瓶", card: "獸人嬰兒卡片", eq: [] },
       { name: "獸人戰士", size: "中", hp: 780, atk: 54, exp: 265, jexp: 200, zeny: 210, drop: "獸人戰士之證", card: "獸人戰士卡片", eq: ["雙手斧"] },
-      { name: "獸人女戰士", size: "中", hp: 820, atk: 57, exp: 280, jexp: 212, zeny: 220, drop: "獸人戰士之證", card: "獸人女戰士卡片", eq: ["鎖子甲"] },
+      { name: "獸人女戰士", size: "中", hp: 820, atk: 57, exp: 280, jexp: 212, zeny: 220, drop: "獸人戰士之證", card: "獸人女戰士卡片", eq: ["鎖子甲", "鏈甲"] },
       { name: "獸人弓箭手", size: "中", hp: 920, atk: 63, exp: 315, jexp: 238, zeny: 245, drop: "鋁原石", card: "獸人弓箭手卡片", eq: ["十字弓"] },
       { name: "獸人戰士長", size: "大", hp: 1250, atk: 80, exp: 435, jexp: 330, zeny: 335, drop: "神之金屬原石", card: "獸人戰士長卡片", eq: ["毀滅之斧"] },
       { name: "狂暴獸人戰士長", size: "大", hp: 2450, atk: 125, exp: 890, jexp: 668, zeny: 625, drop: "神之金屬原石", card: "獸人戰士長卡片", eq: ["毀滅之斧", "緋紅戰斧"] },
@@ -288,7 +288,7 @@ const fullMaps = {
 
       mjo_dun01: { name: "妙勒尼廢棄礦場 1F (Lv.32~45)", mobs: [
       { name: "紅蝙蝠", size: "小", hp: 610, atk: 45, exp: 205, jexp: 155, zeny: 170, drop: "蝙蝠牙", card: "紅蝙蝠卡片", eq: [] },
-      { name: "三葉蟲", size: "小", hp: 650, atk: 48, exp: 220, jexp: 165, zeny: 180, drop: "鋁原石", card: "三葉蟲卡片", eq: [] },
+      { name: "三葉蟲", size: "小", hp: 650, atk: 48, exp: 220, jexp: 165, zeny: 180, drop: "鋁原石", card: "三葉蟲卡片", eq: ["鋼鐵手鐲"] },
       { name: "黑蟻", size: "小", hp: 670, atk: 49, exp: 230, jexp: 172, zeny: 185, drop: "鋁原石", card: "黑蟻卡片", eq: [] },
       { name: "魔鍋蛋", size: "小", hp: 690, atk: 50, exp: 238, jexp: 178, zeny: 192, drop: "煤炭", card: "魔鍋蛋卡片", eq: ["大馬士革短劍"] },
       { name: "馬丁", size: "小", hp: 720, atk: 52, exp: 250, jexp: 190, zeny: 200, drop: "安全帽", card: "馬丁卡片", eq: ["安全帽", "雙手斧"] },
@@ -330,7 +330,7 @@ const fullMaps = {
       { name: "黑蛇", size: "小", hp: 1150, atk: 74, exp: 400, jexp: 300, zeny: 308, drop: "蛇鱗", card: "黑蛇卡片", eq: ["拳刃"] },
       { name: "木乃伊", size: "中", hp: 1180, atk: 76, exp: 410, jexp: 310, zeny: 315, drop: "腐爛繃帶", card: "木乃伊卡片", eq: ["聖職之衣"] },
       { name: "邪骸士兵", size: "中", hp: 1250, atk: 80, exp: 435, jexp: 330, zeny: 335, drop: "死人遺骨", card: "邪骸士兵卡片", eq: ["紅蓮劍"] },
-      { name: "邪骸弓箭手", size: "中", hp: 1320, atk: 83, exp: 458, jexp: 345, zeny: 352, drop: "鋁", card: "邪骸弓箭手卡片", eq: ["獵人之弓"] },
+      { name: "邪骸弓箭手", size: "中", hp: 1320, atk: 83, exp: 458, jexp: 345, zeny: 352, drop: "鋁", card: "邪骸弓箭手卡片", eq: ["獵人之弓", "緊身便衣"] },
       { name: "蛇女伊絲", size: "中", hp: 1380, atk: 86, exp: 480, jexp: 360, zeny: 370, drop: "蛇鱗", card: "蛇女伊絲卡片", eq: ["女王的鞭子"] },
       { name: "白幽靈", size: "中", hp: 1420, atk: 88, exp: 495, jexp: 372, zeny: 380, drop: "神之金屬原石", card: "白幽靈卡片", eq: ["斗篷"] },
       { name: "狂暴蛇女伊絲", size: "中", hp: 2850, atk: 138, exp: 1050, jexp: 788, zeny: 730, drop: "蛇鱗", card: "蛇女伊絲卡片", eq: ["女王的鞭子", "薔薇軟鞭"] }
@@ -408,11 +408,11 @@ const fullMaps = {
 
       in_sphinx4: { name: "斯芬克斯地下 4F (Lv.72~85)", mobs: [
       { name: "黑狐", size: "中", hp: 2500, atk: 132, exp: 875, jexp: 655, zeny: 620, drop: "黑狐尾巴", card: "黑狐卡片", eq: ["變形長靴"] },
-      { name: "馬爾杜克", size: "大", hp: 2600, atk: 136, exp: 910, jexp: 685, zeny: 640, drop: "鋁", card: "馬爾杜克卡片", eq: [] },
+      { name: "馬爾杜克", size: "大", hp: 2600, atk: 136, exp: 910, jexp: 685, zeny: 640, drop: "鋁", card: "馬爾杜克卡片", eq: ["奔跑指環"] },
       { name: "米洛斯", size: "大", hp: 2700, atk: 142, exp: 950, jexp: 710, zeny: 660, drop: "神之金屬", card: "米洛斯卡片", eq: ["毀滅之斧"] },
-      { name: "帕莎納", size: "中", hp: 2850, atk: 148, exp: 1000, jexp: 750, zeny: 690, drop: "燃燒心臟", card: "帕莎納卡片", eq: [] },
+      { name: "帕莎納", size: "中", hp: 2850, atk: 148, exp: 1000, jexp: 750, zeny: 690, drop: "燃燒心臟", card: "帕莎納卡片", eq: ["奔跑鎧甲"] },
       { name: "帕莎納精英", size: "中", hp: 3100, atk: 160, exp: 1100, jexp: 825, zeny: 750, drop: "鋁", card: "帕莎納卡片", eq: ["魔王的外袍"] },
-      { name: "阿努比斯", size: "大", hp: 3300, atk: 168, exp: 1180, jexp: 885, zeny: 800, drop: "神之金屬", card: "阿努比斯卡片", eq: ["大主教聖杖"] },
+      { name: "阿努比斯", size: "大", hp: 3300, atk: 168, exp: 1180, jexp: 885, zeny: 800, drop: "神之金屬", card: "阿努比斯卡片", eq: ["大主教聖杖", "奔跑長靴"] },
       { name: "狂暴帕莎納", size: "中", hp: 5800, atk: 238, exp: 2150, jexp: 1612, zeny: 1380, drop: "燃燒心臟", card: "帕莎納卡片", eq: ["魔王的外袍"] }
       ] },
 
@@ -452,8 +452,8 @@ const fullMaps = {
       { name: "黑蘑菇", size: "小", hp: 660, atk: 48, exp: 230, jexp: 172, zeny: 185, drop: "黑色魔菇芽孢", card: "毒魔菇卡片", eq: [] },
       { name: "波波利", size: "中", hp: 680, atk: 49, exp: 238, jexp: 178, zeny: 190, drop: "綠草", card: "波波利卡片", eq: [] },
       { name: "毒魔菇", size: "小", hp: 700, atk: 50, exp: 245, jexp: 185, zeny: 195, drop: "毒魔菇芽孢", card: "毒魔菇卡片", eq: ["防禦戒指"] },
-      { name: "南瓜魂", size: "中", hp: 720, atk: 51, exp: 252, jexp: 190, zeny: 200, drop: "南瓜頭", card: "南瓜魂卡片", eq: [] },
-      { name: "萬聖魔", size: "中", hp: 745, atk: 53, exp: 260, jexp: 196, zeny: 208, drop: "透明之布", card: "萬聖魔卡片", eq: [] },
+      { name: "南瓜魂", size: "中", hp: 720, atk: 51, exp: 252, jexp: 190, zeny: 200, drop: "南瓜頭", card: "南瓜魂卡片", eq: ["毛皮大衣"] },
+      { name: "萬聖魔", size: "中", hp: 745, atk: 53, exp: 260, jexp: 196, zeny: 208, drop: "透明之布", card: "萬聖魔卡片", eq: ["毛皮領"] },
       { name: "白幽靈", size: "中", hp: 780, atk: 55, exp: 270, jexp: 205, zeny: 215, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] },
       { name: "首領白幽靈", size: "中", hp: 1750, atk: 92, exp: 650, jexp: 488, zeny: 465, drop: "透明之布", card: "白幽靈卡片", eq: ["斗篷"] }
       ] },
@@ -796,11 +796,11 @@ const fullMaps = {
       { name: "亡者之主 迪斯(MVP)", size: "大", hp: 880000, atk: 5600, exp: 440000, jexp: 330000, zeny: 220000, drop: "神之金屬", card: "亡者之主迪斯卡片", eq: ["紫電雙手劍", "大巫師之杖", "盧恩頭冠", "赤焰小惡魔魔戒"] }
       ] },     
       
-beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
+      beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
       { name: "水母", size: "小", hp: 1120, atk: 74, exp: 390, jexp: 292, zeny: 300, drop: "觸角", card: "水母卡片", eq: [] },
-      { name: "刺尾蜻蜓", size: "小", hp: 1200, atk: 78, exp: 420, jexp: 315, zeny: 322, drop: "蜻蜓翅膀", card: "刺尾蜻蜓卡片", eq: ["代批之斗篷"] },
+      { name: "刺尾蜻蜓", size: "小", hp: 1200, atk: 78, exp: 420, jexp: 315, zeny: 322, drop: "蜻蜓翅膀", card: "刺尾蜻蜓卡片", eq: ["代批之斗篷", "敏銳別針"] },
       { name: "梅納海葵", size: "中", hp: 1280, atk: 82, exp: 448, jexp: 336, zeny: 345, drop: "海葵觸手", card: "梅納海葵卡片", eq: ["三叉戟"] },
-      { name: "鱷魚人", size: "中", hp: 1380, atk: 86, exp: 484, jexp: 363, zeny: 370, drop: "鱷魚皮", card: "鱷魚人卡片", eq: ["獵人之弓"] },
+      { name: "鱷魚人", size: "中", hp: 1380, atk: 86, exp: 484, jexp: 363, zeny: 370, drop: "鱷魚皮", card: "鱷魚人卡片", eq: ["獵人之弓", "緊身便衣"] },
       { name: "三頭龍", size: "大", hp: 1480, atk: 90, exp: 520, jexp: 390, zeny: 395, drop: "鋁", card: "三頭龍卡片", eq: ["薔薇鋼盾"] },
       { name: "狂暴三頭龍", size: "大", hp: 3100, atk: 148, exp: 1120, jexp: 840, zeny: 780, drop: "神之金屬", card: "三頭龍卡片", eq: ["薔薇鋼盾", "三叉戟"] },
       { name: "海神(Mini)", size: "大", hp: 4200, atk: 185, exp: 1550, jexp: 1160, zeny: 1050, drop: "神之金屬", card: "海神卡片", eq: ["長角之矛"] }
@@ -829,8 +829,8 @@ beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
 
       ama_dun01: { name: "天津町 榻榻米迷宮 (Lv.72~90)", mobs: [
       { name: "紙妖", size: "中", hp: 3100, atk: 158, exp: 1100, jexp: 825, zeny: 750, drop: "舊書頁", card: "紙妖卡片", eq: ["賢者日記"] },
-      { name: "忍蜥", size: "中", hp: 3350, atk: 168, exp: 1190, jexp: 892, zeny: 810, drop: "忍者服碎片", card: "忍蜥卡片", eq: ["刺殺拳刃"] },
-      { name: "火忍西怒畢", size: "中", hp: 3450, atk: 172, exp: 1225, jexp: 918, zeny: 832, drop: "忍者卷軸", card: "火忍西怒畢卡片", eq: ["忍者卷軸", "恰克蘭拳刃"] },
+      { name: "忍蜥", size: "中", hp: 3350, atk: 168, exp: 1190, jexp: 892, zeny: 810, drop: "忍者服碎片", card: "忍蜥卡片", eq: ["刺殺拳刃", "忍服血櫻"] },
+      { name: "火忍西怒畢", size: "中", hp: 3450, atk: 172, exp: 1225, jexp: 918, zeny: 832, drop: "忍者卷軸", card: "火忍西怒畢卡片", eq: ["忍者卷軸", "恰克蘭拳刃", "火忍西怒畢的腰帶"] },
       { name: "邪骸浪人", size: "中", hp: 3550, atk: 176, exp: 1260, jexp: 945, zeny: 855, drop: "鋁", card: "邪骸浪人卡片", eq: ["紅蓮劍"] },
       { name: "武士火槍兵", size: "中", hp: 3850, atk: 188, exp: 1380, jexp: 1035, zeny: 925, drop: "神之金屬", card: "武士火槍兵卡片", eq: ["紫電雙手劍"] },
       { name: "首領武士火槍兵", size: "中", hp: 7400, atk: 280, exp: 2800, jexp: 2100, zeny: 1780, drop: "神之金屬", card: "武士火槍兵卡片", eq: ["紫電雙手劍"] },
@@ -1095,13 +1095,37 @@ beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
 
   // ==================== 二、神裝、一般過渡裝與 40+ 張卡片資料庫 ====================
   const NEW_EQUIPS = {
-    "海盜頭巾": { type: "equip", slot: "headTop", atk: 8, def: 4, slots: 1 },
-    "安全帽": { type: "equip", slot: "headTop", def: 10, hp: 150, slots: 1 },
-    "太陽神頭盔": { type: "equip", slot: "headTop", atk: 25, matk: 25, def: 15, slots: 1 },
-    "天使羽翼耳飾": { type: "equip", slot: "headMid", atk: 12, matk: 12, flee: 10, slots: 1 },
-    "惡魔小翅膀": { type: "equip", slot: "headMid", atk: 18, crit: 5, slots: 1 },
-    "忍者卷軸": { type: "equip", slot: "headLow", matk: 15, hit: 10, slots: 0 },
-    "幸運草咬花": { type: "equip", slot: "headLow", atk: 10, crit: 8, slots: 0 },
+    "海盜頭巾": { type: "equip", slot: "headTop", atk: 8, def: 4, slots: 1, specialDesc: "【原版功效】STR+1、DEF+4｜【本版強化】ATK+8（前期開荒頭飾）" },
+    "安全帽": { type: "equip", slot: "headTop", def: 10, hp: 150, resNeutral: 0.10, slots: 1, specialDesc: "【原版功效】對無屬性攻擊耐性+10%、DEF+10｜【本版強化】MaxHP+150" },
+    "太陽神頭盔": { type: "equip", slot: "headTop", atk: 25, matk: 25, def: 15, resFire: 0.10, slots: 1, specialDesc: "【原版功效】STR+3、INT+2、火屬性耐性+10%｜【本版強化】雙攻+25、DEF+15" },
+    "天使羽翼耳飾": { type: "equip", slot: "headMid", atk: 12, matk: 12, flee: 10, slots: 1, specialDesc: "【原版功效】STR+1｜【本版強化】1洞頭中神飾、雙攻+12、FLEE+10" },
+    "惡魔小翅膀": { type: "equip", slot: "headMid", atk: 18, crit: 5, slots: 1, specialDesc: "【原版功效】STR+1｜【本版強化】1洞頭中神飾、ATK+18、CRIT+5" },
+    "忍者卷軸": { type: "equip", slot: "headLow", matk: 15, hit: 10, magicPct: 0.03, slots: 0, specialDesc: "【原版功效】MATK+1%｜【本版強化】MATK+15、HIT+10、魔法傷害+3%" },
+    "幸運草咬花": { type: "equip", slot: "headLow", atk: 10, crit: 8, racePlant: 0.08, slots: 0, specialDesc: "【原版功效】對植物系增傷｜【本版強化】ATK+10、CRIT+8、植物系傷害+8%" },
+    "鐵釘口罩": { type: "equip", slot: "headLow", def: 1, raceDemiHuman: 0.03, resDemiHuman: 0.03, slots: 0, specialDesc: "【原版功效】對人形系攻防+1%｜【本版強化】對人形系增傷/減傷+3%" },
+    "亞爾特劍": { type: "equip", slot: "rHand", twoHand: true, atk: 170, crit: 8, critDmgPct: 0.10, slots: 2, specialDesc: "【原版功效】STR+2、暴擊傷害提升｜【本版強化】ATK+170、CRIT+8、暴傷+10%" },
+    "騎士長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 165, hit: 12, physPct: 0.08, slots: 2, specialDesc: "【原版功效】HIT+10、長矛系技能強化｜【本版強化】ATK+165、物理技能+8%" },
+    "秘銀鎖子甲": { type: "equip", slot: "armor", def: 63, mdef: 5, hp: 350, slots: 1, specialDesc: "【原版功效】DEF+63、MDEF+3、永不損壞｜【本版強化】MaxHP+350、MDEF+5" },
+    "敏銳別針": { type: "equip", slot: "acc", atk: 6, flee: 8, crit: 5, aspd: 0.02, slots: 1, specialDesc: "【原版功效】AGI+2、CRIT+4｜【本版強化】搭緊身便衣啟動【連身敏系兩件套】" },
+    "力量戒指": { type: "equip", slot: "acc", atk: 15, hit: 5, slots: 1, specialDesc: "【原版功效】STR+2｜【本版強化】ATK+15、HIT+5" },
+    "皮製外套": { type: "equip", slot: "armor", def: 14, hp: 120, slots: 1, specialDesc: "【原版功效】DEF+14｜【本版強化】搭皮製腰帶啟動【皮衣過渡兩件套】" },
+    "皮製腰帶": { type: "equip", slot: "acc", hp: 80, flee: 3, slots: 1, specialDesc: "【原版功效】1洞初期飾品｜【本版強化】搭皮製外套啟動【皮衣過渡兩件套】" },
+    "冒險衣": { type: "equip", slot: "armor", def: 20, hp: 200, sp: 50, slots: 1, specialDesc: "【原版功效】DEF+20、全職業通用輕甲｜【本版強化】MaxHP+200、MaxSP+50" },
+    "鐵製鎧甲": { type: "equip", slot: "armor", def: 35, hp: 250, slots: 1, specialDesc: "【原版功效】DEF+35｜【本版強化】搭過度的改變啟動【鐵製過渡兩件套】" },
+    "過度的改變": { type: "equip", slot: "acc", def: 1, hp: 50, atk: 8, hit: 5, slots: 1, specialDesc: "【原版功效】DEF+1、MaxHP+50｜【本版強化】搭鐵製鎧甲啟動【鐵製過渡兩件套】" },
+    "毛皮大衣": { type: "equip", slot: "armor", def: 30, mdef: 4, sp: 100, slots: 1, specialDesc: "【原版功效】DEF+30｜【本版強化】搭毛皮領啟動【毛皮法系兩件套】" },
+    "毛皮領": { type: "equip", slot: "acc", matk: 12, mdef: 3, sp: 80, slots: 1, specialDesc: "【原版功效】法系經典飾品｜【本版強化】搭毛皮大衣啟動【毛皮法系兩件套】" },
+    "鏈甲": { type: "equip", slot: "armor", def: 48, hp: 380, slots: 1, specialDesc: "【原版功效】DEF+48｜【本版強化】搭鋼鐵手鐲啟動【鏈甲重裝兩件套】" },
+    "鋼鐵手鐲": { type: "equip", slot: "acc", def: 3, atk: 12, hp: 150, slots: 1, specialDesc: "【原版功效】近戰重裝飾品｜【本版強化】搭鏈甲啟動【鏈甲重裝兩件套】" },
+    "緊身便衣": { type: "equip", slot: "armor", def: 27, atk: 10, flee: 6, slots: 1, specialDesc: "【原版功效】DEF+27、DEX+1｜【本版強化】搭敏銳別針啟動【連身敏系兩件套】" },
+    "忍服血櫻": { type: "equip", slot: "armor", def: 58, mdef: 3, flee: 10, atk: 18, slots: 1, specialDesc: "【原版功效】DEF+58、AGI+1、MDEF+3｜【本版強化】搭火忍西怒畢的腰帶啟動【忍者血櫻兩件套】" },
+    "火忍西怒畢的腰帶": { type: "equip", slot: "acc", def: 1, mdef: 1, atk: 14, flee: 8, slots: 1, specialDesc: "【原版功效】DEF+1、STR+1、AGI+1、MDEF+1｜【本版強化】搭忍服血櫻啟動【忍者血櫻兩件套】" },
+    "潮汐戰靴": { type: "equip", slot: "shoes", def: 13, hp: 600, resWater: 0.05, slots: 1, specialDesc: "【原版功效】DEF+13、水屬性耐性+5%｜【本版強化】搭羊毛圍巾啟動【潮汐羊毛轉生兩件套】" },
+    "羊毛圍巾": { type: "equip", slot: "garment", def: 11, mdef: 4, flee: 12, slots: 1, specialDesc: "【原版功效】DEF+11、MDEF+4｜【本版強化】搭潮汐戰靴啟動【潮汐羊毛轉生兩件套】" },
+    "奔跑鎧甲": { type: "equip", slot: "armor", def: 68, hp: 1200, hpRegen: 10, healPct: 0.03, slots: 1, specialDesc: "【原版功效】VIT+1、HP恢復+5%、補品恢復+3%｜【本版強化】搭奔跑長靴＋奔跑指環啟動【奔跑衝刺三件套】" },
+    "奔跑長靴": { type: "equip", slot: "shoes", def: 16, flee: 10, aspd: 0.03, spRegen: 5, slots: 1, specialDesc: "【原版功效】AGI+1、SP恢復+5%｜【本版強化】搭奔跑鎧甲＋奔跑指環啟動【奔跑衝刺三件套】" },
+    "奔跑指環": { type: "equip", slot: "acc", atk: 25, matk: 25, hit: 12, slots: 1, specialDesc: "【原版功效】變動詠唱-10%｜【本版強化】搭奔跑鎧甲＋奔跑長靴啟動【奔跑衝刺三件套】" },
+
     "三叉戟": { type: "equip", slot: "rHand", twoHand: true, atk: 115, hit: 10, slots: 3, specialDesc: "【正版詞條】3洞高汎用長矛，適合插滿種族/屬性特攻卡" },
     "狂擊之劍": { type: "equip", slot: "rHand", twoHand: true, atk: 185, crit: 10, physPct: 0.10, slots: 2, specialDesc: "【正版詞條】物理技能傷害+10%，無屬性高攻雙手劍" },
     "破甲短錐": { type: "equip", slot: "rHand", twoHand: false, atk: 135, crit: 15, ignoreDefPct: 0.25, slots: 1, specialDesc: "【正版詞條】無視目標防禦力追加 25% 破甲穿透傷害" },
@@ -1119,7 +1143,7 @@ beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
     "巴基力長靴": { type: "equip", slot: "shoes", def: 18, hp: 1200, sp: 150, hpPct: 0.10, spPct: 0.10, slots: 1, specialDesc: "【正版詞條】永不損壞，MaxHP/MaxSP+10%，搭配巴基力五件套裝雙攻+120" },
     "巴基力斗篷": { type: "equip", slot: "garment", def: 24, flee: 30, crit: 10, critDmgPct: 0.12, slots: 1, specialDesc: "【正版詞條】永不損壞，暴擊傷害+12%，FLEE+30，搭配巴基力五件套裝雙攻+120" },
     "代批之斗篷": { type: "equip", slot: "garment", def: 18, flee: 20, hp: 500, resNeutral: 0.10, slots: 1, specialDesc: "【正版詞條】無屬性減傷+10%，FLEE+20" },
-    "變形長靴": { type: "equip", slot: "shoes", def: 16, hp: 800, hpPct: 0.10, spPct: 0.10, flee: 10, slots: 1, specialDesc: "【正版詞條】MaxHP+10%，MaxSP+10%" },
+    "變形長靴": { type: "equip", slot: "shoes", def: 16, hp: 800, hpPct: 0.20, spPct: 0.20, flee: 10, slots: 1, specialDesc: "【原版功效】MaxHP+20%、MaxSP+20%｜【本版強化】DEF+16、FLEE+10（轉生獨立畢業神靴）" },
     "魔王的戒指": { type: "equip", slot: "acc", atk: 22, matk: 22, crit: 5, allDmgPct: 0.06, slots: 1, specialDesc: "【原版功效】物理/魔法傷害+6%｜【本版強化】搭魔王夢羅克/絕望之神/魔神使徒卡片全傷+15%、雙攻+80" }, 
     "專家戒指": { type: "equip", slot: "acc", atk: 18, matk: 18, hit: 15, aspd: 0.03, physPct: 0.06, magicPct: 0.06, slots: 1, specialDesc: "【原版功效】技能後延遲-5%、SP消耗-5%｜【本版強化】全技能傷害+6%、HIT+15、攻速+3%" },
     "血淚拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 12, statusProc: "bleed", slots: 2, specialDesc: "【正版詞條】攻擊時高機率使敵人陷入出血狀態" },
@@ -1200,7 +1224,7 @@ beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
     "彎刀": { slot: "rHand", twoHand: false, atk: 68, slots: 2 },
     "短弓": { slot: "rHand", twoHand: true, atk: 48, hit: 8, slots: 2 },
     "圓盾": { slot: "lHand", twoHand: false, def: 14, hp: 120, slots: 1 },
-    "鎖子甲": { slot: "armor", twoHand: false, def: 18, hp: 220, slots: 1 },
+    "鎖子甲": { slot: "armor", twoHand: false, def: 55, hp: 220, slots: 1, specialDesc: "【原版功效】DEF+55｜【本版強化】MaxHP+220（劍/盜/商一轉高CP重甲）" },
     "十字弓": { slot: "rHand", twoHand: true, atk: 78, hit: 12, slots: 3 },
     "長杖": { slot: "rHand", twoHand: false, atk: 30, matk: 75, slots: 2 },
     "雙手巨劍": { slot: "rHand", twoHand: true, atk: 125, slots: 2 },
@@ -1208,10 +1232,10 @@ beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
     "絲質外袍": { slot: "armor", twoHand: false, def: 12, matk: 18, hp: 180, slots: 1 },
     "雙手斧": { slot: "rHand", twoHand: true, atk: 118, slots: 2 },
     "戰士長靴": { slot: "shoes", twoHand: false, def: 11, hp: 250, slots: 1 },
-    "防禦戒指": { slot: "acc", twoHand: false, def: 6, hp: 150, slots: 1 },
+    "防禦戒指": { slot: "acc", twoHand: false, def: 6, hp: 150, slots: 1, specialDesc: "【原版功效】DEF+3、VIT+1｜【本版強化】DEF+6、MaxHP+150" },
     "斗篷": { slot: "garment", twoHand: false, def: 9, flee: 14, slots: 1 },
     "拳刃": { slot: "rHand", twoHand: true, atk: 98, crit: 10, slots: 2 },
-    "聖職之衣": { slot: "armor", twoHand: false, def: 16, matk: 15, hp: 280, slots: 1 },
+    "聖職之衣": { slot: "armor", twoHand: false, def: 50, mdef: 5, matk: 15, hp: 280, slots: 1, specialDesc: "【原版功效】DEF+50、MDEF+5 輕量神甲｜【本版強化】MATK+15、MaxHP+280" },
     "聖誕帽": { slot: "headTop", twoHand: false, def: 8, crit: 6, slots: 1 },
     "大馬士革短劍": { slot: "rHand", twoHand: false, atk: 112, crit: 5, slots: 2 }
   };
@@ -3471,9 +3495,18 @@ modal.appendChild(card);
               { id: "set_thanatos", name: "⚔️ 達納托斯記憶正版套裝", kind: "mixed", eqMembers: ["達納托斯記憶徽章"], cardMembers: ["達納托斯的記憶卡片"], members: ["達納托斯記憶徽章", "達納托斯的記憶卡片"], bonus: { atk: 180, crit: 20, bossDmgPct: 0.25 }, desc: "【原版連動＋本版強化】ATK+180, Crit+20, 對BOSS級魔物物理傷害+25%" },
               { id: "set_demon_god_morocc", name: "👿 魔王夢羅克魔神之戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔王夢羅克卡片"], members: ["魔王的戒指", "魔王夢羅克卡片"], bonus: { atk: 80, matk: 80, maxHp: 3000, allDmgPct: 0.15 }, desc: "【原版魔神連動】ATK/MATK+80, MaxHP+3000, 全傷害+15%" },
               { id: "set_demon_god_despair", name: "👿 絕望之神夢羅克魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["絕望之神夢羅克卡片"], members: ["魔王的戒指", "絕望之神夢羅克卡片"], bonus: { atk: 110, matk: 110, maxHp: 4500, allDmgPct: 0.18 }, desc: "【原版魔神連動】ATK/MATK+110, MaxHP+4500, 全傷害+18%" },
-              { id: "set_demon_god_apostle", name: "👿 魔神使徒魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔神使徒卡片"], members: ["魔王的戒指", "魔神使徒卡片"], bonus: { atk: 60, matk: 60, maxHp: 2500, allDmgPct: 0.12 }, desc: "【原版魔神連動】ATK/MATK+60, MaxHP+2500, 全傷害+12%" }
+              { id: "set_demon_god_apostle", name: "👿 魔神使徒魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔神使徒卡片"], members: ["魔王的戒指", "魔神使徒卡片"], bonus: { atk: 60, matk: 60, maxHp: 2500, allDmgPct: 0.12 }, desc: "【原版魔神連動】ATK/MATK+60, MaxHP+2500, 全傷害+12%" },
+              { id: "set_leather", name: "🧥 皮衣過渡兩件套", kind: "eq", members: ["皮製外套", "皮製腰帶"], bonus: { def: 2, maxHp: 350, flee: 5 }, desc: "【原版】DEF+2, MaxHP+100｜【本版強化】MaxHP+250, Flee+5" },
+              { id: "set_padded", name: "🛡️ 鐵製過渡兩件套", kind: "eq", members: ["鐵製鎧甲", "過度的改變"], bonus: { def: 5, maxHp: 500, atk: 15 }, desc: "【原版】DEF+5, MaxHP+150｜【本版強化】ATK+15, MaxHP+350" },
+              { id: "set_mink", name: "🔮 毛皮法系兩件套", kind: "eq", members: ["毛皮大衣", "毛皮領"], bonus: { matk: 20, mdef: 8, maxSp: 150 }, desc: "【原版】MDEF+3, INT+1｜【本版強化】MATK+20, MaxSP+150, MDEF+5" },
+              { id: "set_chain", name: "⛓️ 鏈甲重裝兩件套", kind: "eq", members: ["鏈甲", "鋼鐵手鐲"], bonus: { def: 14, maxHp: 500, atk: 18 }, desc: "【原版】DEF+4, VIT+1｜【本版強化】DEF+10, MaxHP+500, ATK+18" },
+              { id: "set_tights", name: "🏹 連身敏系兩件套", kind: "eq", members: ["緊身便衣", "敏銳別針"], bonus: { flee: 17, crit: 5, aspd: 0.04 }, desc: "【原版】AGI+1, Flee+5｜【本版強化】Flee+12, Crit+5, 攻速+4%" },
+              { id: "set_shinobi", name: "🥷 忍者血櫻兩件套", kind: "eq", members: ["忍服血櫻", "火忍西怒畢的腰帶"], bonus: { maxHp: 300, atk: 35, flee: 15, crit: 6, spReducePct: 0.20 }, desc: "【原版】MaxHP+300, 技能SP消耗-20%｜【本版強化】ATK+35, Flee+15, Crit+6" },
+              { id: "set_tidal_wool", name: "🌊 潮汐羊毛轉生兩件套", kind: "eq", members: ["潮汐戰靴", "羊毛圍巾"], bonus: { hpPct: 0.10, mdef: 10, atk: 35, matk: 35 }, desc: "【原版】MaxHP+10%, HP恢復+5%｜【本版強化】MDEF+10, ATK/MATK+35" },
+              { id: "set_sprint", name: "🏃 奔跑衝刺三件套", kind: "eq", members: ["奔跑鎧甲", "奔跑長靴", "奔跑指環"], bonus: { hpPct: 0.07, aspd: 0.06, atk: 60, matk: 60, allDmgPct: 0.08 }, desc: "【原版】MaxHP/SP+7%, 技能後延遲-15%｜【本版強化】攻速間隔-0.06s, ATK/MATK+60, 全傷+8%" }
 
             ];
+
             if (!Array.isArray(window.RO_SET_DEFS)) window.RO_SET_DEFS = setList;
             const curC = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0] : null;
 
@@ -3689,10 +3722,25 @@ window.ARROW_DB = [
 // 鎧甲
 "棉襯衫":     { def: 10, reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
 "絲質外袍":   { def: 20, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
-"聖職之衣":   { def: 40, reqLv: 1,  fams: ["acolyte"], label: "服事/祭司/武道家系" },
+"冒險衣":     { def: 20, reqLv: 1,  fams: ["novice","sword","mage","archer","acolyte","thief","merchant"], label: "全職業通用(含初心者)" },
+"皮製外套":   { def: 14, reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"皮製腰帶":   { def: 0,  reqLv: 1,  fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "除初心者外全職業" },
+"鐵製鎧甲":   { def: 35, reqLv: 20, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"過度的改變": { def: 1,  reqLv: 20, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"毛皮大衣":   { def: 30, reqLv: 30, fams: ["mage","acolyte"], label: "魔法師/服事系" },
+"毛皮領":     { def: 0,  reqLv: 30, fams: ["mage","acolyte"], label: "魔法師/服事系" },
+"鏈甲":       { def: 48, reqLv: 35, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"鋼鐵手鐲":   { def: 3,  reqLv: 35, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"緊身便衣":   { def: 27, reqLv: 45, fams: ["archer","thief"], label: "弓箭手/盜賊系" },
+"忍服血櫻":   { def: 58, reqLv: 50, fams: ["thief"], label: "盜賊/刺客/流氓系" },
+"火忍西怒畢的腰帶": { def: 1, reqLv: 30, fams: ["thief"], label: "盜賊/刺客/流氓系" },
+"聖職之衣":   { def: 50, reqLv: 1,  fams: ["acolyte","merchant"], label: "服事/商人系" },
 "鎖子甲":     { def: 55, reqLv: 1,  fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
-"秘銀鎖子甲": { def: 62, reqLv: 40, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
+"秘銀鎖子甲": { def: 63, reqLv: 40, fams: ["sword","thief","merchant"], label: "劍士/盜賊/商人系" },
 "奔跑鎧甲":   { def: 68, reqLv: 70, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"奔跑長靴":   { def: 16, reqLv: 70, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+"奔跑指環":   { def: 0,  reqLv: 70, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
+
 "巴基力鎧甲": { def: 55, reqLv: 1,  reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "魔王的外袍": { def: 28, reqLv: 80, reqRebirth: true, fams: ["mage","archer","acolyte"], label: "轉生法師/弓箭手/服事系" },
 "魔王戰甲":   { def: 45, reqLv: 85, reqRebirth: true, fams: ["sword","thief","merchant"], label: "轉生劍士/盜賊/商人系" },
