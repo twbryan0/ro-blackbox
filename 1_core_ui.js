@@ -370,10 +370,17 @@
       if (bar.dataset.lastSig === partySig) return;
       bar.dataset.lastSig = partySig;
 
-      let inner = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+      const midStatusHtml = pid > 0
+        ? ('<span style="font-size:11px; color:#b0bec5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">共' + members.length + '人 | 隊長:<b style="color:#f1c40f;">' + (leaderChar ? leaderChar.name : "無") + '</b></span>' +
+           (!isLeader
+             ? '<button onclick="window._setAsPartyLeader()" style="padding:1px 5px; font-size:10px; background:#8e44ad; border-color:#9b59b6; white-space:nowrap; flex-shrink:0;">👑設隊長</button>'
+             : '<span style="background:#d35400; color:#fff; font-size:10px; padding:1px 5px; border-radius:3px; white-space:nowrap; flex-shrink:0;">👑隊長</span>'))
+        : '<span style="font-size:11px; color:#888; white-space:nowrap;">單人練功（不均分經驗）</span>';
 
-        '<span style="color:#4fc3f7; font-weight:bold;">🛡️ 隊伍編制</span>' +
-        '<select onchange="window._changeCharParty(this.value)" style="padding:2px 6px; font-size:12px; background:#252f3a; color:#fff; border:1px solid #455a64; border-radius:4px;">' +
+      let inner = '<div style="display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:5px;">' +
+        '<span style="color:#4fc3f7; font-weight:bold; white-space:nowrap; flex-shrink:0;">🛡️ 隊伍編制</span>' +
+        '<div style="display:flex; align-items:center; gap:5px; min-width:0; flex:1; justify-content:center;">' + midStatusHtml + '</div>' +
+        '<select onchange="window._changeCharParty(this.value)" style="padding:2px 5px; font-size:11px; background:#252f3a; color:#fff; border:1px solid #455a64; border-radius:4px; flex-shrink:0;">' +
           '<option value="1" ' + (pid === 1 ? "selected" : "") + '>第 1 隊 (主力)</option>' +
           '<option value="2" ' + (pid === 2 ? "selected" : "") + '>第 2 隊 (分隊A)</option>' +
           '<option value="3" ' + (pid === 3 ? "selected" : "") + '>第 3 隊 (分隊B)</option>' +
@@ -383,24 +390,19 @@
       '</div>';
 
       if (pid > 0) {
-        inner += '<div style="display:flex; justify-content:space-between; align-items:center; color:#b0bec5; margin-bottom:6px;">' +
-          '<span>共 ' + members.length + ' 人 | 隊長: <b style="color:#f1c40f">' + (leaderChar ? leaderChar.name : "無") + '</b></span>' +
-          (!isLeader
-            ? '<button onclick="window._setAsPartyLeader()" style="padding:2px 6px; font-size:11px; background:#8e44ad; border-color:#9b59b6;">👑 設為隊長</button>'
-            : '<span style="background:#d35400; color:#fff; font-size:11px; padding:1px 5px; border-radius:3px;">👑 隊長</span>') +
-        '</div>' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
-          '<button onclick="window._followPartyLeader(' + pid + ', false)" style="flex:1; padding:4px 6px; font-size:11px; background:#2980b9; border-color:#3498db; font-weight:bold;">🚩 跟隨隊長地圖</button>' +
+        inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">' +
+          '<button onclick="window._followPartyLeader(' + pid + ', false)" style="flex:1; padding:3px 6px; font-size:11px; background:#2980b9; border-color:#3498db; font-weight:bold;">🚩 跟隨隊長地圖</button>' +
           '<label style="font-size:11px; color:#ccc; cursor:pointer; display:flex; align-items:center; gap:3px; white-space:nowrap;">' +
             '<input type="checkbox" ' + (state.autoFollowLeader ? "checked" : "") + ' onchange="state.autoFollowLeader = this.checked; if(typeof saveAll===\'function\') saveAll();">' +
             '自動跟隨' +
           '</label>' +
         '</div>';
-          inner += '<div style="display:flex; align-items:center; gap:8px; padding-top:6px; border-top:1px dashed #334155;">';
+
+        inner += '<div style="display:flex; align-items:center; gap:6px; padding-top:5px; border-top:1px dashed #334155;">';
         if (isLeader) {
           inner += '<div style="flex:1; min-width:0; display:flex; align-items:center; gap:4px;">' +
             '<span style="color:#facc15; font-weight:bold; font-size:11px; white-space:nowrap;">👑 方針：</span>' +
-            '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; min-width:0; padding:3px 4px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
+            '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; min-width:0; padding:2px 4px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
               '<option value="" ' + (curDir === "" ? "selected" : "") + '>-- 一鍵全隊方針 --</option>' +
               '<option value="solo" ' + (curDir === "solo" ? "selected" : "") + '>⚔️ 各自打 (自由)</option>' +
               '<option value="focus" ' + (curDir === "focus" ? "selected" : "") + '>🎯 集中打 (集火)</option>' +
@@ -415,12 +417,22 @@
         }
         inner += '<div style="flex:1; min-width:0; display:flex; align-items:center; gap:4px;">' +
           '<span style="font-size:11px; color:#38bdf8; font-weight:bold; white-space:nowrap;">⚔️ 個人：</span>' +
-          '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; min-width:0; padding:3px 4px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
+          '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; min-width:0; padding:2px 4px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
             '<option value="solo" ' + (curSelfMode === "solo" ? "selected" : "") + '>⚔️ 各打各的 (自由)</option>' +
             '<option value="focus" ' + (curSelfMode === "focus" ? "selected" : "") + '>🎯 集中打 (集火)</option>' +
             '<option value="support" ' + (curSelfMode === "support" ? "selected" : "") + '>💚 不打怪 (補助)</option>' +
           '</select>' +
         '</div></div>';
+      } else {
+        inner += '<div style="display:flex; align-items:center; gap:6px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
+          '<span style="font-size:11px; color:#38bdf8; font-weight:bold; white-space:nowrap;">⚔️ 個人戰鬥模式：</span>' +
+          '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; min-width:0; padding:2px 4px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
+            '<option value="solo" ' + (curSelfMode === "solo" ? "selected" : "") + '>⚔️ 各打各的 (自由練功)</option>' +
+            '<option value="focus" ' + (curSelfMode === "focus" ? "selected" : "") + '>🎯 集中打 (集火隊長目標)</option>' +
+            '<option value="support" ' + (curSelfMode === "support" ? "selected" : "") + '>💚 不打怪 (專心補助/放技)</option>' +
+          '</select>' +
+        '</div>';
+      }
 
       } else {
         inner += '<div style="display:flex; align-items:center; gap:8px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
@@ -1050,7 +1062,7 @@ leftCol.style.overflowY = "auto";
 midCol.style.flex = "1.4";
 midCol.style.minWidth = "350px";
 midCol.style.overflowY = "auto";
-midCol.style.paddingBottom = "24px";
+midCol.style.paddingBottom = "4px";
 pageChar.append(leftCol, midCol);
 wideLeft.appendChild(pageChar);
 const pageSkill = mk("div", "display:none;flex-direction:column;gap:8px;width:100%;");
