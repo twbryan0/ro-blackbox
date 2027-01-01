@@ -1094,20 +1094,50 @@ const fullMaps = {
       setInterval(syncFullMaps, 500);
 
   // ==================== 二、神裝、一般過渡裝與 40+ 張卡片資料庫 ====================
+  const NORMAL_EQUIPS = {
+    "棉襯衫": { slot: "armor", twoHand: false, def: 4, hp: 80, slots: 1 },
+    "短劍": { slot: "rHand", twoHand: false, atk: 28, slots: 3 },
+    "木盾": { slot: "lHand", twoHand: false, def: 6, hp: 30, slots: 1 },
+    "長靴": { slot: "shoes", twoHand: false, def: 5, hp: 60, slots: 1 },
+    "蘋果頭飾": { slot: "headTop", twoHand: false, def: 3, dex: 3, hit: 5, slots: 1, specialDesc: "【原版功效】DEX+3｜【本版強化】DEF+3、HIT+5、1洞全職業頭飾" },
+    "長柄短劍": { slot: "rHand", twoHand: false, atk: 52, slots: 3 },
+    "披肩": { slot: "garment", twoHand: false, def: 4, flee: 6, slots: 1 },
+    "髮夾": { slot: "acc", twoHand: false, atk: 5, matk: 5, sp: 10, slots: 1, specialDesc: "【原版功效】MaxSP+10｜【本版強化】1洞初期飾品、雙攻+5" },
+    "無邊帽": { slot: "headTop", twoHand: false, def: 6, matk: 8, slots: 1 },
+    "彎刀": { slot: "rHand", twoHand: false, atk: 68, slots: 2 },
+    "短弓": { slot: "rHand", twoHand: true, atk: 48, hit: 8, slots: 2 },
+    "圓盾": { slot: "lHand", twoHand: false, def: 14, hp: 120, slots: 1 },
+    "鎖子甲": { slot: "armor", twoHand: false, def: 55, hp: 220, slots: 1, specialDesc: "【原版功效】DEF+55｜【本版強化】MaxHP+220（劍/盜/商一轉高CP重甲）" },
+    "十字弓": { slot: "rHand", twoHand: true, atk: 78, hit: 12, slots: 3 },
+    "長杖": { slot: "rHand", twoHand: false, atk: 30, matk: 75, slots: 2 },
+    "雙手巨劍": { slot: "rHand", twoHand: true, atk: 125, slots: 2 },
+    "鐵盾": { slot: "lHand", twoHand: false, def: 20, hp: 200, slots: 1 },
+    "絲質外袍": { slot: "armor", twoHand: false, def: 12, mdef: 10, matk: 18, hp: 180, slots: 1, specialDesc: "【原版功效】MDEF+10｜【本版強化】MATK+18、MaxHP+180" },
+    "雙手斧": { slot: "rHand", twoHand: true, atk: 118, slots: 2 },
+    "戰士長靴": { slot: "shoes", twoHand: false, def: 11, hp: 250, slots: 1 },
+    "防禦戒指": { slot: "acc", twoHand: false, def: 6, hp: 150, vit: 1, slots: 1, specialDesc: "【原版功效】DEF+3、VIT+1｜【本版強化】DEF+6、MaxHP+150" },
+    "斗篷": { slot: "garment", twoHand: false, def: 9, flee: 14, slots: 1 },
+    "拳刃": { slot: "rHand", twoHand: true, atk: 98, crit: 10, slots: 2 },
+    "聖職之衣": { slot: "armor", twoHand: false, def: 50, mdef: 5, matk: 15, hp: 280, slots: 1, specialDesc: "【原版功效】DEF+50、MDEF+5 輕量神甲｜【本版強化】MATK+15、MaxHP+280" },
+    "聖誕帽": { slot: "headTop", twoHand: false, def: 8, mdef: 5, luk: 1, crit: 6, slots: 1, specialDesc: "【原版功效】LUK+1、MDEF+5｜【本版強化】DEF+8、CRIT+6" },
+    "大馬士革短劍": { slot: "rHand", twoHand: false, atk: 112, crit: 5, slots: 2 }
+  };
+
   const NEW_EQUIPS = {
-    "海盜頭巾": { type: "equip", slot: "headTop", atk: 8, def: 4, slots: 1, specialDesc: "【原版功效】STR+1、DEF+4｜【本版強化】ATK+8（前期開荒頭飾）" },
+
+    "海盜頭巾": { type: "equip", slot: "headTop", atk: 8, def: 4, str: 1, slots: 1, specialDesc: "【原版功效】STR+1、DEF+4｜【本版強化】ATK+8（前期開荒頭飾）" },
     "安全帽": { type: "equip", slot: "headTop", def: 10, hp: 150, resNeutral: 0.10, slots: 1, specialDesc: "【原版功效】對無屬性攻擊耐性+10%、DEF+10｜【本版強化】MaxHP+150" },
-    "太陽神頭盔": { type: "equip", slot: "headTop", atk: 25, matk: 25, def: 15, resFire: 0.10, slots: 1, specialDesc: "【原版功效】STR+3、INT+2、火屬性耐性+10%｜【本版強化】雙攻+25、DEF+15" },
-    "天使羽翼耳飾": { type: "equip", slot: "headMid", atk: 12, matk: 12, flee: 10, slots: 1, specialDesc: "【原版功效】STR+1｜【本版強化】1洞頭中神飾、雙攻+12、FLEE+10" },
-    "惡魔小翅膀": { type: "equip", slot: "headMid", atk: 18, crit: 5, slots: 1, specialDesc: "【原版功效】STR+1｜【本版強化】1洞頭中神飾、ATK+18、CRIT+5" },
+    "太陽神頭盔": { type: "equip", slot: "headTop", atk: 25, matk: 25, def: 15, str: 3, int: 2, resFire: 0.10, slots: 1, specialDesc: "【原版功效】STR+3、INT+2、火屬性耐性+10%｜【本版強化】雙攻+25、DEF+15" },
+    "天使羽翼耳飾": { type: "equip", slot: "headMid", atk: 12, matk: 12, flee: 10, str: 1, slots: 1, specialDesc: "【原版功效】STR+1｜【本版強化】1洞頭中神飾、雙攻+12、FLEE+10" },
+    "惡魔小翅膀": { type: "equip", slot: "headMid", atk: 18, crit: 5, str: 1, slots: 1, specialDesc: "【原版功效】STR+1｜【本版強化】1洞頭中神飾、ATK+18、CRIT+5" },
     "忍者卷軸": { type: "equip", slot: "headLow", matk: 15, hit: 10, magicPct: 0.03, slots: 0, specialDesc: "【原版功效】MATK+1%｜【本版強化】MATK+15、HIT+10、魔法傷害+3%" },
     "幸運草咬花": { type: "equip", slot: "headLow", atk: 10, crit: 8, racePlant: 0.08, slots: 0, specialDesc: "【原版功效】對植物系增傷｜【本版強化】ATK+10、CRIT+8、植物系傷害+8%" },
     "鐵釘口罩": { type: "equip", slot: "headLow", def: 1, raceDemiHuman: 0.03, resDemiHuman: 0.03, slots: 0, specialDesc: "【原版功效】對人形系攻防+1%｜【本版強化】對人形系增傷/減傷+3%" },
-    "亞爾特劍": { type: "equip", slot: "rHand", twoHand: true, atk: 170, crit: 8, critDmgPct: 0.10, slots: 2, specialDesc: "【原版功效】STR+2、暴擊傷害提升｜【本版強化】ATK+170、CRIT+8、暴傷+10%" },
+    "亞爾特劍": { type: "equip", slot: "rHand", twoHand: true, atk: 170, crit: 8, str: 2, critDmgPct: 0.10, slots: 2, specialDesc: "【原版功效】STR+2、暴擊傷害提升｜【本版強化】ATK+170、CRIT+8、暴傷+10%" },
     "騎士長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 165, hit: 12, physPct: 0.08, slots: 2, specialDesc: "【原版功效】HIT+10、長矛系技能強化｜【本版強化】ATK+165、物理技能+8%" },
     "秘銀鎖子甲": { type: "equip", slot: "armor", def: 63, mdef: 5, hp: 350, slots: 1, specialDesc: "【原版功效】DEF+63、MDEF+3、永不損壞｜【本版強化】MaxHP+350、MDEF+5" },
-    "敏銳別針": { type: "equip", slot: "acc", atk: 6, flee: 8, crit: 5, aspd: 0.02, slots: 1, specialDesc: "【原版功效】AGI+2、CRIT+4｜【本版強化】搭緊身便衣啟動【連身敏系兩件套】" },
-    "力量戒指": { type: "equip", slot: "acc", atk: 15, hit: 5, slots: 1, specialDesc: "【原版功效】STR+2｜【本版強化】ATK+15、HIT+5" },
+    "敏銳別針": { type: "equip", slot: "acc", atk: 6, flee: 8, crit: 5, agi: 2, aspd: 0.02, slots: 1, specialDesc: "【原版功效】AGI+2、CRIT+4｜【本版強化】搭緊身便衣啟動【連身敏系兩件套】" },
+    "力量戒指": { type: "equip", slot: "acc", atk: 15, hit: 5, str: 2, slots: 1, specialDesc: "【原版功效】STR+2｜【本版強化】ATK+15、HIT+5" },
     "皮製外套": { type: "equip", slot: "armor", def: 14, hp: 120, slots: 1, specialDesc: "【原版功效】DEF+14｜【本版強化】搭皮製腰帶啟動【皮衣過渡兩件套】" },
     "皮製腰帶": { type: "equip", slot: "acc", hp: 80, flee: 3, slots: 1, specialDesc: "【原版功效】1洞初期飾品｜【本版強化】搭皮製外套啟動【皮衣過渡兩件套】" },
     "冒險衣": { type: "equip", slot: "armor", def: 20, hp: 200, sp: 50, slots: 1, specialDesc: "【原版功效】DEF+20、全職業通用輕甲｜【本版強化】MaxHP+200、MaxSP+50" },
@@ -1117,15 +1147,14 @@ const fullMaps = {
     "毛皮領": { type: "equip", slot: "acc", matk: 12, mdef: 3, sp: 80, slots: 1, specialDesc: "【原版功效】法系經典飾品｜【本版強化】搭毛皮大衣啟動【毛皮法系兩件套】" },
     "鏈甲": { type: "equip", slot: "armor", def: 48, hp: 380, slots: 1, specialDesc: "【原版功效】DEF+48｜【本版強化】搭鋼鐵手鐲啟動【鏈甲重裝兩件套】" },
     "鋼鐵手鐲": { type: "equip", slot: "acc", def: 3, atk: 12, hp: 150, slots: 1, specialDesc: "【原版功效】近戰重裝飾品｜【本版強化】搭鏈甲啟動【鏈甲重裝兩件套】" },
-    "緊身便衣": { type: "equip", slot: "armor", def: 27, atk: 10, flee: 6, slots: 1, specialDesc: "【原版功效】DEF+27、DEX+1｜【本版強化】搭敏銳別針啟動【連身敏系兩件套】" },
-    "忍服血櫻": { type: "equip", slot: "armor", def: 58, mdef: 3, flee: 10, atk: 18, slots: 1, specialDesc: "【原版功效】DEF+58、AGI+1、MDEF+3｜【本版強化】搭火忍西怒畢的腰帶啟動【忍者血櫻兩件套】" },
-    "火忍西怒畢的腰帶": { type: "equip", slot: "acc", def: 1, mdef: 1, atk: 14, flee: 8, slots: 1, specialDesc: "【原版功效】DEF+1、STR+1、AGI+1、MDEF+1｜【本版強化】搭忍服血櫻啟動【忍者血櫻兩件套】" },
+    "緊身便衣": { type: "equip", slot: "armor", def: 27, atk: 10, flee: 6, dex: 1, slots: 1, specialDesc: "【原版功效】DEF+27、DEX+1｜【本版強化】搭敏銳別針啟動【連身敏系兩件套】" },
+    "忍服血櫻": { type: "equip", slot: "armor", def: 58, mdef: 3, flee: 10, atk: 18, agi: 1, slots: 1, specialDesc: "【原版功效】DEF+58、AGI+1、MDEF+3｜【本版強化】搭火忍西怒畢的腰帶啟動【忍者血櫻兩件套】" },
+    "火忍西怒畢的腰帶": { type: "equip", slot: "acc", def: 1, mdef: 1, atk: 14, flee: 8, str: 1, agi: 1, slots: 1, specialDesc: "【原版功效】DEF+1、STR+1、AGI+1、MDEF+1｜【本版強化】搭忍服血櫻啟動【忍者血櫻兩件套】" },
     "潮汐戰靴": { type: "equip", slot: "shoes", def: 13, hp: 600, resWater: 0.05, slots: 1, specialDesc: "【原版功效】DEF+13、水屬性耐性+5%｜【本版強化】搭羊毛圍巾啟動【潮汐羊毛轉生兩件套】" },
     "羊毛圍巾": { type: "equip", slot: "garment", def: 11, mdef: 4, flee: 12, slots: 1, specialDesc: "【原版功效】DEF+11、MDEF+4｜【本版強化】搭潮汐戰靴啟動【潮汐羊毛轉生兩件套】" },
-    "奔跑鎧甲": { type: "equip", slot: "armor", def: 68, hp: 1200, hpRegen: 10, healPct: 0.03, slots: 1, specialDesc: "【原版功效】VIT+1、HP恢復+5%、補品恢復+3%｜【本版強化】搭奔跑長靴＋奔跑指環啟動【奔跑衝刺三件套】" },
-    "奔跑長靴": { type: "equip", slot: "shoes", def: 16, flee: 10, aspd: 0.03, spRegen: 5, slots: 1, specialDesc: "【原版功效】AGI+1、SP恢復+5%｜【本版強化】搭奔跑鎧甲＋奔跑指環啟動【奔跑衝刺三件套】" },
+    "奔跑鎧甲": { type: "equip", slot: "armor", def: 68, hp: 1200, vit: 1, hpRegen: 10, healPct: 0.03, slots: 1, specialDesc: "【原版功效】VIT+1、HP恢復+5%、補品恢復+3%｜【本版強化】搭奔跑長靴＋奔跑指環啟動【奔跑衝刺三件套】" },
+    "奔跑長靴": { type: "equip", slot: "shoes", def: 16, flee: 10, agi: 1, aspd: 0.03, spRegen: 5, slots: 1, specialDesc: "【原版功效】AGI+1、SP恢復+5%｜【本版強化】搭奔跑鎧甲＋奔跑指環啟動【奔跑衝刺三件套】" },
     "奔跑指環": { type: "equip", slot: "acc", atk: 25, matk: 25, hit: 12, slots: 1, specialDesc: "【原版功效】變動詠唱-10%｜【本版強化】搭奔跑鎧甲＋奔跑長靴啟動【奔跑衝刺三件套】" },
-
     "三叉戟": { type: "equip", slot: "rHand", twoHand: true, atk: 115, hit: 10, slots: 3, specialDesc: "【正版詞條】3洞高汎用長矛，適合插滿種族/屬性特攻卡" },
     "狂擊之劍": { type: "equip", slot: "rHand", twoHand: true, atk: 185, crit: 10, physPct: 0.10, slots: 2, specialDesc: "【正版詞條】物理技能傷害+10%，無屬性高攻雙手劍" },
     "破甲短錐": { type: "equip", slot: "rHand", twoHand: false, atk: 135, crit: 15, ignoreDefPct: 0.25, slots: 1, specialDesc: "【正版詞條】無視目標防禦力追加 25% 破甲穿透傷害" },
@@ -1210,35 +1239,6 @@ const fullMaps = {
     "混沌巴風特角冠": { type: "equip", slot: "headTop", atk: 85, matk: 85, crit: 20, hp: 3000, critDmgPct: 0.22, bossDmgPct: 0.15, slots: 1, specialDesc: "【原版功效】暴擊傷害+22%、對BOSS傷害+15%｜【本版強化】雙攻+85、MaxHP+3000" }
   };
   window.NEW_EQUIPS = NEW_EQUIPS;
-
-  const NORMAL_EQUIPS = {
-    "棉襯衫": { slot: "armor", twoHand: false, def: 4, hp: 80, slots: 1 },
-    "短劍": { slot: "rHand", twoHand: false, atk: 28, slots: 3 },
-    "木盾": { slot: "lHand", twoHand: false, def: 6, hp: 30, slots: 1 },
-    "長靴": { slot: "shoes", twoHand: false, def: 5, hp: 60, slots: 1 },
-    "蘋果頭飾": { slot: "headTop", twoHand: false, def: 3, hit: 5, slots: 1 },
-    "長柄短劍": { slot: "rHand", twoHand: false, atk: 52, slots: 3 },
-    "披肩": { slot: "garment", twoHand: false, def: 4, flee: 6, slots: 1 },
-    "髮夾": { slot: "acc", twoHand: false, atk: 5, matk: 5, slots: 1 },
-    "無邊帽": { slot: "headTop", twoHand: false, def: 6, matk: 8, slots: 1 },
-    "彎刀": { slot: "rHand", twoHand: false, atk: 68, slots: 2 },
-    "短弓": { slot: "rHand", twoHand: true, atk: 48, hit: 8, slots: 2 },
-    "圓盾": { slot: "lHand", twoHand: false, def: 14, hp: 120, slots: 1 },
-    "鎖子甲": { slot: "armor", twoHand: false, def: 55, hp: 220, slots: 1, specialDesc: "【原版功效】DEF+55｜【本版強化】MaxHP+220（劍/盜/商一轉高CP重甲）" },
-    "十字弓": { slot: "rHand", twoHand: true, atk: 78, hit: 12, slots: 3 },
-    "長杖": { slot: "rHand", twoHand: false, atk: 30, matk: 75, slots: 2 },
-    "雙手巨劍": { slot: "rHand", twoHand: true, atk: 125, slots: 2 },
-    "鐵盾": { slot: "lHand", twoHand: false, def: 20, hp: 200, slots: 1 },
-    "絲質外袍": { slot: "armor", twoHand: false, def: 12, matk: 18, hp: 180, slots: 1 },
-    "雙手斧": { slot: "rHand", twoHand: true, atk: 118, slots: 2 },
-    "戰士長靴": { slot: "shoes", twoHand: false, def: 11, hp: 250, slots: 1 },
-    "防禦戒指": { slot: "acc", twoHand: false, def: 6, hp: 150, slots: 1, specialDesc: "【原版功效】DEF+3、VIT+1｜【本版強化】DEF+6、MaxHP+150" },
-    "斗篷": { slot: "garment", twoHand: false, def: 9, flee: 14, slots: 1 },
-    "拳刃": { slot: "rHand", twoHand: true, atk: 98, crit: 10, slots: 2 },
-    "聖職之衣": { slot: "armor", twoHand: false, def: 50, mdef: 5, matk: 15, hp: 280, slots: 1, specialDesc: "【原版功效】DEF+50、MDEF+5 輕量神甲｜【本版強化】MATK+15、MaxHP+280" },
-    "聖誕帽": { slot: "headTop", twoHand: false, def: 8, crit: 6, slots: 1 },
-    "大馬士革短劍": { slot: "rHand", twoHand: false, atk: 112, crit: 5, slots: 2 }
-  };
 
   const NEW_CARDS = {
     "溜溜猴卡片": { type: "card", flee: 5, crit: 2 },
@@ -2448,9 +2448,40 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     if (typeof getStats === "function" && !getStats._roOfficialCardsPatched) {
       const origGetStatsCard = getStats;
       getStats = function (c) {
+        if (c && c.equip && c.stats) {
+          let eqStr = 0, eqAgi = 0, eqVit = 0, eqInt = 0, eqDex = 0, eqLuk = 0;
+          for (const sl in c.equip) {
+            const it = c.equip[sl];
+            if (!it) continue;
+            const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+            const iName = dbObj ? dbObj.name : (it.name || "");
+            const meta = NEW_EQUIPS[iName] || NORMAL_EQUIPS[iName];
+            if (meta) {
+              eqStr += meta.str || 0;
+              eqAgi += meta.agi || 0;
+              eqVit += meta.vit || 0;
+              eqInt += meta.int || 0;
+              eqDex += meta.dex || 0;
+              eqLuk += meta.luk || 0;
+            }
+          }
+          if (eqStr || eqAgi || eqVit || eqInt || eqDex || eqLuk) {
+            c = Object.assign({}, c, {
+              stats: {
+                STR: (c.stats.STR || 1) + eqStr,
+                AGI: (c.stats.AGI || 1) + eqAgi,
+                VIT: (c.stats.VIT || 1) + eqVit,
+                INT: (c.stats.INT || 1) + eqInt,
+                DEX: (c.stats.DEX || 1) + eqDex,
+                LUK: (c.stats.LUK || 1) + eqLuk
+              }
+            });
+          }
+        }
         const st = origGetStatsCard(c);
         const cards = getCharWornCardList(c);
          let hpPctAdd = 0, spPctAdd = 0, spFlatAdd = 0, hpRegenAdd = 0, spRegenAdd = 0, spRegenPctAdd = 0, luckyDodgeAdd = 0, healPctAdd = 0;
+
         cards.forEach(function (cd) {
           if (cd.hpPct) hpPctAdd += cd.hpPct;
           if (cd.spPct) spPctAdd += cd.spPct;
