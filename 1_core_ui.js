@@ -396,34 +396,46 @@
             '自動跟隨' +
           '</label>' +
         '</div>';
+          inner += '<div style="display:flex; align-items:center; gap:8px; padding-top:6px; border-top:1px dashed #334155;">';
         if (isLeader) {
-          inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:6px; border-top:1px dashed #334155; margin-bottom:6px;">' +
-            '<span style="color:#facc15; font-weight:bold; font-size:11px; white-space:nowrap;">👑 隊伍方針：</span>' +
-            '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; padding:3px 5px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
-              '<option value="" ' + (curDir === "" ? "selected" : "") + '>-- 隊長一鍵套用全隊方針 --</option>' +
-              '<option value="solo" ' + (curDir === "solo" ? "selected" : "") + '>⚔️ 各自打 (全隊自由練功)</option>' +
-              '<option value="focus" ' + (curDir === "focus" ? "selected" : "") + '>🎯 集中打 (全隊集火隊長目標)</option>' +
-              '<option value="support" ' + (curDir === "support" ? "selected" : "") + '>💚 專心補助 (全隊只放自動技能)</option>' +
+          inner += '<div style="flex:1; min-width:0; display:flex; align-items:center; gap:4px;">' +
+            '<span style="color:#facc15; font-weight:bold; font-size:11px; white-space:nowrap;">👑 方針：</span>' +
+            '<select onchange="if(this.value) window._setPartyDirective(this.value);" style="flex:1; min-width:0; padding:3px 4px; font-size:11px; background:#0f172a; color:#facc15; border:1px solid #475569; border-radius:4px; font-weight:bold;">' +
+              '<option value="" ' + (curDir === "" ? "selected" : "") + '>-- 一鍵全隊方針 --</option>' +
+              '<option value="solo" ' + (curDir === "solo" ? "selected" : "") + '>⚔️ 各自打 (自由)</option>' +
+              '<option value="focus" ' + (curDir === "focus" ? "selected" : "") + '>🎯 集中打 (集火)</option>' +
+              '<option value="support" ' + (curDir === "support" ? "selected" : "") + '>💚 專心補助</option>' +
             '</select>' +
           '</div>';
         } else {
           const dirNameMap = { solo: "⚔️ 各自打", focus: "🎯 集中打", support: "💚 專心補助" };
-          inner += '<div style="padding-top:5px; border-top:1px dashed #334155; margin-bottom:6px; font-size:11px; color:#94a3b8;">' +
-            '🧭 當前隊伍方針：<b style="color:#facc15;">' + (dirNameMap[curDir] || "各自微調中") + '</b>（隊長統一設定）' +
+          inner += '<div style="flex:1; min-width:0; font-size:11px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' +
+            '🧭 方針：<b style="color:#facc15;">' + (dirNameMap[curDir] || "各自微調") + '</b>' +
           '</div>';
         }
+        inner += '<div style="flex:1; min-width:0; display:flex; align-items:center; gap:4px;">' +
+          '<span style="font-size:11px; color:#38bdf8; font-weight:bold; white-space:nowrap;">⚔️ 個人：</span>' +
+          '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; min-width:0; padding:3px 4px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
+            '<option value="solo" ' + (curSelfMode === "solo" ? "selected" : "") + '>⚔️ 各打各的 (自由)</option>' +
+            '<option value="focus" ' + (curSelfMode === "focus" ? "selected" : "") + '>🎯 集中打 (集火)</option>' +
+            '<option value="support" ' + (curSelfMode === "support" ? "selected" : "") + '>💚 不打怪 (補助)</option>' +
+          '</select>' +
+        '</div></div>';
 
       } else {
-        inner += '<div style="color:#888; font-size:11px; margin-bottom:6px;">目前為單人練功，不與隊伍均分經驗。</div>';
+        inner += '<div style="display:flex; align-items:center; gap:8px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
+          '<span style="flex:1; color:#888; font-size:11px; white-space:nowrap;">單人練功（不均分經驗）</span>' +
+          '<div style="flex:1; min-width:0; display:flex; align-items:center; gap:4px;">' +
+            '<span style="font-size:11px; color:#38bdf8; font-weight:bold; white-space:nowrap;">⚔️ 個人：</span>' +
+            '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; min-width:0; padding:3px 4px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
+              '<option value="solo" ' + (curSelfMode === "solo" ? "selected" : "") + '>⚔️ 各打各的 (自由)</option>' +
+              '<option value="focus" ' + (curSelfMode === "focus" ? "selected" : "") + '>🎯 集中打 (集火)</option>' +
+              '<option value="support" ' + (curSelfMode === "support" ? "selected" : "") + '>💚 不打怪 (補助)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>';
       }
-      inner += '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
-        '<span style="font-size:11px; color:#38bdf8; font-weight:bold; white-space:nowrap;">⚔️ 個人戰鬥模式：</span>' +
-        '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; padding:3px 5px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
-          '<option value="solo" ' + (curSelfMode === "solo" ? "selected" : "") + '>⚔️ 各打各的 (自由練功)</option>' +
-          '<option value="focus" ' + (curSelfMode === "focus" ? "selected" : "") + '>🎯 集中打 (集火隊長目標)</option>' +
-          '<option value="support" ' + (curSelfMode === "support" ? "selected" : "") + '>💚 不打怪 (專心補助/放技)</option>' +
-        '</select>' +
-      '</div>';
+
       bar.innerHTML = inner;
 
       const leftPanelNow = document.querySelector("#ro-page-char .left-panel") || document.body;
