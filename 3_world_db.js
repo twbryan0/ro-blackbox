@@ -2418,13 +2418,14 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     const item = eqObj[slot];
     if (!item) continue;
     const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === item.dbId; }) : null;
-    const iName = dbObj ? dbObj.name : (item.name || "");
+    const iName = dbObj ? dbObj.name : (item.name || String(item.dbId || "").replace(/^(ex_|norm_|shop_)/, ""));
     const extra = NEW_EQUIPS[iName] || NORMAL_EQUIPS[iName] || {};
     res.hp += (extra.hp || 0);
     res.hit += (extra.hit || 0);
     res.flee += (extra.flee || 0);
     res.crit += (extra.crit || 0);
     res.aspd += (extra.aspd || 0);
+    res.mdef += (extra.mdef || 0);
     if (Array.isArray(item.cards)) {
     item.cards.forEach(function (cid) {
     const cName = String(cid).replace(/^card_?/, "");
@@ -2454,7 +2455,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
             const it = c.equip[sl];
             if (!it) continue;
             const dbObj = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
-            const iName = dbObj ? dbObj.name : (it.name || "");
+            const iName = dbObj ? dbObj.name : (it.name || String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, ""));
             const meta = NEW_EQUIPS[iName] || NORMAL_EQUIPS[iName];
             if (meta) {
               eqStr += meta.str || 0;
