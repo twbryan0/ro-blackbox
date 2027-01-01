@@ -5862,7 +5862,23 @@ if (typeof getStats === "function" && !getStats._fullPatched) {
 
 const origGetStats = getStats;
 getStats = function (c) {
+  // 自動將超過 +20 的舊版超高精煉裝在計算能力值時以 +20 封頂（完整保留原裝備與卡片不需賣掉）
+  if (c && c.equip) {
+    let hasOver20 = false;
+    for (const sl in c.equip) {
+      if (c.equip[sl] && (c.equip[sl].refine || 0) > 20) { hasOver20 = true; break; }
+    }
+    if (hasOver20) {
+      const cappedEq = {};
+      for (const sl in c.equip) {
+        const it = c.equip[sl];
+        cappedEq[sl] = (it && (it.refine || 0) > 20) ? Object.assign({}, it, { refine: 20 }) : it;
+      }
+      c = Object.assign({}, c, { equip: cappedEq });
+    }
+  }
 const bBonus = (typeof window.getBasicSkillBonus === "function") ? window.getBasicSkillBonus(c) : { allStat: 0, hpSpPct: 0, potPct: 0, expPct: 0 };
+
 let calcChar = c;
 if (c && c.stats && bBonus.allStat > 0) {
   calcChar = Object.assign({}, c, {

@@ -5484,6 +5484,27 @@ function cleanInvalidInvEq() {
   ensureAllShopEquipsInDB();
   if (typeof state === "undefined" || !Array.isArray(state.invEq)) return;
   if (typeof EQ_DB === "undefined" || !Array.isArray(EQ_DB)) return;
+  // 統一將所有角色身上與倉庫內超過 +20 的舊版裝備精煉值校準為 +20（保留裝備與卡片）
+  let cappedAny = false;
+  if (Array.isArray(state.chars)) {
+    state.chars.forEach(function (ch) {
+      if (!ch || !ch.equip) return;
+      Object.keys(ch.equip).forEach(function (sl) {
+        if (ch.equip[sl] && (ch.equip[sl].refine || 0) > 20) {
+          ch.equip[sl].refine = 20;
+          cappedAny = true;
+        }
+      });
+    });
+  }
+  state.invEq.forEach(function (it) {
+    if (it && (it.refine || 0) > 20) {
+      it.refine = 20;
+      cappedAny = true;
+    }
+  });
+  if (cappedAny && typeof saveAll === "function") saveAll(true);
+
   const usedUids = new Set();
   const fixedList = [];
   state.invEq.forEach(function (it) {
