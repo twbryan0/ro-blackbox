@@ -4627,9 +4627,13 @@ mob._packMobs.forEach(function (pm) { if (pm.curHp > 0) pm.curHp -= psiExtra; })
                 return skObj && skObj.type === "magic" && (msg.includes("《" + skObj.name + "》") || msg.includes("【" + skObj.name + "】"));
               }));
               let setMultAdd = st._setAllDmgPct || 0;
+              if (st._setBossDmgPct && (mob.name || "").includes("MVP") && !isMagSet) {
+                setMultAdd += st._setBossDmgPct;
+              }
               if (msg.includes("施放")) {
                 setMultAdd += isMagSet ? (st._setMagicPct || 0) : (st._setPhysPct || 0);
               }
+
               if (setMultAdd > 0) {
                 const setExtraDmg = Math.floor(baseSetD * setMultAdd);
                 if (setExtraDmg > 0) {
@@ -6763,6 +6767,7 @@ st.healMult = (st.healMult || 1) + sb.healPct;
 st._setPhysPct = sb.physPct;
 st._setMagicPct = sb.magicPct;
 st._setAllDmgPct = sb.allDmgPct;
+st._setBossDmgPct = sb.bossDmgPct || 0;
 if (sb.hpPct > 0) st.maxHp = Math.floor(st.maxHp * (1 + sb.hpPct));
 if (sb.mageMatkPct > 0) st.matk = Math.floor(st.matk * (1 + sb.mageMatkPct));
 if (sb.potPct > 0) st.potHealPct = (st.potHealPct || 0) + sb.potPct;
@@ -6822,13 +6827,14 @@ const RO_SET_DEFS = [
   { id: "set_diab_full_armor", name: "😈 魔王夢羅克戰甲四件全套", kind: "eq", members: ["魔王戰甲", "魔王的斗篷", "魔王的長靴", "赤焰小惡魔魔戒"], bonus: { atk: 110, matk: 90, crit: 15, hit: 30, allDmgPct: 0.15 }, desc: "ATK+110, MATK+90, Crit+15%, Hit+30, 全傷害+15%" },
   { id: "set_bio", name: "🧪 生體實驗室六人組全套卡", kind: "card", members: ["艾勒梅斯卡片", "迪文卡片", "凱特莉娜卡片", "瑪嘉雷特卡片", "哈沃得卡片", "賽依連MVP卡片"], bonus: { atk: 200, matk: 200, maxHp: 8000, allDmgPct: 0.30 }, desc: "ATK/MATK+200, MaxHP+8000, 全技能傷害+30%" },
   { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
-  { id: "set_odin", name: "🏛️ 古代奧丁四件神裝套裝", kind: "eq", members: ["奧丁神殿王冠", "古代奧丁神鎧", "古代奧丁斗篷", "古代奧丁戰靴"], bonus: { atk: 180, matk: 180, def: 30, mdef: 15, maxHp: 8000, allDmgPct: 0.15 }, desc: "基礎連動：ATK/MATK+180, DEF+30, MDEF+15, MaxHP+8000, 全傷+15%（依神鎧自選神性額外強化）" }
+  { id: "set_odin", name: "🏛️ 古代奧丁四件神裝套裝", kind: "eq", members: ["奧丁神殿王冠", "古代奧丁神鎧", "古代奧丁斗篷", "古代奧丁戰靴"], bonus: { atk: 180, matk: 180, def: 30, mdef: 15, maxHp: 8000, allDmgPct: 0.15 }, desc: "基礎連動：ATK/MATK+180, DEF+30, MDEF+15, MaxHP+8000, 全傷+15%（依神鎧自選神性額外強化）" },
+  { id: "set_thanatos", name: "⚔️ 達納托斯記憶正版套裝", kind: "mixed", eqMembers: ["達納托斯記憶徽章"], cardMembers: ["達納托斯的記憶卡片"], members: ["達納托斯記憶徽章", "達納托斯的記憶卡片"], bonus: { atk: 180, crit: 20, bossDmgPct: 0.25 }, desc: "【原版連動＋本版強化】ATK+180, Crit+20, 對BOSS級魔物物理傷害+25%" }
 
 ];
 window.RO_SET_DEFS = RO_SET_DEFS;
 
 window.evalCharSetBonuses = function (c) {
-  const res = { atk: 0, matk: 0, def: 0, mdef: 0, maxHp: 0, maxSp: 0, hit: 0, flee: 0, crit: 0, aspd: 0, healPct: 0, physPct: 0, magicPct: 0, allDmgPct: 0, zenyPct: 0, dropPct: 0, activeList: [] };
+  const res = { atk: 0, matk: 0, def: 0, mdef: 0, maxHp: 0, maxSp: 0, hit: 0, flee: 0, crit: 0, aspd: 0, healPct: 0, physPct: 0, magicPct: 0, allDmgPct: 0, bossDmgPct: 0, zenyPct: 0, dropPct: 0, activeList: [] };
   if (!c || !c.equip) return res;
   const wornEqNames = new Set();
   const wornCardNames = new Set();
@@ -6847,9 +6853,14 @@ window.evalCharSetBonuses = function (c) {
     }
   }
   RO_SET_DEFS.forEach(function (sDef) {
-    const pool = sDef.kind === "card" ? wornCardNames : wornEqNames;
     let matched = 0;
-    sDef.members.forEach(function (m) { if (pool.has(m)) matched++; });
+    if (sDef.kind === "mixed") {
+      (sDef.eqMembers || []).forEach(function (m) { if (wornEqNames.has(m)) matched++; });
+      (sDef.cardMembers || []).forEach(function (m) { if (wornCardNames.has(m)) matched++; });
+    } else {
+      const pool = sDef.kind === "card" ? wornCardNames : wornEqNames;
+      sDef.members.forEach(function (m) { if (pool.has(m)) matched++; });
+    }
     if (matched >= sDef.members.length) {
       const b = sDef.bonus;
       res.atk += b.atk || 0;
@@ -6866,8 +6877,10 @@ window.evalCharSetBonuses = function (c) {
       res.physPct += b.physPct || 0;
       res.magicPct += b.magicPct || 0;
       res.allDmgPct += b.allDmgPct || 0;
+      res.bossDmgPct += b.bossDmgPct || 0;
       res.zenyPct += b.zenyPct || 0;
       res.dropPct += b.dropPct || 0;
+
       if (b.hpPct) res.hpPct = (res.hpPct || 0) + b.hpPct;
       if (b.ignoreSize) res.ignoreSize = true;
       if (b.killRedPot) res.killRedPot = true;
