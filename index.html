@@ -47,7 +47,7 @@
       <b style="color:#f1c40f;">📜 組隊均分規則：</b><br>
       1. 須在<b>同一隊伍</b>且位於<b>同一張地圖</b>。<br>
       2. 與擊殺者 Base 等差 <b>15 級內 100%</b>；超過 15 級<b>每多 1 級遞減 2%</b>（最低保底 10%）。<br>
-      3. 每多 1 名符合條件的存活隊友 <b>+10%</b>，且滿 6 人 <b>+50%</b>、滿 12 人 <b>+100%</b>、滿 18 人最高 <b>+150%</b>！
+      3. 同圖存活隊友每多 1 名經驗加成 <b>+10%</b>（18 人滿團最高 <b>+170%</b>）！
 
     </div>
   </span>
@@ -570,8 +570,7 @@ return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 
 if (state.partyShare && activeMembers.length > 1) {
 const pCnt = activeMembers.length;
 const extraCount = pCnt - 1;
-const tierBonusPct = pCnt >= 18 ? 150 : (pCnt >= 12 ? 100 : (pCnt >= 6 ? 50 : 0));
-const totalBonusPct = extraCount * 10 + tierBonusPct;
+const totalBonusPct = extraCount * 10;
 const bonus = 1 + totalBonusPct / 100;
 const shareB = Math.max(1, Math.floor((m.exp * bonus) / pCnt));
 const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / pCnt));

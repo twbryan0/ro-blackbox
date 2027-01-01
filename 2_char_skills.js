@@ -525,7 +525,7 @@
       const rebExpMult = c.isRebirth ? 2.0 : 1.0;
 
       const calcReqBaseExp = function (lv) {
-        return Math.floor((lv * 350 + Math.pow(lv, 2) * 18) * 12 * rebExpMult);
+        return Math.floor((lv * 350 + Math.pow(lv, 2) * 18) * 20 * rebExpMult);
       };
       while (c.baseExp >= calcReqBaseExp(c.baseLv) && c.baseLv < maxB) {
         c.baseExp -= calcReqBaseExp(c.baseLv);
@@ -546,7 +546,7 @@
       const isAdvT2 = c.isRebirth && tier === 2;
       const maxJ = c.job === "novice" ? 10 : (tier >= 4 ? 50 : ((tier === 3 || isAdvT2) ? 70 : 50));
       const calcReqJobExp = function (jlv) {
-        return Math.floor((jlv * 260 + Math.pow(jlv, 2) * 14) * 12 * rebExpMult);
+        return Math.floor((jlv * 260 + Math.pow(jlv, 2) * 14) * 20 * rebExpMult);
       };
 
 
