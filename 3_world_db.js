@@ -652,14 +652,14 @@ const fullMaps = {
       { name: "卡浩", size: "中", hp: 14800, atk: 525, exp: 6500, jexp: 4875, zeny: 3980, drop: "神之金屬", card: "卡浩卡片", eq: [] },
       { name: "小精靈", size: "小", hp: 15000, atk: 530, exp: 6600, jexp: 4950, zeny: 4050, drop: "鋁", card: "小精靈卡片", eq: [] },
       { name: "火焰龜", size: "大", hp: 15600, atk: 545, exp: 6880, jexp: 5160, zeny: 4200, drop: "神之金屬", card: "火焰龜卡片", eq: ["白銀神盾"] },
-      { name: "狂暴小惡魔", size: "小", hp: 16200, atk: 562, exp: 7150, jexp: 5360, zeny: 4350, drop: "神之金屬", card: "小精靈卡片", eq: ["赤焰小惡魔戒指"] },
+      { name: "狂暴小惡魔", size: "小", hp: 16200, atk: 562, exp: 7150, jexp: 5360, zeny: 4350, drop: "神之金屬", card: "小精靈卡片", eq: ["赤焰小惡魔魔戒"] },
       { name: "火蜥蜴", size: "大", hp: 16800, atk: 580, exp: 7400, jexp: 5550, zeny: 4500, drop: "神之金屬", card: "火蜥蜴卡片", eq: ["狂暴颶風斧"] },
       { name: "狂暴火蜥蜴", size: "大", hp: 31000, atk: 740, exp: 14200, jexp: 10650, zeny: 7800, drop: "神之金屬", card: "火蜥蜴卡片", eq: ["狂暴颶風斧"] }
       ] },
 
       thor_v03: { name: "托爾火山洞穴 3F (Lv.118~135)", mobs: [
       { name: "火蜥蜴", size: "大", hp: 18500, atk: 605, exp: 8250, jexp: 6185, zeny: 4920, drop: "神之金屬", card: "火蜥蜴卡片", eq: ["狂暴颶風斧"] },
-      { name: "狂暴小惡魔", size: "小", hp: 19200, atk: 620, exp: 8600, jexp: 6450, zeny: 5120, drop: "神之金屬", card: "小精靈卡片", eq: ["赤焰小惡魔戒指"] },
+      { name: "狂暴小惡魔", size: "小", hp: 19200, atk: 620, exp: 8600, jexp: 6450, zeny: 5120, drop: "神之金屬", card: "小精靈卡片", eq: ["赤焰小惡魔魔戒"] },
       { name: "弓箭手監護人", size: "大", hp: 19800, atk: 635, exp: 8900, jexp: 6675, zeny: 5280, drop: "神之金屬", card: "弓箭手監護人卡片", eq: ["熾天使之弓"] },
       { name: "劍士監護人", size: "大", hp: 21000, atk: 660, exp: 9500, jexp: 7120, zeny: 5600, drop: "神之金屬", card: "劍士監護人卡片", eq: ["紫電雙手劍"] },
       { name: "狂暴劍士監護人", size: "大", hp: 38500, atk: 820, exp: 17800, jexp: 13350, zeny: 9600, drop: "神之金屬", card: "劍士監護人卡片", eq: ["紫電雙手劍", "魔王戰甲"] },
@@ -700,7 +700,7 @@ const fullMaps = {
       { name: "闇●大主教 瑪嘉雷特", size: "中", hp: 47000, atk: 1110, exp: 22600, jexp: 16950, zeny: 13150, drop: "神之金屬", card: "瑪嘉雷特卡片", eq: ["大主教聖杖", "白銀神盾"] },
       { name: "闇●十字斬首者 艾勒梅斯", size: "中", hp: 48000, atk: 1120, exp: 23000, jexp: 17250, zeny: 13400, drop: "神之金屬", card: "艾勒梅斯卡片", eq: ["恰克蘭拳刃", "暴徒領巾"] },
       { name: "闇●機械工匠 哈沃得", size: "中", hp: 49500, atk: 1140, exp: 23800, jexp: 17850, zeny: 13800, drop: "神之金屬", card: "哈沃得卡片", eq: ["狂暴颶風斧", "巴基力斗篷"] },
-      { name: "闇●盧恩騎士 賽依連(MVP)", size: "大", hp: 95000, atk: 1250, exp: 42000, jexp: 31500, zeny: 24000, drop: "神之金屬", card: "賽依連MVP卡片", eq: ["魔王戰甲", "白銀神盾", "巴基力斗篷", "時光幸運靴", "赤焰小惡魔戒指"] }
+  { name: "闇●盧恩騎士 賽依連(MVP)", size: "大", hp: 95000, atk: 1250, exp: 42000, jexp: 31500, zeny: 24000, drop: "神之金屬", card: "賽依連MVP卡片", eq: ["魔王戰甲", "白銀神盾", "巴基力斗篷", "時光幸運靴", "赤焰小惡魔魔戒"] }
       ] },
 
       odin_tem03: { name: "奧丁神殿 3F (Lv.140~158)", mobs: [
@@ -709,7 +709,7 @@ const fullMaps = {
       { name: "慰勞者", size: "中", hp: 56500, atk: 1260, exp: 27800, jexp: 20850, zeny: 15600, drop: "神之金屬", card: "慰勞者卡片", eq: ["熾天使花冠"] },
       { name: "執行者", size: "大", hp: 58500, atk: 1300, exp: 28800, jexp: 21600, zeny: 16200, drop: "神之金屬", card: "執行者卡片", eq: ["紫電雙手劍"] },
       { name: "天怒天使", size: "大", hp: 61000, atk: 1350, exp: 30200, jexp: 22650, zeny: 16900, drop: "神之金屬", card: "天怒天使卡片", eq: ["魔王戰甲"] },
-      { name: "蘭特克力斯(MVP)", size: "大", hp: 135000, atk: 1650, exp: 62000, jexp: 46500, zeny: 34000, drop: "神之金屬", card: "蘭特克力斯卡片", eq: ["巴基力頭具", "巴基力長靴", "巴基力斗篷", "魔王戰甲", "赤焰小惡魔戒指"] }
+      { name: "蘭特克力斯(MVP)", size: "大", hp: 135000, atk: 1650, exp: 62000, jexp: 46500, zeny: 34000, drop: "神之金屬", card: "蘭特克力斯卡片", eq: ["巴基力頭具", "巴基力長靴", "巴基力斗篷", "魔王戰甲", "赤焰小惡魔魔戒"] }
 
       ] },
 
@@ -719,7 +719,7 @@ const fullMaps = {
       { name: "苦惱的阿爾基奧佩", size: "中", hp: 68000, atk: 1440, exp: 34500, jexp: 25870, zeny: 19000, drop: "鋁", card: "苦惱的阿爾基奧佩卡片", eq: ["盧恩頭冠"] },
       { name: "憎恨的阿爾基奧佩", size: "大", hp: 70500, atk: 1480, exp: 35800, jexp: 26850, zeny: 19700, drop: "神之金屬", card: "憎恨的阿爾基奧佩卡片", eq: ["紫電雙手劍"] },
       { name: "首領憎恨天使", size: "大", hp: 92000, atk: 1680, exp: 48000, jexp: 36000, zeny: 26000, drop: "神之金屬", card: "憎恨的阿爾基奧佩卡片", eq: ["魔王戰甲"] },
-      { name: "魔劍士 達納托斯的記憶(MVP)", size: "大", hp: 165000, atk: 1880, exp: 78000, jexp: 58500, zeny: 42000, drop: "神之金屬", card: "達納托斯的記憶卡片", eq: ["紫電雙手劍", "盧恩頭冠", "赤焰小惡魔戒指"] }
+      { name: "魔劍士 達納托斯的記憶(MVP)", size: "大", hp: 165000, atk: 1880, exp: 78000, jexp: 58500, zeny: 42000, drop: "神之金屬", card: "達納托斯的記憶卡片", eq: ["紫電雙手劍", "盧恩頭冠", "赤焰小惡魔魔戒"] }
       ] },
 
       abbey02: { name: "無名島修道院 2F (Lv.152~170)", mobs: [
@@ -747,7 +747,7 @@ const fullMaps = {
       { name: "幻影水靈龜", size: "大", hp: 115000, atk: 2050, exp: 62500, jexp: 46870, zeny: 33000, drop: "鋁", card: "幻影水靈龜卡片", eq: ["時光靈巧靴"] },
       { name: "幻影火焰龜", size: "大", hp: 119000, atk: 2100, exp: 65000, jexp: 48750, zeny: 34200, drop: "神之金屬", card: "幻影火焰龜卡片", eq: ["魔王戰甲"] },
       { name: "首領幻影火焰龜", size: "大", hp: 155000, atk: 2380, exp: 86000, jexp: 64500, zeny: 45000, drop: "神之金屬", card: "幻影火焰龜卡片", eq: ["魔王戰甲", "巴基力斗篷"] },
-      { name: "幻影烏龜將軍(MVP)", size: "大", hp: 280000, atk: 2680, exp: 135000, jexp: 101250, zeny: 71000, drop: "神之金屬", card: "幻影烏龜將軍卡片", eq: ["紫電雙手劍", "狂暴颶風斧", "赤焰小惡魔戒指"] }
+      { name: "幻影烏龜將軍(MVP)", size: "大", hp: 280000, atk: 2680, exp: 135000, jexp: 101250, zeny: 71000, drop: "神之金屬", card: "幻影烏龜將軍卡片", eq: ["紫電雙手劍", "狂暴颶風斧", "赤焰小惡魔魔戒"] }
       ] },
 
       prt_mz03_i: { name: "幻影迷宮 試煉場 (Lv.180~198)", mobs: [
@@ -756,7 +756,7 @@ const fullMaps = {
       { name: "幻影狂暴野豬", size: "大", hp: 145000, atk: 2400, exp: 81500, jexp: 61120, zeny: 42000, drop: "神之金屬", card: "幻影狂暴野豬卡片", eq: ["魔王戰甲"] },
       { name: "幻影小巴風特", size: "大", hp: 152000, atk: 2480, exp: 85500, jexp: 64120, zeny: 44000, drop: "神之金屬", card: "幻影小巴風特卡片", eq: ["暴徒領巾"] },
       { name: "首領幻影小巴風特", size: "大", hp: 198000, atk: 2780, exp: 112000, jexp: 84000, zeny: 57000, drop: "神之金屬", card: "幻影小巴風特卡片", eq: ["暴徒領巾", "時光幸運靴"] },
-      { name: "混沌巴風特(MVP)", size: "大", hp: 350000, atk: 3100, exp: 168000, jexp: 126000, zeny: 86000, drop: "神之金屬", card: "混沌巴風特卡片", eq: ["紫電雙手劍", "魔王戰甲", "赤焰小惡魔戒指"] }
+      { name: "混沌巴風特(MVP)", size: "大", hp: 350000, atk: 3100, exp: 168000, jexp: 126000, zeny: 86000, drop: "神之金屬", card: "混沌巴風特卡片", eq: ["紫電雙手劍", "魔王戰甲", "赤焰小惡魔魔戒"] }
       ] },
 
       lhz_dun_n: { name: "生體研究所 戰死者之墓 (Lv.195~215)", mobs: [
@@ -784,7 +784,7 @@ const fullMaps = {
       { name: "深淵卡利斯格", size: "大", hp: 295000, atk: 3850, exp: 170000, jexp: 127500, zeny: 85500, drop: "神之金屬", card: "深淵卡利斯格卡片", eq: ["白銀神盾"] },
       { name: "汚染的深淵騎士", size: "大", hp: 310000, atk: 3980, exp: 179000, jexp: 134250, zeny: 89800, drop: "神之金屬", card: "汚染深淵騎士卡片", eq: ["剛尼爾長矛", "魔王戰甲"] },
       { name: "首領汚染深淵騎士", size: "大", hp: 395000, atk: 4400, exp: 230000, jexp: 172500, zeny: 115000, drop: "神之金屬", card: "汚染深淵騎士卡片", eq: ["魔王戰甲", "時光幸運靴"] },
-      { name: "汚染的黑暗之王(MVP)", size: "大", hp: 680000, atk: 4800, exp: 335000, jexp: 251250, zeny: 168000, drop: "神之金屬", card: "汚染黑暗之王卡片", eq: ["大巫師之杖", "魔王戰甲", "赤焰小惡魔戒指"] }
+      { name: "汚染的黑暗之王(MVP)", size: "大", hp: 680000, atk: 4800, exp: 335000, jexp: 251250, zeny: 168000, drop: "神之金屬", card: "汚染黑暗之王卡片", eq: ["大巫師之杖", "魔王戰甲", "赤焰小惡魔魔戒"] }
       ] },
 
       nif_dun02: { name: "尼芙菲姆 亡者宴會廳 (Lv.238~250)", mobs: [
@@ -792,11 +792,11 @@ const fullMaps = {
       { name: "慘叫的妖精", size: "小", hp: 345000, atk: 4320, exp: 202000, jexp: 151500, zeny: 101500, drop: "鋁", card: "慘叫的妖精卡片", eq: ["薔薇軟鞭"] },
       { name: "血腥暗殺者", size: "中", hp: 360000, atk: 4450, exp: 212000, jexp: 159000, zeny: 106000, drop: "神之金屬", card: "血腥暗殺者卡片", eq: ["恰克蘭拳刃", "暴徒領巾"] },
       { name: "死神之影", size: "大", hp: 380000, atk: 4620, exp: 225000, jexp: 168750, zeny: 112500, drop: "神之金屬", card: "死神之影卡片", eq: ["魔王戰甲", "巴基力斗篷"] },
-      { name: "狂暴死神之影", size: "大", hp: 485000, atk: 5100, exp: 288000, jexp: 216000, zeny: 144000, drop: "神之金屬", card: "死神之影卡片", eq: ["魔王戰甲", "赤焰小惡魔戒指"] },
-      { name: "亡者之主 迪斯(MVP)", size: "大", hp: 880000, atk: 5600, exp: 440000, jexp: 330000, zeny: 220000, drop: "神之金屬", card: "亡者之主迪斯卡片", eq: ["紫電雙手劍", "大巫師之杖", "盧恩頭冠", "赤焰小惡魔戒指"] }
-      ] },
-
-      beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
+      { name: "狂暴死神之影", size: "大", hp: 485000, atk: 5100, exp: 288000, jexp: 216000, zeny: 144000, drop: "神之金屬", card: "死神之影卡片", eq: ["魔王戰甲", "赤焰小惡魔魔戒"] },
+      { name: "亡者之主 迪斯(MVP)", size: "大", hp: 880000, atk: 5600, exp: 440000, jexp: 330000, zeny: 220000, drop: "神之金屬", card: "亡者之主迪斯卡片", eq: ["紫電雙手劍", "大巫師之杖", "盧恩頭冠", "赤焰小惡魔魔戒"] }
+      ] },     
+      
+beach_dun: { name: "克魔島 西邊海洞 (Lv.45~62)", mobs: [
       { name: "水母", size: "小", hp: 1120, atk: 74, exp: 390, jexp: 292, zeny: 300, drop: "觸角", card: "水母卡片", eq: [] },
       { name: "刺尾蜻蜓", size: "小", hp: 1200, atk: 78, exp: 420, jexp: 315, zeny: 322, drop: "蜻蜓翅膀", card: "刺尾蜻蜓卡片", eq: ["代批之斗篷"] },
       { name: "梅納海葵", size: "中", hp: 1280, atk: 82, exp: 448, jexp: 336, zeny: 345, drop: "海葵觸手", card: "梅納海葵卡片", eq: ["三叉戟"] },
@@ -838,7 +838,7 @@ const fullMaps = {
       ] },
 
       nif_fild01: { name: "尼芙菲姆 死靈原野 (Lv.88~108)", mobs: [
-      { name: "小惡魔", size: "小", hp: 5200, atk: 235, exp: 1920, jexp: 1440, zeny: 1250, drop: "小惡魔角", card: "小惡魔卡片", eq: ["赤焰小惡魔戒指"] },
+      { name: "小惡魔", size: "小", hp: 5200, atk: 235, exp: 1920, jexp: 1440, zeny: 1250, drop: "小惡魔角", card: "小惡魔卡片", eq: ["赤焰小惡魔魔戒"] },
       { name: "狂暴邪骸士兵", size: "中", hp: 5600, atk: 248, exp: 2080, jexp: 1560, zeny: 1340, drop: "死人遺骨", card: "狂暴邪骸士兵卡片", eq: ["紅蓮劍"] },
       { name: "小丑", size: "中", hp: 5950, atk: 262, exp: 2220, jexp: 1665, zeny: 1420, drop: "撲克牌", card: "小丑卡片", eq: ["電子吉他"] },
       { name: "假面鬼", size: "中", hp: 6300, atk: 278, exp: 2380, jexp: 1785, zeny: 1510, drop: "鋁", card: "假面鬼卡片", eq: ["暴徒領巾"] },
@@ -1120,7 +1120,7 @@ const fullMaps = {
     "巴基力斗篷": { type: "equip", slot: "garment", def: 24, flee: 30, crit: 10, critDmgPct: 0.12, slots: 1, specialDesc: "【正版詞條】永不損壞，暴擊傷害+12%，FLEE+30，搭配巴基力五件套裝雙攻+120" },
     "代批之斗篷": { type: "equip", slot: "garment", def: 18, flee: 20, hp: 500, resNeutral: 0.10, slots: 1, specialDesc: "【正版詞條】無屬性減傷+10%，FLEE+20" },
     "變形長靴": { type: "equip", slot: "shoes", def: 16, hp: 800, hpPct: 0.10, spPct: 0.10, flee: 10, slots: 1, specialDesc: "【正版詞條】MaxHP+10%，MaxSP+10%" },
-    "魔王的戒指": { type: "equip", slot: "acc", atk: 22, matk: 22, crit: 5, allDmgPct: 0.06, slots: 1, specialDesc: "【原版功效】物理/魔法傷害+6%｜【本版強化】搭配魔王套裝全傷+20%" },
+    "魔王的戒指": { type: "equip", slot: "acc", atk: 22, matk: 22, crit: 5, allDmgPct: 0.06, slots: 1, specialDesc: "【原版功效】物理/魔法傷害+6%｜【本版強化】搭魔王夢羅克/絕望之神/魔神使徒卡片全傷+15%、雙攻+80" }, 
     "專家戒指": { type: "equip", slot: "acc", atk: 18, matk: 18, hit: 15, aspd: 0.03, physPct: 0.06, magicPct: 0.06, slots: 1, specialDesc: "【原版功效】技能後延遲-5%、SP消耗-5%｜【本版強化】全技能傷害+6%、HIT+15、攻速+3%" },
     "血淚拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 145, crit: 12, statusProc: "bleed", slots: 2, specialDesc: "【正版詞條】攻擊時高機率使敵人陷入出血狀態" },
     "刺殺拳刃": { type: "equip", slot: "rHand", twoHand: true, atk: 175, crit: 18, raceDemiHuman: 0.25, slots: 1, specialDesc: "【正版詞條】對人形系魔物物理傷害+25%，CRIT+18" },
@@ -1151,9 +1151,7 @@ const fullMaps = {
     "白銀神盾": { type: "equip", slot: "lHand", def: 38, hp: 1200, resAll: 0.10, slots: 1, specialDesc: "【正版詞條】全屬性/種族減傷+10%，MaxHP+1200" },
     "時光幸運靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, crit: 15, atk: 25, critDmgPct: 0.25, slots: 1, specialDesc: "【正版詞條】暴擊傷害+25%，CRIT+15，MaxHP+1500" },
     "時光靈巧靴": { type: "equip", slot: "shoes", def: 22, hp: 1500, hit: 25, matk: 25, rangedPct: 0.10, magicPct: 0.10, slots: 1, specialDesc: "【正版詞條】遠距離物傷+10%，魔法技能+10%，HIT+25" },
-    "赤焰小惡魔魔戒": { type: "equip", slot: "acc", hp: 100, sp: 100, healPct: 0.05, slots: 1, specialDesc: "【正版詞條】MHP+100、MSP+100、治癒量+5%｜搭魔王外袍/戰甲物傷/MATK+3%｜四件套全傷+15%" },
-    "赤焰小惡魔戒指": { type: "equip", slot: "acc", hp: 100, sp: 100, healPct: 0.05, slots: 1, specialDesc: "【正版詞條】MHP+100、MSP+100、治癒量+5%（等同赤焰小惡魔魔戒）" },
-
+"赤焰小惡魔魔戒": { type: "equip", slot: "acc", hp: 100, sp: 100, healPct: 0.05, slots: 1, specialDesc: "【正版詞條】MHP+100、MSP+100、治癒量+5%｜搭魔王外袍/戰甲物傷/MATK+3%｜四件套全傷+15%" }, 
     "天龍巨劍": { type: "equip", slot: "rHand", twoHand: true, atk: 340, crit: 22, hit: 25, physPct: 0.22, critDmgPct: 0.20, slots: 2, specialDesc: "【原版功效】龍息/致命爆裂系專武，暴擊傷害+20%｜【本版強化】物理技能傷害+22%、CRIT+22" },
     "龍息長矛": { type: "equip", slot: "rHand", twoHand: true, atk: 330, hit: 35, hp: 2000, hpPct: 0.15, physPct: 0.20, slots: 2, specialDesc: "【原版功效】MaxHP+15%、HIT+35（強化龍息威力）｜【本版強化】物理技能傷害+20%、MaxHP+2000" },
     "帝國聖槍": { type: "equip", slot: "rHand", twoHand: false, atk: 295, matk: 180, def: 15, allDmgPct: 0.18, slots: 2, specialDesc: "【原版功效】聖屬性攻擊強化、MATK+180｜【本版強化】物理/魔法全傷害+18%、DEF+15" },
@@ -2854,7 +2852,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     "劍士監護人": ["紫電雙手劍"], "伊夫利特(MVP)": ["熾天使之弓", "熾天使花冠", "魔王的戒指"],
     "闇●十字刺客 艾勒梅斯": ["恰克蘭拳刃", "暴徒領巾"], "闇●神射手 迪文": ["時光靈巧靴"],
     "闇●咒術士 凱特莉娜": ["盧恩頭冠", "專家戒指"],
-    "闇●盧恩騎士 賽依連(MVP)": ["魔王戰甲", "白銀神盾", "巴基力斗篷", "時光幸運靴", "赤焰小惡魔戒指"],
+    "闇●盧恩騎士 賽依連(MVP)": ["魔王戰甲", "白銀神盾", "巴基力斗篷", "時光幸運靴", "赤焰小惡魔魔戒"], 
     "海盜之王(MVP)": ["薔薇鋼盾", "海盜頭巾"],
     "阿蒙拉(MVP)": ["毀滅之杖", "天使羽翼耳飾"],
     "巴風特(MVP)": ["狂擊之劍", "惡魔小翅膀"],
@@ -3470,7 +3468,11 @@ modal.appendChild(card);
               { id: "set_bio", name: "🧪 生體實驗室六人組全套卡", kind: "card", members: ["艾勒梅斯卡片", "迪文卡片", "凱特莉娜卡片", "瑪嘉雷特卡片", "哈沃得卡片", "賽依連MVP卡片"], bonus: { atk: 200, matk: 200, maxHp: 8000, allDmgPct: 0.30 }, desc: "ATK/MATK+200, MaxHP+8000, 全技能傷害+30%" },
               { id: "set_edda", name: "💀 戰死者榮耀雙寶套裝", kind: "eq", members: ["戰死者榮耀頭盔", "戰死者霸王戰靴"], bonus: { atk: 220, matk: 220, crit: 25, maxHp: 9000, allDmgPct: 0.25 }, desc: "ATK/MATK+220, Crit+25%, MaxHP+9000, 全技能傷害+25%" },
               { id: "set_odin", name: "🏛️ 古代奧丁四件神裝套裝", kind: "eq", members: ["奧丁神殿王冠", "古代奧丁神鎧", "古代奧丁斗篷", "古代奧丁戰靴"], bonus: { atk: 180, matk: 180, def: 30, mdef: 15, maxHp: 8000, allDmgPct: 0.15 }, desc: "基礎連動：ATK/MATK+180, DEF+30, MDEF+15, MaxHP+8000, 全傷+15%（依神鎧自選神性額外強化）" },
-              { id: "set_thanatos", name: "⚔️ 達納托斯記憶正版套裝", kind: "mixed", eqMembers: ["達納托斯記憶徽章"], cardMembers: ["達納托斯的記憶卡片"], members: ["達納托斯記憶徽章", "達納托斯的記憶卡片"], bonus: { atk: 180, crit: 20, bossDmgPct: 0.25 }, desc: "【原版連動＋本版強化】ATK+180, Crit+20, 對BOSS級魔物物理傷害+25%" }
+              { id: "set_thanatos", name: "⚔️ 達納托斯記憶正版套裝", kind: "mixed", eqMembers: ["達納托斯記憶徽章"], cardMembers: ["達納托斯的記憶卡片"], members: ["達納托斯記憶徽章", "達納托斯的記憶卡片"], bonus: { atk: 180, crit: 20, bossDmgPct: 0.25 }, desc: "【原版連動＋本版強化】ATK+180, Crit+20, 對BOSS級魔物物理傷害+25%" },
+              { id: "set_demon_god_morocc", name: "👿 魔王夢羅克魔神之戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔王夢羅克卡片"], members: ["魔王的戒指", "魔王夢羅克卡片"], bonus: { atk: 80, matk: 80, maxHp: 3000, allDmgPct: 0.15 }, desc: "【原版魔神連動】ATK/MATK+80, MaxHP+3000, 全傷害+15%" },
+              { id: "set_demon_god_despair", name: "👿 絕望之神夢羅克魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["絕望之神夢羅克卡片"], members: ["魔王的戒指", "絕望之神夢羅克卡片"], bonus: { atk: 110, matk: 110, maxHp: 4500, allDmgPct: 0.18 }, desc: "【原版魔神連動】ATK/MATK+110, MaxHP+4500, 全傷害+18%" },
+              { id: "set_demon_god_apostle", name: "👿 魔神使徒魔戒共鳴", kind: "mixed", eqMembers: ["魔王的戒指"], cardMembers: ["魔神使徒卡片"], members: ["魔王的戒指", "魔神使徒卡片"], bonus: { atk: 60, matk: 60, maxHp: 2500, allDmgPct: 0.12 }, desc: "【原版魔神連動】ATK/MATK+60, MaxHP+2500, 全傷害+12%" }
+
             ];
             if (!Array.isArray(window.RO_SET_DEFS)) window.RO_SET_DEFS = setList;
             const curC = (typeof state !== "undefined" && Array.isArray(state.chars)) ? state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0] : null;
@@ -3724,7 +3726,6 @@ window.ARROW_DB = [
 "魔王的戒指": { def: 0,  reqLv: 80, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "專家戒指":   { def: 0,  reqLv: 85, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "赤焰小惡魔魔戒":{ def: 0, reqLv: 80, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
-"赤焰小惡魔戒指":{ def: 0, reqLv: 80, reqRebirth: true, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "轉生全職業(初心者除外)" },
 "次元裂縫魔戒":{ def: 10, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" },
 "亡者之主冥戒":{ def: 15, reqLv: 180, reqTier: 4, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "四轉全職業專屬" },
 "達納托斯記憶徽章":{ def: 12, reqLv: 150, reqTier: 3, fams: ["sword","mage","archer","acolyte","thief","merchant"], label: "三轉/四轉全職業" }
