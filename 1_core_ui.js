@@ -424,16 +424,6 @@
           '</select>' +
         '</div></div>';
       } else {
-        inner += '<div style="display:flex; align-items:center; gap:6px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
-          '<span style="font-size:11px; color:#38bdf8; font-weight:bold; white-space:nowrap;">⚔️ 個人戰鬥模式：</span>' +
-          '<select onchange="window._setSingleCharCombatMode(this.value)" style="flex:1; min-width:0; padding:2px 4px; font-size:11px; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px;">' +
-            '<option value="solo" ' + (curSelfMode === "solo" ? "selected" : "") + '>⚔️ 各打各的 (自由練功)</option>' +
-            '<option value="focus" ' + (curSelfMode === "focus" ? "selected" : "") + '>🎯 集中打 (集火隊長目標)</option>' +
-            '<option value="support" ' + (curSelfMode === "support" ? "selected" : "") + '>💚 不打怪 (專心補助/放技)</option>' +
-          '</select>' +
-        '</div>';
-      }
-
       } else {
         inner += '<div style="display:flex; align-items:center; gap:8px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
           '<span style="flex:1; color:#888; font-size:11px; white-space:nowrap;">單人練功（不均分經驗）</span>' +
@@ -449,6 +439,7 @@
       }
 
       bar.innerHTML = inner;
+
 
       const leftPanelNow = document.querySelector("#ro-page-char .left-panel") || document.body;
       const charInfoTitle = Array.from(leftPanelNow.querySelectorAll("h1,h2,h3,h4,div,span")).find(function (el) {
