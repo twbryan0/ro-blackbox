@@ -1822,12 +1822,13 @@ if (it && openEqSlotDesc === k) {
   if (eqRoSpec) {
     descBox.appendChild(mk("div", "color:#93c5fd;margin-top:2px;", "📋 Lv." + (eqRoSpec.reqLv || 1) + (eqRoSpec.reqRebirth ? "·需轉生" : "") + "｜" + eqRoSpec.label));
   }
-  const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[cleanEqLabel]) ? window.NEW_EQUIPS[cleanEqLabel] : null;
+  const newEqSpec = (typeof window.NEW_EQUIPS !== "undefined" && window.NEW_EQUIPS[cleanEqLabel]) ? window.NEW_EQUIPS[cleanEqLabel] : ((typeof window.NORMAL_EQUIPS !== "undefined" && window.NORMAL_EQUIPS[cleanEqLabel]) ? window.NORMAL_EQUIPS[cleanEqLabel] : null);
   if (newEqSpec && newEqSpec.specialDesc) {
     descBox.appendChild(mk("div", "color:#e879f9;margin-top:2px;font-weight:bold;", "✨ " + newEqSpec.specialDesc));
   } else if (db && db.desc) {
     descBox.appendChild(mk("div", "color:#cbd5e1;margin-top:2px;", "📝 " + db.desc.replace(/^【[^】]+】/, "")));
   }
+
   if (cleanEqLabel === "古代奧丁神鎧") {
     const odinRow = mk("div", "margin-top:4px;padding-top:4px;border-top:1px dashed #334155;display:flex;align-items:center;justify-content:space-between;gap:4px;");
     if (it.odinAttr) {

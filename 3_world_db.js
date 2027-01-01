@@ -1122,6 +1122,7 @@ const fullMaps = {
     "聖誕帽": { slot: "headTop", twoHand: false, def: 8, mdef: 5, luk: 1, crit: 6, slots: 1, specialDesc: "【原版功效】LUK+1、MDEF+5｜【本版強化】DEF+8、CRIT+6" },
     "大馬士革短劍": { slot: "rHand", twoHand: false, atk: 112, crit: 5, slots: 2 }
   };
+  window.NORMAL_EQUIPS = NORMAL_EQUIPS;
 
   const NEW_EQUIPS = {
 
@@ -2509,7 +2510,16 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
         if (spRegenPctAdd > 0) st.spRegen = Math.max(1, Math.floor((st.spRegen || 1) * (1 + spRegenPctAdd)));
         if (luckyDodgeAdd) st.luckyDodge = (st.luckyDodge || 1) + luckyDodgeAdd;
         if (healPctAdd) st.healMult = (st.healMult || 1) + healPctAdd;
+        // 補齊一般裝備與卡片的 crit / hit / flee / aspd 面板加算
+        const eqExtraNow = (typeof getEqStats === "function") ? getEqStats(c) : null;
+        if (eqExtraNow) {
+          if (eqExtraNow.crit) st.crit = (st.crit || 1) + eqExtraNow.crit;
+          if (eqExtraNow.hit) st.hit = (st.hit || 1) + eqExtraNow.hit;
+          if (eqExtraNow.flee) st.flee = (st.flee || 1) + eqExtraNow.flee;
+          if (eqExtraNow.aspd) st.aspd = Math.max(0.20, Number(((st.aspd || 1) - eqExtraNow.aspd).toFixed(2)));
+        }
         return st;
+
       };
       getStats._roOfficialCardsPatched = true;
     }
