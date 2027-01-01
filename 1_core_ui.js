@@ -5327,18 +5327,18 @@ const SHOP_CATALOG = [
 
   // 4. 頭飾 (head)
   { cat: "head", eqName: "無邊帽", name: "無邊帽 [1]", price: 8000, desc: "入門頭上防具｜DEF +4, MDEF +2 ｜ 1 洞（全職業通用·含初心者）" },
-  { cat: "head", eqName: "海盜頭巾", name: "海盜頭巾 [1]", price: 9500, desc: "入門頭上防具｜DEF +3, ATK +8 ｜ 1 洞（除初心者外全職業）" },
+  {  cat: "head", eqName: "海盜頭巾", name: "海盜頭巾 [1]", price: 9500, desc: "入門頭上防具｜STR +1, DEF +4, ATK +8 ｜ 1 洞 (除初心者外全職業)" },
   { cat: "head", eqName: "安全帽", name: "安全帽 [1]", price: 11000, desc: "入門高防頭飾｜DEF +10, HP +150 ｜ 1 洞（除初心者外全職業）" },
-  { cat: "head", eqName: "聖誕帽", name: "聖誕帽 [1]", price: 12000, desc: "入門暴擊頭飾｜DEF +5, CRIT +6 ｜ 1 洞（全職業通用·含初心者）" },
+  {  cat: "head", eqName: "聖誕帽", name: "聖誕帽 [1]", price: 12000, desc: "入門暴擊頭飾｜LUK +1, MDEF +5, DEF +8, CRIT +6 ｜ 1 洞 (全職業通用·含初心者)" },
   { cat: "head", eqName: "防風鏡", name: "防風鏡 [1]", price: 15000, reqTier: 2, desc: "【需二轉】中階頭中防具｜DEF +2, HIT +8 ｜ 1 洞（弓箭手/盜賊/商人系）" },
-  { cat: "head", eqName: "蘋果頭飾", name: "蘋果頭飾", price: 22000, reqTier: 2, desc: "【需二轉】中階頭上防具｜DEF +3, HIT +12, CRIT +5（全職業通用·含初心者）" },
+  {  cat: "head", eqName: "蘋果頭飾", name: "蘋果頭飾 [1]", price: 22000, desc: "入門神級頭飾｜DEX +3, DEF +3, HIT +5 ｜ 1 洞 (全職業通用·含初心者)" },
   { cat: "head", eqName: "鐵釘口罩", name: "鐵釘口罩", price: 26000, reqTier: 2, desc: "【需二轉·Lv.50】中階頭下防具｜DEF +1, ATK +8（除初心者外全職業）" },
   { cat: "head", eqName: "幸運草咬花", name: "幸運草咬花", price: 32000, reqTier: 2, desc: "【需二轉·Lv.50】中階暴擊頭下｜ATK +10, CRIT +8（除初心者外全職業）" },
   { cat: "head", eqName: "忍者卷軸", name: "忍者卷軸", price: 36000, reqTier: 2, desc: "【需二轉·Lv.60】中階魔攻頭下｜MATK +15, HIT +10（法師/服事/盜賊系）" },
   { cat: "head", eqName: "望遠鏡", name: "望遠鏡", price: 38000, reqTier: 2, desc: "【需二轉】進階頭中防具｜DEF +2, ATK +10, HIT +15（弓箭手/盜賊/商人系）" },
-  { cat: "head", eqName: "太陽神頭盔", name: "太陽神頭盔 [1]", price: 68000, reqTier: 2, desc: "【需二轉·Lv.70】進階雙攻頭上｜DEF +12, ATK +25, MATK +25 ｜ 1 洞（劍士/商人系）" },
-  { cat: "head", eqName: "天使羽翼耳飾", name: "天使羽翼耳飾 [1]", price: 64000, reqTier: 2, desc: "【需二轉·Lv.70】進階雙攻頭中｜DEF +1, ATK +12, MATK +12, FLEE +10 ｜ 1 洞（除初心者外全職業）" },
-  { cat: "head", eqName: "惡魔小翅膀", name: "惡魔小翅膀 [1]", price: 66000, reqTier: 2, desc: "【需二轉·Lv.70】進階物攻頭中｜DEF +1, ATK +18, CRIT +5 ｜ 1 洞（除初心者外全職業）" },
+  {  cat: "head", eqName: "太陽神頭盔", name: "太陽神頭盔 [1]", price: 68000, reqTier: 2, desc: "【需二轉·Lv.70】進階雙攻頭上｜STR +3, INT +2, DEF +15, ATK +25, MATK +25 ｜ 1 洞 (劍士/商人系)" },
+  {  cat: "head", eqName: "天使羽翼耳飾", name: "天使羽翼耳飾 [1]", price: 64000, reqTier: 2, desc: "【需二轉·Lv.70】進階雙攻頭中｜STR +1, ATK +12, MATK +12, FLEE +10 ｜ 1 洞 (除初心者外全職業)" },
+  {  cat: "head", eqName: "惡魔小翅膀", name: "惡魔小翅膀 [1]", price: 66000, reqTier: 2, desc: "【需二轉·Lv.70】進階物攻頭中｜STR +1, ATK +18, CRIT +5 ｜ 1 洞 (除初心者外全職業)" },
 
   // 5. 鎧甲 (armor)
   { cat: "armor", eqName: "棉襯衣", name: "棉襯衣 [1]", price: 3000, desc: "入門身體鎧甲｜DEF +10, HP +80 ｜ 1 洞（全職業通用·含初心者）" },
