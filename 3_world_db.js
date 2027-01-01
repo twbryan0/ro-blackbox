@@ -1140,7 +1140,7 @@ const fullMaps = {
     "敏銳別針": { type: "equip", slot: "acc", atk: 6, flee: 8, crit: 5, agi: 2, aspd: 0.02, slots: 1, specialDesc: "【原版功效】AGI+2、CRIT+4｜【本版強化】搭緊身便衣啟動【連身敏系兩件套】" },
     "力量戒指": { type: "equip", slot: "acc", atk: 15, hit: 5, str: 2, slots: 1, specialDesc: "【原版功效】STR+2｜【本版強化】ATK+15、HIT+5" },
     "皮製外套": { type: "equip", slot: "armor", def: 14, hp: 120, slots: 1, specialDesc: "【原版功效】DEF+14｜【本版強化】搭皮製腰帶啟動【皮衣過渡兩件套】" },
-    "皮製腰帶": { type: "equip", slot: "acc", hp: 80, flee: 3, slots: 1, specialDesc: "【原版功效】1洞初期飾品｜【本版強化】搭皮製外套啟動【皮衣過渡兩件套】" },
+    "皮製腰帶": { type: "equip", slot: "acc", hp: 80, flee: 3, slots: 1, specialDesc: "【原版功效】1洞初期飾品｜【本版強化】MaxHP+80、FLEE+3，搭皮製外套啟動【皮衣過渡兩件套】" },
     "冒險衣": { type: "equip", slot: "armor", def: 20, hp: 200, sp: 50, slots: 1, specialDesc: "【原版功效】DEF+20、全職業通用輕甲｜【本版強化】MaxHP+200、MaxSP+50" },
     "鐵製鎧甲": { type: "equip", slot: "armor", def: 35, hp: 250, slots: 1, specialDesc: "【原版功效】DEF+35｜【本版強化】搭過度的改變啟動【鐵製過渡兩件套】" },
     "過度的改變": { type: "equip", slot: "acc", def: 1, hp: 50, atk: 8, hit: 5, slots: 1, specialDesc: "【原版功效】DEF+1、MaxHP+50｜【本版強化】搭鐵製鎧甲啟動【鐵製過渡兩件套】" },
@@ -1560,13 +1560,13 @@ const fullMaps = {
     for (const name in NEW_EQUIPS) {
     if (!EQ_DB.some(function (e) { return e.name === name; })) {
     const it = NEW_EQUIPS[name];
-    EQ_DB.push({ id: "ex_" + name, name: name, slot: slotMap[it.slot] || "weapon", hand: it.twoHand ? "2h" : "1h", atk: it.atk || 0, matk: it.matk || 0, def: it.def || 0, slots: it.slots || 1 });
+    EQ_DB.push({ id: "ex_" + name, name: name, slot: slotMap[it.slot] || "weapon", hand: it.twoHand ? "2h" : "1h", atk: it.atk || 0, matk: it.matk || 0, def: it.def || 0, mdef: it.mdef || 0, hit: it.hit || 0, flee: it.flee || 0, crit: it.crit || 0, hp: it.hp || 0, sp: it.sp || 0, slots: it.slots || 1 });
     }
     }
     for (const name in NORMAL_EQUIPS) {
     if (!EQ_DB.some(function (e) { return e.name === name; })) {
     const it = NORMAL_EQUIPS[name];
-    EQ_DB.push({ id: "norm_" + name, name: name, slot: slotMap[it.slot] || "weapon", hand: it.twoHand ? "2h" : "1h", atk: it.atk || 0, matk: it.matk || 0, def: it.def || 0, slots: it.slots || 1 });
+    EQ_DB.push({ id: "norm_" + name, name: name, slot: slotMap[it.slot] || "weapon", hand: it.twoHand ? "2h" : "1h", atk: it.atk || 0, matk: it.matk || 0, def: it.def || 0, mdef: it.mdef || 0, hit: it.hit || 0, flee: it.flee || 0, crit: it.crit || 0, hp: it.hp || 0, sp: it.sp || 0, slots: it.slots || 1 });
     }
     }
     }
