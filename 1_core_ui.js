@@ -424,7 +424,6 @@
           '</select>' +
         '</div></div>';
       } else {
-      } else {
         inner += '<div style="display:flex; align-items:center; gap:8px; padding-top:5px; border-top:1px dashed #2c3e50;">' +
           '<span style="flex:1; color:#888; font-size:11px; white-space:nowrap;">單人練功（不均分經驗）</span>' +
           '<div style="flex:1; min-width:0; display:flex; align-items:center; gap:4px;">' +
