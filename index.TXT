@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>RO 單機小黑窗 v4 - 18人全四轉+10格裝備+原版經典地圖庫</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background: #101216; color: #e0e0e0; font-family: 'Consolas', 'Microsoft JhengHei', monospace; margin: 0; padding: 10px; display: flex; flex-direction: column; height: 100vh; font-size: 13px; }
+  .top-bar { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; background: #181b20; padding: 6px; border-radius: 5px; border: 1px solid #2c313a; align-items: center; }
+    .tab-btn { background: #252a34; color: #aaa; border: 1px solid #3a414e; padding: 4px 6px; cursor: pointer; border-radius: 3px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .tab-btn.active { background: #2980b9; color: #fff; border-color: #3498db; font-weight: bold; }
+  .tab-btn.running::after { content: " ●"; color: #2ecc71; }
+  .workspace { display: flex; gap: 10px; flex: 1; overflow: hidden; }
+  .panel { background: #181b20; border: 1px solid #2c313a; border-radius: 5px; padding: 10px; display: flex; flex-direction: column; overflow-y: auto; }
+  .left-panel { width: 290px; }
+  .mid-panel { width: 350px; }
+  .right-panel { flex: 1; }
+  h3 { margin: 0 0 8px 0; color: #4fc3f7; border-bottom: 1px solid #2c313a; padding-bottom: 4px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  button { background: #2c3e50; color: #fff; border: 1px solid #4a6572; padding: 3px 7px; cursor: pointer; border-radius: 3px; font-family: inherit; font-size: 12px; }
+  button:hover { background: #34495e; }
+  button:disabled { background: #1f2329; color: #555; border-color: #2c313a; cursor: not-allowed; }
+  .btn-go { background: #27ae60; border-color: #2ecc71; font-weight: bold; }
+  .btn-stop { background: #c0392b; border-color: #e74c3c; font-weight: bold; }
+  #console-log { flex: 1; background: #08090b; color: #00ff66; padding: 8px; overflow-y: auto; line-height: 1.45; border: 1px solid #2c313a; white-space: pre-wrap; font-size: 12px; }
+  .log-sys { color: #f1c40f; }
+  .log-skill { color: #00e5ff; }
+  .log-drop { color: #ff79c6; font-weight: bold; }
+  .log-heal { color: #2ecc71; }
+  .sec { margin-bottom: 12px; }
+  select, input[type="text"] { background: #22262e; color: #fff; border: 1px solid #3a414e; padding: 3px 5px; border-radius: 3px; font-family: inherit; }
+  .eq-slot { background: #20242c; border: 1px solid #323844; padding: 4px 6px; margin-bottom: 4px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; }
+  .eq-tag { color: #8be9fd; font-size: 11px; width: 58px; display: inline-block; }
+  .inv-item { background: #20242c; border: 1px solid #323844; padding: 5px; margin-bottom: 5px; border-radius: 3px; }
+  .badge { background: #34495e; padding: 1px 4px; border-radius: 2px; font-size: 11px; color: #f1c40f; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div id="char-tabs" style="display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; flex:1;"></div>
+  <div style="display:flex; gap:6px; align-items:center;">
+  <span id="party-share-wrap" style="display:inline-flex; align-items:center; gap:4px; position:relative;">
+    <label style="color:#f1c40f; cursor:pointer; font-size:11px; white-space:nowrap;"><input type="checkbox" id="party-share" checked onchange="saveAll()"> 組隊均分</label>
+    <button type="button" onclick="var t=document.getElementById('party-share-tip'); t.style.display=t.style.display==='none'?'block':'none';" style="padding:0 5px; font-size:11px; border-radius:50%; background:#34495e; border:1px solid #5d6d7e; color:#f1c40f;" title="查看組隊均分規則">?</button>
+    <div id="party-share-tip" style="display:none; position:absolute; top:26px; right:0; width:260px; background:#161b22; border:1px solid #f1c40f; border-radius:6px; padding:8px; font-size:12px; color:#e6edf3; z-index:9999; box-shadow:0 4px 14px rgba(0,0,0,0.85); line-height:1.5;">
+      <b style="color:#f1c40f;">📜 組隊均分規則：</b><br>
+      1. 須在<b>同一隊伍</b>且位於<b>同一張地圖</b>。<br>
+      2. 與擊殺者 Base 等級差距在 <b>15 級以內</b>。<br>
+      3. 每多 1 名符合條件的存活隊友 <b>+10%</b>，且滿 6 人 <b>+100%</b>、滿 12 人 <b>+200%</b>、滿 18 人最高 <b>+300%</b>！
+
+    </div>
+  </span>
+  <div style="display:flex; flex-direction:column; gap:3px; flex-shrink:0;">
+    <button class="btn-start" onclick="startAll()" style="padding:3px 10px; font-size:11px; white-space:nowrap;">▶ 全隊開掛</button>
+    <button class="btn-stop" onclick="stopAll()" style="padding:3px 10px; font-size:11px; white-space:nowrap;">■ 全隊暫停</button>
+    <button onclick="resetAll()" style="padding:3px 10px; font-size:11px; background:#444; white-space:nowrap;">全隊重置</button>
+  </div>
+
+  </div>
+</div>
+
+<div class="workspace">
+  <div class="panel left-panel">
+    <div class="sec">
+      <h3>角色資訊 <input type="text" id="char-name" style="width:110px;" onchange="renameChar()"></h3>
+      <div class="row"><span>職業: <b id="c-job" style="color:#ff79c6">初心者</b></span> <span>Base: <b id="c-blv">1</b> (<span id="c-bexp">0</span>%)</span></div>
+      <div class="row"><span>Job: <b id="c-jlv">1</b> (<span id="c-jexp">0</span>%)</span> <span>攻速: <b id="c-aspd">1.0</b>s</span></div>
+      <div class="row"><span>HP: <span id="c-hp">100</span>/<span id="c-mhp">100</span></span> <span>SP: <span id="c-sp">50</span>/<span id="c-msp">50</span></span></div>
+      <div class="row"><span>ATK: <b id="c-atk">10</b> | MATK: <b id="c-matk">10</b></span> <span>DEF: <b id="c-def">0</b></span></div>
+    </div>
+    <div class="sec">
+      <h3>素質配點 (剩餘: <span id="c-spts" style="color:#f1c40f">0</span>)</h3>
+      <div id="stats-box"></div>
+    </div>
+    <div class="sec" id="jc-box" style="display:none;">
+      <h3 style="color:#ff79c6">★ 轉職中心</h3>
+      <div id="jc-btns"></div>
+    </div>
+    <div class="sec">
+      <h3>技能樹 (剩餘: <span id="c-kpts" style="color:#00e5ff">0</span>)</h3>
+      <div id="skills-box"></div>
+    </div>
+  </div>
+
+  <div class="panel mid-panel">
+    <div class="sec">
+      <h3>原版 10 格裝備欄 <span style="font-size:11px; color:#aaa;">(雙刀/持盾/雙手武)</span></h3>
+      <div id="equip-slots"></div>
+    </div>
+    <div class="sec" style="flex:1;">
+      <h3>共用倉庫 (Zeny: <span id="g-zeny" style="color:#f1c40f">1000</span>)</h3>
+      <div class="row" style="font-size:12px; color:#aaa; margin-bottom:6px;">
+        <span>紅水:<b id="g-pot" style="color:#fff">30</b> | 神金:<b id="g-ori" style="color:#fff">2</b> | 鋁:<b id="g-elu" style="color:#fff">2</b></span>
+        <button onclick="buyPot()">買紅水(500z/10)</button>
+      </div>
+      <div style="margin-bottom:6px; display:flex; gap:4px;">
+        <button onclick="setInvTab('eq')" id="itab-eq" style="background:#2980b9;">裝備欄</button>
+        <button onclick="setInvTab('card')" id="itab-card">卡片欄</button>
+      </div>
+      <div id="inv-list"></div>
+    </div>
+  </div>
+
+  <div class="panel right-panel">
+    <div class="row" style="margin-bottom:8px;">
+      <div>
+        掛機地圖：
+        <select id="c-map" onchange="changeMap()" style="max-width:340px;">
+          <optgroup label="【一轉新手區 Lv.1 ~ Lv.40】">
+            <option value="prt_fild08">普隆德拉南門 (Lv.1~12 波利/瘋兔)</option>
+          </optgroup>
+        </select>
+      </div>
+      <button id="btn-toggle" class="btn-go" onclick="toggleCurrent()">▶ 開始掛機</button>
+    </div>
+    <div id="console-log"></div>
+  </div>
+</div>
+
+<script>
+const SLOTS = [
+  { key: "head_top", name: "頭上" }, { key: "head_mid", name: "頭中" }, { key: "head_low", name: "頭下" },
+  { key: "r_hand", name: "右手" }, { key: "l_hand", name: "左手" },
+  { key: "armor", name: "鎧甲" }, { key: "garment", name: "披肩" }, { key: "shoes", name: "鞋子" },
+  { key: "acc1", name: "飾品1" }, { key: "acc2", name: "飾品2" }
+];
+
+const JOBS = {
+  novice: { name: "初心者", tier: 0, next: ["swordman", "mage", "archer", "thief", "acolyte", "merchant"], req: 10 },
+  swordman: { name: "劍士", tier: 1, next: ["knight", "crusader"], req: 40 },
+  mage: { name: "法師", tier: 1, next: ["wizard", "sage"], req: 40 },
+  archer: { name: "弓箭手", tier: 1, next: ["hunter", "bard", "dancer"], req: 40 },
+  thief: { name: "盜賊", tier: 1, next: ["assassin", "rogue"], req: 40 },
+  acolyte: { name: "服事", tier: 1, next: ["priest", "monk"], req: 40 },
+  merchant: { name: "商人", tier: 1, next: ["blacksmith", "alchemist"], req: 40 },
+  knight: { name: "騎士", tier: 2, next: ["rune_knight"], req: 50 },
+  crusader: { name: "十字軍", tier: 2, next: ["royal_guard"], req: 50 },
+  wizard: { name: "巫師", tier: 2, next: ["warlock"], req: 50 },
+  sage: { name: "賢者", tier: 2, next: ["sorcerer"], req: 50 },
+  hunter: { name: "獵人", tier: 2, next: ["ranger"], req: 50 },
+  bard: { name: "吟遊詩人", tier: 2, next: ["minstrel"], req: 50 },
+  dancer: { name: "舞孃", tier: 2, next: ["wanderer"], req: 50 },
+  assassin: { name: "刺客", tier: 2, next: ["guillotine_cross"], req: 50, dual: true },
+  rogue: { name: "流氓", tier: 2, next: ["shadow_chaser"], req: 50 },
+  priest: { name: "祭司", tier: 2, next: ["arch_bishop"], req: 50 },
+  monk: { name: "武道家", tier: 2, next: ["sura"], req: 50 },
+  blacksmith: { name: "鐵匠", tier: 2, next: ["mechanic"], req: 50 },
+  alchemist: { name: "鍊金術師", tier: 2, next: ["genetic"], req: 50 },
+  rune_knight: { name: "盧恩騎士", tier: 3, next: ["dragon_knight"], req: 50 },
+  royal_guard: { name: "皇家禁衛隊", tier: 3, next: ["imperial_guard"], req: 50 },
+  warlock: { name: "咒術士", tier: 3, next: ["arch_mage"], req: 50 },
+  sorcerer: { name: "妖術師", tier: 3, next: ["elemental_master"], req: 50 },
+  ranger: { name: "遊俠", tier: 3, next: ["windhawk"], req: 50 },
+  minstrel: { name: "宮廷樂師", tier: 3, next: ["troubadour"], req: 50 },
+  wanderer: { name: "浪跡舞者", tier: 3, next: ["trouvere"], req: 50 },
+  guillotine_cross: { name: "十字斬首者", tier: 3, next: ["shadow_cross"], req: 50, dual: true },
+  shadow_chaser: { name: "魅影追蹤者", tier: 3, next: ["abyss_chaser"], req: 50 },
+  arch_bishop: { name: "大主教", tier: 3, next: ["cardinal"], req: 50 },
+  sura: { name: "修羅", tier: 3, next: ["inquisitor"], req: 50 },
+  mechanic: { name: "機匠", tier: 3, next: ["meister"], req: 50 },
+  genetic: { name: "基因學者", tier: 3, next: ["biolo"], req: 50 },
+  dragon_knight: { name: "盧恩龍爵", tier: 4, next: [], req: 60 },
+  imperial_guard: { name: "帝國聖衛軍", tier: 4, next: [], req: 60 },
+  arch_mage: { name: "禁咒魔導士", tier: 4, next: [], req: 60 },
+  elemental_master: { name: "元素支配者", tier: 4, next: [], req: 60 },
+  windhawk: { name: "風鷹狩獵者", tier: 4, next: [], req: 60 },
+  troubadour: { name: "天籟頌者", tier: 4, next: [], req: 60 },
+  trouvere: { name: "樂之舞靈", tier: 4, next: [], req: 60 },
+  shadow_cross: { name: "十字影武", tier: 4, next: [], req: 60, dual: true },
+  abyss_chaser: { name: "深淵追蹤者", tier: 4, next: [], req: 60 },
+  cardinal: { name: "樞機主教", tier: 4, next: [], req: 60 },
+  inquisitor: { name: "聖裁者", tier: 4, next: [], req: 60 },
+  meister: { name: "機甲神匠", tier: 4, next: [], req: 60 },
+  biolo: { name: "生命締造者", tier: 4, next: [], req: 60 }
+};
+
+const SKILLS = {};
+
+const EQ_DB = [
+  { id: "main_gauche", name: "笨拙短劍[4]", slot: "weapon", hand: "1h", atk: 43, matk: 0, def: 0, slots: 4 },
+  { id: "gladius", name: "長柄短劍[3]", slot: "weapon", hand: "1h", atk: 105, matk: 0, def: 0, slots: 3 },
+{ id: "claymore", name: "雙手巨劍[2]", slot: "weapon", hand: "2h", atk: 180, matk: 0, def: 0, slots: 2 },
+{ id: "crossbow", name: "十字弓[3]", slot: "weapon", hand: "2h", atk: 65, matk: 0, def: 0, slots: 3 },
+{ id: "arc_wand", name: "智慧魔杖[2]", slot: "weapon", hand: "1h", atk: 25, matk: 95, def: 0, slots: 2 },
+{ id: "crimson_blade", name: "緋紅戰劍[2]", slot: "weapon", hand: "1h", atk: 165, matk: 40, def: 0, slots: 2 },
+{ id: "buckler", name: "圓盾[1]", slot: "shield", hand: "shield", atk: 0, matk: 0, def: 40, slots: 1 },
+{ id: "valk_shield", name: "巴基力亞鋼盾[1]", slot: "shield", hand: "shield", atk: 0, matk: 0, def: 80, slots: 1 },
+{ id: "apple_hat", name: "蘋果頭飾", slot: "head_top", atk: 0, matk: 0, def: 5, slots: 0 },
+{ id: "cat_ear", name: "黑貓耳朵[1]", slot: "head_top", atk: 10, matk: 10, def: 8, slots: 1 },
+{ id: "sunglasses", name: "太陽眼鏡[1]", slot: "head_mid", atk: 0, matk: 0, def: 2, slots: 1 },
+{ id: "iron_cain", name: "鐵釘口罩", slot: "head_low", atk: 5, matk: 0, def: 3, slots: 0 },
+{ id: "chain_mail", name: "鎖子甲[1]", slot: "armor", atk: 0, matk: 0, def: 55, slots: 1 },
+{ id: "sprint_mail", name: "奔跑鎧甲[1]", slot: "armor", atk: 10, matk: 10, def: 75, slots: 1 },
+{ id: "muffler", name: "披肩[1]", slot: "garment", atk: 0, matk: 0, def: 15, slots: 1 },
+{ id: "wool_scarf", name: "羊毛圍巾[1]", slot: "garment", atk: 0, matk: 0, def: 28, slots: 1 },
+{ id: "boots", name: "長靴[1]", slot: "shoes", atk: 0, matk: 0, def: 18, slots: 1 },
+{ id: "tidal_shoes", name: "潮汐戰靴[1]", slot: "shoes", atk: 0, matk: 0, def: 30, slots: 1 },
+{ id: "clip", name: "髮夾[1]", slot: "acc", atk: 5, matk: 5, def: 2, slots: 1 },
+{ id: "glove", name: "敏捷別針[1]", slot: "acc", atk: 8, matk: 0, def: 2, slots: 1 },
+{ id: "ring", name: "力量戒指[1]", slot: "acc", atk: 15, matk: 0, def: 3, slots: 1 }
+];
+const CARD_DB = [
+{ id: "c_poring", name: "波利卡片", target: "armor", atk: 0, matk: 0, def: 2, desc: "鎧甲: LUK+2/DEF+2" },
+{ id: "c_hydra", name: "海葵卡片", target: "weapon", atk: 20, matk: 0, def: 0, desc: "武器: 人形傷+20%(ATK+20)" },
+{ id: "c_skel_worker", name: "邪骸礦工卡片", target: "weapon", atk: 25, matk: 0, def: 0, desc: "武器: 中型傷+15%(ATK+25)" },
+{ id: "c_minor", name: "米洛斯卡片", target: "weapon", atk: 28, matk: 0, def: 0, desc: "武器: 大型傷+15%(ATK+28)" },
+{ id: "c_raydric", name: "幽靈劍士卡片", target: "garment", atk: 0, matk: 0, def: 20, desc: "披肩: 無屬性減傷(DEF+20)" },
+{ id: "c_verit", name: "木乃伊犬卡片", target: "shoes", atk: 0, matk: 0, def: 10, hp: 200, desc: "鞋子: MaxHP+200" },
+{ id: "c_thara", name: "突變蛙卡片", target: "shield", atk: 0, matk: 0, def: 25, desc: "盾牌: 人形減傷(DEF+25)" },
+{ id: "c_nightmare", name: "夢魘卡片", target: "head_top", atk: 0, matk: 0, def: 5, desc: "頭上: 免疫睡眠/AGI+1" },
+{ id: "c_mantis", name: "螳螂卡片", target: "acc", atk: 15, matk: 0, def: 0, desc: "飾品: STR+3(ATK+15)" },
+{ id: "c_abysmal", name: "深淵騎士卡片", target: "weapon", atk: 45, matk: 0, def: 0, desc: "武器: Boss傷+25%(ATK+45)" },
+{ id: "c_seiren", name: "賽依連卡片", target: "head_top", atk: 35, matk: 0, def: 10, desc: "頭上: STR+6(ATK+35)" }
+];
+const MAPS = { prt_fild08: { name: "普隆德拉南門 (Lv.1~10)", mobs: [{ name: "波利", hp: 50, atk: 5, exp: 15, jexp: 10, zeny: 15, drop: "傑勒比結晶" }] } };
+function makeChar(idx) {
+return {
+id: idx, name: "角色" + String(idx + 1).padStart(2, "0"), job: "novice",
+baseLv: 1, baseExp: 0, jobLv: 1, jobExp: 0, hp: 100, sp: 50,
+statPts: 0, skillPts: 0, stats: { STR: 1, AGI: 1, VIT: 1, INT: 1, DEX: 1, LUK: 1 },
+skills: {}, map: "prt_fild08",
+equip: { head_top: null, head_mid: null, head_low: null, r_hand: null, l_hand: null, armor: null, garment: null, shoes: null, acc1: null, acc2: null }
+};
+}
+let state = JSON.parse(localStorage.getItem("ro_idle_v4")) || {
+zeny: 50000, potions: 50, ori: 2, elu: 2, partyShare: true,
+chars: Array.from({ length: 18 }, function(_, i) { return makeChar(i); }),
+invEq: [
+{ uid: 1, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 2, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 3, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 4, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 5, dbId: "main_gauche", refine: 0, cards: [] },
+{ uid: 6, dbId: "main_gauche", refine: 0, cards: [] }
+],
+invCards: [],
+lastSave: Date.now()
+};
+
+while (state.chars.length < 18) {
+  const newChar = makeChar(state.chars.length);
+  state.chars.push(newChar);
+}
+let activeIdx = 0;
+let invTab = "eq";
+let running = Array(18).fill(false);
+let mobs = Array(18).fill(null);
+let logs = Array.from({ length: 18 }, function() { return []; });
+let timers = Array(18).fill(null);
+let _logRenderTimer = null;
+function addLog(idx, msg, cls) {
+  cls = cls || "";
+  const t = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  logs[idx].push('<div>[' + t + '] ' + msg + '</div>');
+  while (logs[idx].length > 20) logs[idx].shift();
+  if (idx === activeIdx && !_logRenderTimer) {
+    _logRenderTimer = setTimeout(function () {
+      _logRenderTimer = null;
+      renderLog();
+    }, 2000);
+  }
+}
+function renderLog() {
+  const box = document.getElementById("console-log");
+  if (!box) return;
+  box.innerHTML = logs[activeIdx].join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+
+
+function getEqStats(c) {
+let atk = 0, matk = 0, def = 0, mdef = 0, hp = 0;
+SLOTS.forEach(function(s) {
+const item = c.equip[s.key];
+if (!item) return;
+const db = EQ_DB.find(function(x) { return x.id === item.dbId; });
+if (!db) return;
+const isWep = db.slot === "weapon";
+const refAtk = isWep ? item.refine * 7 : 0;
+const handMult = (s.key === "l_hand" && isWep) ? 0.7 : 1.0;
+atk += Math.floor((db.atk + refAtk) * handMult);
+matk += db.matk + (isWep ? item.refine * 5 : 0);
+def += db.def + (!isWep ? item.refine * 3 : 0);
+mdef += (db.mdef || 0) + (!isWep ? item.refine * 2 : 0);
+item.cards.forEach(function(cid) {
+const cd = CARD_DB.find(function(x) { return x.id === cid; });
+if (cd) { atk += cd.atk || 0; matk += cd.matk || 0; def += cd.def || 0; mdef += cd.mdef || 0; hp += cd.hp || 0; }
+});
+});
+return { atk: atk, matk: matk, def: def, mdef: mdef, hp: hp };
+}
+function getStats(c) {
+const s = c.stats, eq = getEqStats(c);
+const isRanged = ["archer", "hunter", "ranger", "bard", "minstrel", "dancer", "wanderer"].includes(c.job);
+const mainStat = isRanged ? s.DEX : s.STR;
+const subStat = isRanged ? s.STR : s.DEX;
+const statBonus10 = Math.pow(Math.floor(mainStat / 10), 2);
+const statusAtk = mainStat + statBonus10 + Math.floor(subStat / 5) + Math.floor(s.LUK / 3);
+const weaponAtk = Math.floor((eq.atk || 0) * (1 + mainStat * 0.005));
+const totalAtk = 10 + statusAtk + weaponAtk;
+const intBonus = Math.floor(s.INT / 5) + Math.floor(s.INT / 7);
+const statusMatk = Math.floor(s.INT * 1.5) + intBonus + Math.floor(s.DEX / 5) + Math.floor(s.LUK / 3);
+const totalMatk = 10 + statusMatk + (eq.matk || 0);
+const baseHp = 90 + c.baseLv * 25 + (eq.hp || 0);
+const maxHp = Math.floor(baseHp * (1 + s.VIT * 0.01));
+const baseSp = 40 + c.baseLv * 6 + s.INT * 5;
+const maxSp = Math.floor(baseSp * (1 + s.INT * 0.01));
+const def = Math.floor(s.VIT / 2) + Math.floor(s.AGI / 5) + (eq.def || 0);
+const mdef = s.INT + Math.floor(s.VIT / 5) + Math.floor(s.DEX / 5) + (eq.mdef || 0);
+
+const hit = c.baseLv + s.DEX + Math.floor(s.LUK / 3);
+const flee = c.baseLv + s.AGI + Math.floor(s.LUK / 5);
+const luckyDodge = 1 + Math.floor(s.LUK / 10);
+const crit = Math.round(1 + s.LUK * 0.3);
+const aspdVal = Math.max(0.22, 1.25 - (s.AGI * 0.008 + s.DEX * 0.002));
+return {
+maxHp: maxHp, maxSp: maxSp, atk: totalAtk, matk: totalMatk, def: def, mdef: mdef,
+hit: hit, flee: flee, luckyDodge: luckyDodge, crit: crit,
+aspd: aspdVal.toFixed(2),
+hpRegen: 1 + Math.floor(s.VIT / 5),
+spRegen: 1 + Math.floor(s.INT / 6) + (s.INT >= 120 ? 4 + Math.floor((s.INT - 120) / 2) : 0),
+healMult: 1 + s.VIT * 0.02,
+spItemMult: 1 + s.INT * 0.01,
+castMult: Math.max(0, 1 - (s.DEX + s.INT * 0.5) / 150)
+};
+}
+function giveExp(idx, bExp, jExp) {
+const c = state.chars[idx];
+c.baseExp += bExp; c.jobExp += jExp;
+const maxB = JOBS[c.job].tier === 3 ? 150 : 99;
+while (c.baseExp >= c.baseLv * 120 && c.baseLv < maxB) {
+c.baseExp -= c.baseLv * 120; c.baseLv++;
+const gainPts = c.baseLv <= 99 ? Math.floor((c.baseLv - 1) / 5) + 3 : 22;
+c.statPts += gainPts;
+const st = getStats(c); c.hp = st.maxHp; c.sp = st.maxSp;
+addLog(idx, "🎉 Base 升級至 Lv." + c.baseLv + "！(素質點+" + gainPts + ")", "log-sys");
+
+}
+const maxJ = (c.job === "novice" || c.job === "high_novice") ? 10 : ((JOBS[c.job] && JOBS[c.job].tier === 3) ? 70 : 50);
+while (c.jobExp >= c.jobLv * 90 && c.jobLv < maxJ) {
+c.jobExp -= c.jobLv * 90; c.jobLv++; c.skillPts += 1;
+addLog(idx, "✨ Job 升級至 Lv." + c.jobLv + "！(技能點+1)", "log-sys");
+}
+if (c.jobLv >= maxJ) c.jobExp = 0;
+}
+function getEffectiveSkillLv(c, skKey) {
+if (!c || !c.skills) return 0;
+const rawLv = c.skills[skKey] || 0;
+if (rawLv <= 0) return 0;
+const maxUsablePts = Math.max(0, (c.jobLv || 1) - 1);
+let usedSoFar = 0;
+const keys = Object.keys(c.skills);
+for (let i = 0; i < keys.length; i++) {
+const k = keys[i];
+const v = c.skills[k] || 0;
+if (v <= 0) continue;
+if (typeof EXTRA_QUEST_SKILLS !== "undefined" && EXTRA_QUEST_SKILLS[k]) {
+if (k === skKey) return rawLv;
+continue;
+}
+if (k === skKey) {
+return Math.max(0, Math.min(rawLv, maxUsablePts - usedSoFar));
+}
+usedSoFar += v;
+}
+return rawLv;
+}
+
+function handleCharDeath(idx, c, st, m) {
+if (!c || c._deadUntil) return;
+c.hp = 0;
+c.activeBuffs = {};
+c._mobLockStunUntil = 0;
+
+let penaltyParts = [];
+if (c.job !== "novice") {
+const reqBase = Math.max(120, (c.baseLv || 1) * 120);
+const lostBase = Math.max(1, Math.floor(reqBase * 0.10));
+c.baseExp = (c.baseExp || 0) - lostBase;
+let baseDropLv = false;
+while (c.baseExp < 0 && (c.baseLv || 1) > 1) {
+c.baseLv -= 1;
+c.baseExp += Math.max(120, c.baseLv * 120);
+baseDropLv = true;
+}
+if (c.baseExp < 0) c.baseExp = 0;
+penaltyParts.push("Base Exp -" + lostBase + (baseDropLv ? " (⬇️降為 Lv." + c.baseLv + ")" : ""));
+
+const reqJob = Math.max(90, (c.jobLv || 1) * 90);
+const lostJob = Math.max(1, Math.floor(reqJob * 0.10));
+c.jobExp = (c.jobExp || 0) - lostJob;
+let jobDropLv = false;
+while (c.jobExp < 0 && (c.jobLv || 1) > 1) {
+c.jobLv -= 1;
+c.jobExp += Math.max(90, c.jobLv * 90);
+jobDropLv = true;
+}
+if (c.jobExp < 0) c.jobExp = 0;
+penaltyParts.push("Job Exp -" + lostJob + (jobDropLv ? " (⬇️降為 Job." + c.jobLv + "，部分技能暫時凍結至升回原等級)" : ""));
+}
+const curZeny = state.zeny || 0;
+const lostZeny = Math.min(100000000, Math.floor(curZeny * 0.10));
+if (lostZeny > 0) {
+state.zeny = Math.max(0, curZeny - lostZeny);
+penaltyParts.push("Zeny -" + lostZeny.toLocaleString() + "z");
+}
+
+const myPid = c.partyId === undefined ? 1 : c.partyId;
+let transferredToName = "";
+if (m && m.curHp > 0 && myPid > 0) {
+const aliveMateIdx = state.chars.findIndex(function (mate, mi) {
+return mi !== idx && running[mi] && (mate.partyId === undefined ? 1 : mate.partyId) === myPid && mate.map === c.map && mate.hp > 0 && !mate._deadUntil;
+});
+if (aliveMateIdx >= 0) {
+const mate = state.chars[aliveMateIdx];
+const allLiveMobs = [Object.assign({}, m, { _packMobs: undefined })];
+if (Array.isArray(m._packMobs)) {
+m._packMobs.forEach(function (pm) { if (pm && pm.curHp > 0) allLiveMobs.push(Object.assign({}, pm)); });
+}
+
+if (!mobs[aliveMateIdx] || mobs[aliveMateIdx].curHp <= 0) {
+const head = Object.assign({}, allLiveMobs[0], { _packMobs: undefined });
+const cleanSlice = allLiveMobs.slice(1, 88888).map(function (x) { return Object.assign({}, x, { _packMobs: undefined }); });
+mobs[aliveMateIdx] = Object.assign({}, head, {
+hp: head.maxHp || head.curHp || 100,
+maxHp: head.maxHp || head.curHp || 100,
+curHp: head.curHp,
+_packInit: true,
+_packLocked: true,
+_packMobs: cleanSlice
+});
+} else if (!mobs[aliveMateIdx]._packLocked) {
+if (!Array.isArray(mobs[aliveMateIdx]._packMobs)) mobs[aliveMateIdx]._packMobs = [];
+allLiveMobs.forEach(function (lm) {
+if (mobs[aliveMateIdx]._packMobs.length < 88888) {
+mobs[aliveMateIdx]._packMobs.push(Object.assign({}, lm, { _packMobs: undefined }));
+}
+});
+if (mobs[aliveMateIdx]._packMobs.length >= 100) mobs[aliveMateIdx]._packLocked = true;
+}
+
+transferredToName = mate.name + " (共 " + allLiveMobs.length + " 隻)";
+}
+}
+mobs[idx] = null;
+
+c._deadUntil = Date.now() + 60000;
+const penStr = penaltyParts.length > 0 ? ("【懲罰：" + penaltyParts.join("、") + "】") : "";
+const aggroStr = transferredToName ? ("｜⚠️ 怪物仇恨轉移撲向隊友【" + transferredToName + "】！") : "｜怪物見無活口已四散撤退。";
+addLog(idx, "💀 【" + c.name + "】力竭倒地！進入 60 秒待援狀態（等待隊友復活）" + penStr + aggroStr, "log-dmg");
+}
+
+function tickChar(idx) {
+if (!running[idx]) return;
+const c = state.chars[idx], st = getStats(c);
+
+if (c._deadUntil) {
+if (c.hp > 0) {
+c._deadUntil = 0;
+} else if (Date.now() < c._deadUntil) {
+return;
+} else {
+c._deadUntil = 0;
+c.hp = Math.max(1, Math.floor(st.maxHp * 0.5));
+c.sp = Math.max(1, Math.floor(st.maxSp * 0.5));
+mobs[idx] = null;
+c._deathStreak = (c._deathStreak || 0) + 1;
+const maxStreak = c.deathRetreatCount === undefined ? 3 : parseInt(c.deathRetreatCount, 10);
+const safeMapId = c.deathRetreatMap || "prt_fild08";
+    if (maxStreak > 0 && c._deathStreak >= maxStreak && c.map !== safeMapId) {
+      c.map = safeMapId;
+      c._deathStreak = 0;
+      const safeMapName = (MAPS[safeMapId] && MAPS[safeMapId].name) ? MAPS[safeMapId].name : safeMapId;
+      addLog(idx, "🏠 【" + c.name + "】已連續陣亡達 " + maxStreak + " 次無人復活，自動撤退轉移至安全地圖【" + safeMapName + "】繼續練功！", "log-sys");
+      const myPidRetreat = c.partyId === undefined ? 1 : c.partyId;
+      if (state.autoFollowLeader && myPidRetreat > 0 && state.partyLeaders && state.partyLeaders[myPidRetreat] === idx && typeof window._followPartyLeader === "function") {
+        window._followPartyLeader(myPidRetreat, false);
+      }
+    } else {
+
+addLog(idx, "⛪ 【" + c.name + "】等待 60 秒無人復活，已送回儲存點恢復體力並重返戰場（目前連死 " + c._deathStreak + " 次）！", "log-sys");
+}
+}
+}
+
+if ((c.skills.heal || 0) > 0 && c.sp >= 15) {
+let target = null;
+if (state.partyShare) {
+target = state.chars.find(function(m, mi) { return running[mi] && m.hp < getStats(m).maxHp * 0.65; });
+} else if (c.hp < st.maxHp * 0.65) { target = c; }
+if (target) {
+const amt = 60 + c.skills.heal * 35 + c.stats.INT * 4;
+c.sp -= 15; target.hp = Math.min(getStats(target).maxHp, target.hp + amt);
+addLog(idx, "施放《治癒術》為【" + target.name + "】恢復 " + amt + " HP！", "log-heal");
+}
+}
+c.sp = Math.min(st.maxSp, c.sp + 2 + Math.floor(c.stats.INT / 4));
+const mapData = MAPS[c.map] || MAPS["prt_fild08"];
+if (!mobs[idx]) {
+const myPid = c.partyId === undefined ? 1 : c.partyId;
+if (c.combatMode === "focus" && myPid > 0) {
+const mateWithMobIdx = state.chars.findIndex(function (mate, mi) {
+return mi !== idx && running[mi] && (mate.partyId === undefined ? 1 : mate.partyId) === myPid && mate.map === c.map && mate.hp > 0 && !mate._deadUntil && mobs[mi] && mobs[mi].curHp > 0;
+});
+if (mateWithMobIdx >= 0) {
+mobs[idx] = mobs[mateWithMobIdx];
+addLog(idx, "⚔️ 集中支援！鎖定並協助隊友【" + state.chars[mateWithMobIdx].name + "】圍攻【" + mobs[idx].name + "】！", "log-sys");
+if (idx === activeIdx) renderUI();
+return;
+}
+}
+const pool = mapData.mobs, t = pool[Math.floor(Math.random() * pool.length)];
+mobs[idx] = Object.assign({}, t, { curHp: t.hp });
+addLog(idx, "遭遇魔物【" + t.name + "】(HP:" + t.hp + ")");
+if (idx === activeIdx) renderUI();
+return;
+}
+
+let dmg = st.atk, used = false;
+const rules = Array.isArray(c.skillRules) ? c.skillRules : [];
+for (let r = 0; r < rules.length; r++) {
+const rule = rules[r];
+if (!rule || rule.enabled === false || !rule.skKey) continue;
+const k = rule.skKey;
+const lv = c.skills[k] || 0, sk = SKILLS[k];
+if (lv <= 0 || !sk || (sk.type !== "active" && sk.type !== "magic")) continue;
+const mobList = Array.isArray(rule.mobs) ? rule.mobs : ["ALL"];
+if (!mobList.includes("ALL") && !mobList.includes(mobs[idx].name)) continue;
+const stopSpPct = (rule.stopSpPct !== undefined) ? Number(rule.stopSpPct) : 10;
+if ((c.sp / (st.maxSp || 50)) * 100 < stopSpPct) continue;
+const castLv = Math.max(1, Math.min(lv, Number(rule.lv) || lv));
+const spNeed = Math.max(5, Math.floor((sk.sp || 15) * (0.4 + castLv * 0.08)));
+if (c.sp >= spNeed) {
+c.sp -= spNeed;
+dmg = Math.floor((sk.type === "magic" ? st.matk : st.atk) * ((sk.mult || 2.0) + castLv * 0.25));
+addLog(idx, "施放《" + sk.name + " Lv." + castLv + "》對【" + mobs[idx].name + "】造成 " + dmg + " 傷害！", "log-skill");
+used = true; break;
+}
+}
+if (!used) {
+if ((c.skills.double_atk || 0) > 0 && Math.random() < c.skills.double_atk * 0.05) {
+dmg *= 2; addLog(idx, "觸發《二刀連擊》造成 " + dmg + " 傷害！", "log-skill");
+} else {
+addLog(idx, "攻擊【" + mobs[idx].name + "】造成 " + dmg + " 傷害。");
+}
+}
+mobs[idx].curHp -= dmg;
+if (mobs[idx].curHp <= 0) {
+c._deathStreak = 0;
+const m = mobs[idx];
+const zGain = typeof window.calcMobZenyDrop === "function" ? window.calcMobZenyDrop(m.zeny) : Math.floor((m.zeny || 10) * 3.5);
+addLog(idx, "擊倒【" + m.name + "】！Zeny +" + zGain);
+state.zeny += zGain;
+
+
+const killer = state.chars[idx];
+const myPid = killer.partyId === undefined ? 1 : killer.partyId;
+const activeMembers = myPid === 0 ? [idx] : state.chars.map(function(_, i) { return i; }).filter(function(i) {
+const mate = state.chars[i];
+if (!mate || mate.hp <= 0 || mate._deadUntil) return false;
+const mateMode = (mate.botCfg && mate.botCfg.combatMode) || mate.combatMode || "solo";
+const isSupportActive = (mateMode === "support") && (!state.autoBotCfg || state.autoBotCfg.enabled !== false);
+if (!running[i] && !isSupportActive) return false;
+const matePid = mate.partyId === undefined ? 1 : mate.partyId;
+return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 1) - (killer.baseLv || 1)) <= 15;
+});
+
+if (state.partyShare && activeMembers.length > 1) {
+const pCnt = activeMembers.length;
+const extraCount = pCnt - 1;
+const tierBonusPct = pCnt >= 18 ? 130 : (pCnt >= 12 ? 90 : (pCnt >= 6 ? 50 : 0));
+const totalBonusPct = extraCount * 10 + tierBonusPct;
+const bonus = 1 + totalBonusPct / 100;
+const shareB = Math.max(1, Math.floor((m.exp * bonus) / pCnt));
+const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / pCnt));
+activeMembers.forEach(function(mi) { giveExp(mi, shareB, shareJ); });
+addLog(idx, "隊伍均分經驗(同圖15等內 " + pCnt + "人, +" + totalBonusPct + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
+
+} else {
+
+giveExp(idx, m.exp, m.jexp);
+}
+
+// 掉寶判定已統一交由 3_world_db.js 精準控管（避免雙重重複抽獎）
+
+if (m._replacedBy) {
+mobs[idx] = m._replacedBy.curHp > 0 ? m._replacedBy : null;
+} else {
+
+const remainPack = Array.isArray(m._packMobs) ? m._packMobs.filter(function (pm) { return pm && pm !== m && pm.curHp > 0; }).slice(0, 88888) : [];
+if (remainPack.length > 0) {
+const nextTarget = Object.assign({}, remainPack[0], { _packMobs: undefined });
+const nextTail = remainPack.slice(1).map(function (pm) { return Object.assign({}, pm, { _packMobs: undefined }); });
+const newMobObj = Object.assign({}, nextTarget, {
+  hp: nextTarget.maxHp || nextTarget.curHp || 100,
+  maxHp: nextTarget.maxHp || nextTarget.curHp || 100,
+  curHp: nextTarget.curHp,
+  _packInit: true,
+  _packLocked: true,
+  _packMobs: nextTail,
+  _mvpSummonWaves: m._mvpSummonWaves || 0
+});
+m._replacedBy = newMobObj;
+mobs[idx] = newMobObj;
+addLog(idx, "⚔️ 怪群補位！剩餘的【" + nextTarget.name + "】補上成為主目標（場上還剩 " + remainPack.length + " 隻）！", "log-dmg");
+} else {
+mobs[idx] = null;
+}
+}
+
+} else {
+const taken = Math.max(1, mobs[idx].atk - st.def);
+c.hp -= taken;
+if (c.hp <= 0) {
+handleCharDeath(idx, c, st, mobs[idx]);
+}
+}
+
+
+saveAll();
+if (idx === activeIdx) renderUI();
+}
+function equipItem(uid) {
+const c = state.chars[activeIdx];
+if (!c || !Array.isArray(state.invEq)) return;
+const invIdx = state.invEq.findIndex(function(x) { return String(x.uid) === String(uid); });
+if (invIdx === -1) return;
+const item = state.invEq[invIdx];
+const db = EQ_DB.find(function(x) { return x.id === item.dbId; }) || {
+  id: item.dbId,
+  name: String(item.dbId || "").replace(/^(ex_|norm_|shop_)/, ""),
+  slot: "weapon",
+  hand: /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(item.dbId || "")) ? "2h" : "1h"
+};
+let targetSlot = db.slot || "weapon";
+if (targetSlot === "weapon") {
+if (db.hand === "2h") {
+unequipSlot("r_hand", true);
+unequipSlot("l_hand", true);
+targetSlot = "r_hand";
+} else {
+const rItem = c.equip.r_hand ? EQ_DB.find(function(x) { return x.id === c.equip.r_hand.dbId; }) : null;
+const rIs2h = (rItem && rItem.hand === "2h") || (c.equip.r_hand && /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(c.equip.r_hand.dbId || "")));
+if (rIs2h) {
+unequipSlot("r_hand", true);
+targetSlot = "r_hand";
+} else if (c.equip.r_hand && !c.equip.l_hand && JOBS[c.job] && JOBS[c.job].dual) {
+targetSlot = "l_hand";
+} else {
+unequipSlot("r_hand", true);
+targetSlot = "r_hand";
+}
+}
+} else if (targetSlot === "shield") {
+const rItem = c.equip.r_hand ? EQ_DB.find(function(x) { return x.id === c.equip.r_hand.dbId; }) : null;
+const rIs2h = (rItem && rItem.hand === "2h") || (c.equip.r_hand && /雙手|巨劍|拳刃|弓|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|吉他|軟鞭/.test(String(c.equip.r_hand.dbId || "")));
+if (rIs2h) unequipSlot("r_hand", true);
+unequipSlot("l_hand", true);
+targetSlot = "l_hand";
+} else if (targetSlot === "acc") {
+targetSlot = !c.equip.acc1 ? "acc1" : (!c.equip.acc2 ? "acc2" : "acc1");
+unequipSlot(targetSlot, true);
+} else {
+unequipSlot(targetSlot, true);
+}
+const realIdx = state.invEq.indexOf(item);
+if (realIdx !== -1) state.invEq.splice(realIdx, 1);
+c.equip[targetSlot] = item;
+addLog(activeIdx, "裝備了【+" + (item.refine || 0) + " " + db.name + "】於 [" + (SLOTS.find(function(s) { return s.key === targetSlot; }) || { name: targetSlot }).name + "]", "log-sys");
+saveAll(); renderUI();
+}
+function unequipSlot(slotKey, silent) {
+const c = state.chars[activeIdx];
+if (!c || !c.equip || !c.equip[slotKey]) return;
+const item = Object.assign({}, c.equip[slotKey]);
+if (!item.uid || state.invEq.some(function(x) { return String(x.uid) === String(item.uid); })) {
+  window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
+  item.uid = Date.now() + "_" + window._roEqUidSeq;
+}
+
+item._unequipped = true;
+state.invEq.push(item);
+c.equip[slotKey] = null;
+if (!silent) { saveAll(); renderUI(); }
+}
+
+function refineEq(uid) {
+if (typeof window._openRefineWorkshopModal === "function") {
+window._openRefineWorkshopModal(uid);
+return;
+}
+}
+function socketCard(cardIdx) {
+if (typeof window._safeSocketCard === "function") {
+window._safeSocketCard(cardIdx);
+return;
+}
+}
+
+
+function renderUI() {
+  const lt = String.fromCharCode(60);
+  const gt = String.fromCharCode(62);
+  const tag = function (t, attr, inner) {
+    return lt + t + (attr ? " " + attr : "") + gt + inner + lt + "/" + t + gt;
+  };
+
+  document.getElementById("char-tabs").innerHTML = state.chars.map(function (c, i) {
+    const cls = "tab-btn" + (i === activeIdx ? " active" : "") + (running[i] ? " running" : "");
+    return tag("button", "class=\"" + cls + "\" title=\"" + c.name + " (" + JOBS[c.job].name + ")\" onclick=\"switchTab(" + i + ")\"", c.name);
+  }).join("");
+  document.getElementById("party-share").checked = state.partyShare;
+
+  const c = state.chars[activeIdx], st = getStats(c), jInfo = JOBS[c.job];
+  document.getElementById("char-name").value = c.name;
+  document.getElementById("c-job").innerText = jInfo.name;
+  const rebMultUi = c.isRebirth ? 2.0 : 1.0;
+  const reqBExp = Math.floor((c.baseLv * 350 + Math.pow(c.baseLv, 2) * 18) * 12 * rebMultUi);
+  const reqJExp = Math.floor((c.jobLv * 260 + Math.pow(c.jobLv, 2) * 14) * 12 * rebMultUi);
+  document.getElementById("c-blv").innerText = c.baseLv;
+  document.getElementById("c-bexp").innerText = Math.min(99, Math.floor((c.baseExp / reqBExp) * 100));
+  document.getElementById("c-jlv").innerText = c.jobLv;
+  document.getElementById("c-jexp").innerText = Math.min(99, Math.floor((c.jobExp / reqJExp) * 100));
+  document.getElementById("c-hp").innerText = c.hp; document.getElementById("c-mhp").innerText = st.maxHp;
+  document.getElementById("c-sp").innerText = c.sp; document.getElementById("c-msp").innerText = st.maxSp;
+  document.getElementById("c-atk").innerText = st.atk; document.getElementById("c-matk").innerText = st.matk;
+  document.getElementById("c-def").innerText = st.def; document.getElementById("c-aspd").innerText = st.aspd;
+  document.getElementById("c-spts").innerText = c.statPts; document.getElementById("c-kpts").innerText = c.skillPts;
+  document.getElementById("c-map").value = c.map;
+
+  const tBtn = document.getElementById("btn-toggle");
+  tBtn.innerText = running[activeIdx] ? "■ 停止掛機" : "▶ 開始掛機";
+  tBtn.className = running[activeIdx] ? "btn-stop" : "btn-go";
+
+  document.getElementById("stats-box").innerHTML = Object.keys(c.stats).map(function (s) {
+    const dis = c.statPts <= 0 ? " disabled" : "";
+    return tag("div", "class=\"row\"", tag("span", "", s + ": " + tag("b", "", c.stats[s])) + tag("button", "onclick=\"upStat('" + s + "')\"" + dis, "+1"));
+  }).join("");
+
+  const jcBox = document.getElementById("jc-box");
+  if (jInfo.next.length > 0 && c.jobLv >= jInfo.req) {
+    jcBox.style.display = "block";
+    document.getElementById("jc-btns").innerHTML = jInfo.next.map(function (nj) {
+      return tag("button", "style=\"background:#8e44ad; margin:2px;\" onclick=\"doJob('" + nj + "')\"", "轉職 " + JOBS[nj].name);
+    }).join("");
+  } else { jcBox.style.display = "none"; }
+
+  let skHtml = "";
+  for (const k in SKILLS) {
+    const sk = SKILLS[k];
+    if (sk.jobs.includes("all") || sk.jobs.includes(c.job)) {
+      const lv = c.skills[k] || 0;
+      const dis = (c.skillPts <= 0 || lv >= sk.max) ? " disabled" : "";
+      skHtml += tag("div", "class=\"row\"", tag("span", "", sk.name + " (" + lv + "/" + sk.max + ")") + tag("button", "onclick=\"upSkill('" + k + "')\"" + dis, "+"));
+    }
+  }
+  document.getElementById("skills-box").innerHTML = skHtml;
+
+   document.getElementById("equip-slots").innerHTML = SLOTS.map(function (s) {
+    const item = c.equip[s.key];
+    if (!item) return tag("div", "class=\"eq-slot\"", tag("div", "", tag("span", "class=\"eq-tag\"", "[" + s.name + "]") + " " + tag("span", "style=\"color:#555;\"", "空")));
+    const db = EQ_DB.find(function (x) { return x.id === item.dbId; }) || { name: String(item.dbId).replace(/^(ex_|norm_)/, "") };
+    const cardTxt = (item.cards && item.cards.length) ? (" " + tag("span", "class=\"badge\"", item.cards.length + "卡")) : "";
+    return tag("div", "class=\"eq-slot\"", tag("div", "", tag("span", "class=\"eq-tag\"", "[" + s.name + "]") + " " + tag("b", "", "+" + item.refine + " " + db.name) + cardTxt) + tag("button", "onclick=\"unequipSlot('" + s.key + "')\"", "卸下"));
+  }).join("");
+
+  document.getElementById("g-zeny").innerText = state.zeny;
+  document.getElementById("g-pot").innerText = state.potions;
+  document.getElementById("g-ori").innerText = state.ori;
+  document.getElementById("g-elu").innerText = state.elu;
+
+    if (invTab === "eq") {
+    document.getElementById("inv-list").innerHTML = state.invEq.map(function (item) {
+      const db = EQ_DB.find(function (x) { return x.id === item.dbId; }) || { name: item.dbId, atk: 0, matk: 0, def: 0 };
+      const cNames = (item.cards || []).map(function (cid) {
+        const cd = CARD_DB.find(function (x) { return x.id === cid; });
+        return cd ? cd.name : cid;
+      }).join(",");
+      return '<div class="inv-item"><div class="row"><b>+' + item.refine + ' ' + db.name + '</b> <div><button onclick="equipItem(' + item.uid + ')">裝備</button> <button onclick="refineEq(' + item.uid + ')">精煉</button></div></div><div style="font-size:11px; color:#aaa;">ATK:' + db.atk + ' MATK:' + db.matk + ' DEF:' + db.def + (cNames ? ' | 插卡:' + cNames : '') + '</div></div>';
+    }).join("") || "<div style='color:#666;'>倉庫無裝備</div>";
+  } else {
+    document.getElementById("inv-list").innerHTML = state.invCards.map(function (cid, idx) {
+      const cd = CARD_DB.find(function (x) { return x.id === cid; }) || { name: cid, desc: "卡片" };
+      return '<div class="inv-item row"><div><b>' + cd.name + '</b><br><span style="font-size:11px; color:#aaa;">' + cd.desc + '</span></div><button onclick="socketCard(' + idx + ')">鑲嵌</button></div>';
+    }).join("") || "<div style='color:#666;'>倉庫無卡片</div>";
+  }
+}
+function switchTab(i) { activeIdx = i; renderUI(); renderLog(); }
+function setInvTab(t) {
+  invTab = t;
+  document.getElementById("itab-eq").style.background = t === "eq" ? "#2980b9" : "#2c3e50";
+  document.getElementById("itab-card").style.background = t === "card" ? "#2980b9" : "#2c3e50";
+  renderUI();
+}
+function renameChar() { state.chars[activeIdx].name = document.getElementById("char-name").value || ("角色" + (activeIdx + 1)); saveAll(); renderUI(); }
+function upStat(s) { const c = state.chars[activeIdx]; if (c.statPts > 0) { c.stats[s]++; c.statPts--; saveAll(); renderUI(); } }
+function upSkill(k) { const c = state.chars[activeIdx]; if (c.skillPts > 0) { c.skills[k] = (c.skills[k] || 0) + 1; c.skillPts--; saveAll(); renderUI(); } }
+function doJob(nj) { const c = state.chars[activeIdx]; c.job = nj; c.jobLv = 1; c.jobExp = 0; addLog(activeIdx, "🎊 轉職為【" + JOBS[nj].name + "】！", "log-sys"); saveAll(true); renderUI(); }
+function changeMap() { state.chars[activeIdx].map = document.getElementById("c-map").value; mobs[activeIdx] = null; addLog(activeIdx, "傳送至：【" + MAPS[state.chars[activeIdx].map].name + "】", "log-sys"); saveAll(true); renderUI(); }
+function buyPot() { if (state.zeny >= 500) { state.zeny -= 500; state.potions += 10; saveAll(); renderUI(); } }
+function toggleCurrent() { running[activeIdx] ? stopChar(activeIdx) : startChar(activeIdx); }
+function startChar(i) {
+  if (running[i]) return;
+  running[i] = true; addLog(i, "▶ 開始自動掛機...", "log-sys");
+  timers[i] = setInterval(function () { tickChar(i); }, getStats(state.chars[i]).aspd * 1000);
+  renderUI();
+}
+function stopChar(i) {
+  running[i] = false; clearInterval(timers[i]); addLog(i, "■ 已暫停掛機。", "log-sys"); renderUI();
+}
+function startAll() { for (let i = 0; i < state.chars.length; i++) { try { startChar(i); } catch (e) {} } renderUI(); }
+function stopAll() { for (let i = 0; i < state.chars.length; i++) { try { stopChar(i); } catch (e) {} } renderUI(); }
+let _saveTimer = null;
+function _flushSaveNow() {
+  if (window._roSkipBeforeUnload) return;
+  try {
+    const ps = document.getElementById("party-share");
+    if (ps) state.partyShare = ps.checked;
+    state.lastSave = Date.now();
+    localStorage.setItem("ro_idle_v4", JSON.stringify(state));
+  } catch (e) {}
+}
+function saveAll(immediate) {
+  if (immediate) {
+    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+    _flushSaveNow();
+    return;
+  }
+  if (_saveTimer) return;
+  _saveTimer = setTimeout(function () {
+    _saveTimer = null;
+    _flushSaveNow();
+  }, 5000);
+}
+window.addEventListener("beforeunload", _flushSaveNow);
+
+function resetAll() {
+  if (!confirm("⚠️ 第一次警告：確定要重置全部 18 隻角色、等級、裝備、卡片與所有 Zeny 存檔嗎？\n（此動作無法復原，建議先至「帳號/雲端存檔」上傳備份！）")) return;
+  const checkTxt = prompt("🚨 最終防呆確認：請手動輸入大寫「RESET」五個英文字母（不含引號）以執行全隊重置：");
+  if (checkTxt !== "RESET") {
+    alert("✅ 輸入不符或已取消，全隊存檔已安全保留！");
+    return;
+  }
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+  window.removeEventListener("beforeunload", _flushSaveNow);
+  localStorage.removeItem("ro_idle_v4");
+  location.reload();
+
+}
+
+
+renderUI(); renderLog();
+addLog(0, "系統就緒！", "log-sys");
+</script>
+<script src="3_world_db.js"></script>
+<script src="2_char_skills.js"></script>
+<script src="1_core_ui.js"></script>
+<script>
+(function(){
+  var h = "https://www.gstatic." + "com/firebasejs/" + "10.14.1/";
+  var list = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js", "4_online_net.js"];
+  function next(i){
+    if(i >= list.length) return;
+    var s = document.createElement("script");
+    s.src = (i < 3 ? h : "") + list[i];
+    s.onload = function(){ next(i + 1); };
+    document.body.appendChild(s);
+  }
+  next(0);
+})();
+</script>
+</body>
+</html>
+
+
+
