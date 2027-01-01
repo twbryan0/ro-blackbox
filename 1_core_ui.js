@@ -325,20 +325,28 @@
         });
       }
 
-      const anchorEl = document.getElementById("ro-extra-derived-box") || document.getElementById("ro-custom-stat-box");
-      if (!anchorEl || !anchorEl.parentNode) return;
+      const pageCharEl = document.getElementById("ro-page-char");
+      const midColEl = pageCharEl ? pageCharEl.children[1] : null;
+      const anchorEl = document.getElementById("ro-classic-mid-win") || midColEl;
+      if (!anchorEl) return;
 
       let bar = document.getElementById("ro-multi-party-bar");
       if (!bar) {
         bar = document.createElement("div");
         bar.id = "ro-multi-party-bar";
-        bar.style.cssText = "margin-top:8px; margin-bottom:10px; padding:8px; background:#161d24; border:1px solid #2c3e50; border-radius:6px; font-size:12px;";
-        if (anchorEl.id === "ro-extra-derived-box") {
-          anchorEl.parentNode.insertBefore(bar, anchorEl.nextSibling);
-        } else {
-          anchorEl.parentNode.insertBefore(bar, anchorEl);
+        bar.style.cssText = "margin-top:8px; margin-bottom:8px; padding:8px; background:#161d24; border:1px solid #2c3e50; border-radius:6px; font-size:12px;";
+      }
+      if (midColEl) {
+        const jobBoxEl = document.getElementById("ro-moved-job-box");
+        if (jobBoxEl && jobBoxEl.parentNode === midColEl) {
+          if (bar.parentNode !== midColEl || bar.nextElementSibling !== jobBoxEl) {
+            midColEl.insertBefore(bar, jobBoxEl);
+          }
+        } else if (bar.parentNode !== midColEl) {
+          midColEl.appendChild(bar);
         }
       }
+
 
       const nameInpEl = document.getElementById("c-name");
       const charTitleEl = nameInpEl && nameInpEl.parentElement ? nameInpEl.parentElement.previousElementSibling : null;
@@ -1572,8 +1580,9 @@ setupThreePageShell(root, root.children[0], root.children[1], root.children[2]);
 const midCol = document.getElementById("ro-page-char") ? document.getElementById("ro-page-char").children[1] : root.children[1];
 if (!midCol) return;
 Array.from(midCol.children).forEach(function (ch) {
-if (ch.id !== "ro-classic-mid-win" && ch.id !== "ro-moved-job-box") ch.style.display = "none";
+if (ch.id !== "ro-classic-mid-win" && ch.id !== "ro-multi-party-bar" && ch.id !== "ro-moved-job-box") ch.style.display = "none";
 });
+
 const oldSt = document.getElementById("ro-custom-stat-box"), oldDer = document.getElementById("ro-extra-derived-box");
 if (oldSt) oldSt.style.display = "none";
 if (oldDer) oldDer.style.display = "none";
@@ -2274,6 +2283,17 @@ jcSec.style.display = "block";
 midCol.appendChild(jobBox);
 }
 }
+const partyBarEl = document.getElementById("ro-multi-party-bar");
+if (partyBarEl && midCol) {
+  if (jobBox && jobBox.parentNode === midCol) {
+    if (partyBarEl.parentNode !== midCol || partyBarEl.nextElementSibling !== jobBox) {
+      midCol.insertBefore(partyBarEl, jobBox);
+    }
+  } else if (partyBarEl.parentNode !== midCol) {
+    midCol.appendChild(partyBarEl);
+  }
+}
+
 if (jobBox) {
   const canRebNow = typeof window.canCharRebirth === "function" && window.canCharRebirth(c);
   if (canRebNow || c.isRebirth) {
