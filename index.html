@@ -564,7 +564,7 @@ const mateMode = (mate.botCfg && mate.botCfg.combatMode) || mate.combatMode || "
 const isSupportActive = (mateMode === "support") && (!state.autoBotCfg || state.autoBotCfg.enabled !== false);
 if (!running[i] && !isSupportActive) return false;
 const matePid = mate.partyId === undefined ? 1 : mate.partyId;
-return matePid === myPid && mate.map === killer.map && Math.abs((mate.baseLv || 1) - (killer.baseLv || 1)) <= 15;
+return matePid === myPid && mate.map === killer.map;
 });
 
 if (state.partyShare && activeMembers.length > 1) {
@@ -572,10 +572,18 @@ const pCnt = activeMembers.length;
 const extraCount = pCnt - 1;
 const totalBonusPct = extraCount * 10;
 const bonus = 1 + totalBonusPct / 100;
-const shareB = Math.max(1, Math.floor((m.exp * bonus) / pCnt));
-const shareJ = Math.max(1, Math.floor((m.jexp * bonus) / pCnt));
-activeMembers.forEach(function(mi) { giveExp(mi, shareB, shareJ); });
-addLog(idx, "隊伍均分經驗(同圖15等內 " + pCnt + "人, +" + totalBonusPct + "%): 每人獲得 Base +" + shareB + ", Job +" + shareJ, "log-sys");
+const baseShareB = Math.max(1, Math.floor((m.exp * bonus) / pCnt));
+const baseShareJ = Math.max(1, Math.floor((m.jexp * bonus) / pCnt));
+let penalizedCount = 0;
+activeMembers.forEach(function(mi) {
+  const lvDiff = Math.abs((state.chars[mi].baseLv || 1) - (killer.baseLv || 1));
+  const penaltyMult = lvDiff <= 15 ? 1.0 : Math.max(0.10, 1.0 - (lvDiff - 15) * 0.02);
+  if (penaltyMult < 1.0) penalizedCount++;
+  giveExp(mi, Math.max(1, Math.floor(baseShareB * penaltyMult)), Math.max(1, Math.floor(baseShareJ * penaltyMult)));
+});
+const penTag = penalizedCount > 0 ? ("｜" + penalizedCount + "人受等差懲罰") : "";
+addLog(idx, "隊伍均分經驗(同圖 " + pCnt + "人, +" + totalBonusPct + "%" + penTag + "): 基準 Base +" + baseShareB + ", Job +" + baseShareJ, "log-sys");
+
 
 } else {
 
