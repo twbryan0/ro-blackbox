@@ -137,32 +137,58 @@
     });
   }
 
-  // ==================== 2. 右下角連線懸浮工具列 ====================
+  // ==================== 2. 左側欄框內連線工具列 ====================
+  function mountOnlineBarToLeftPanel(bar) {
+    const leftCol = document.querySelector("#ro-page-char .left-panel") || (document.getElementById("ro-page-char") && document.getElementById("ro-page-char").children[0]);
+    if (leftCol) {
+      if (bar.parentElement !== leftCol) {
+        bar.style.cssText = "margin-top:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:stretch;font-family:sans-serif;width:100%;box-sizing:border-box;";
+        leftCol.appendChild(bar);
+      }
+      return true;
+    }
+    return false;
+  }
+
   function injectOnlineBar() {
-    if (document.getElementById("ro-online-floating-bar")) return;
-    const bar = document.createElement("div");
-    bar.id = "ro-online-floating-bar";
-    bar.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:9990;display:flex;gap:6px;align-items:center;font-family:sans-serif;flex-wrap:wrap;justify-content:flex-end;";
+    let bar = document.getElementById("ro-online-floating-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "ro-online-floating-bar";
+      bar.style.cssText = "position:fixed;left:14px;bottom:14px;z-index:9990;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-family:sans-serif;";
 
-    bar.innerHTML = [
-      '<button id="ro-btn-account" style="background:#3b0764;color:#e9d5ff;border:1px solid #c084fc;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.5);">🔑 帳號/雲端存檔</button>',
-      '<button id="ro-btn-real-market" style="background:#1e3a8a;color:#facc15;border:1px solid #60a5fa;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.5);">🌐 真人拍賣行 <span id="ro-earn-dot" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:1px 5px;font-size:10px;margin-left:3px;">領錢</span></button>',
-      '<button id="ro-btn-world-chat" style="background:#064e3b;color:#6ee7b7;border:1px solid #34d399;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,0.5);">💬 世界頻道 <span id="ro-chat-badge" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:1px 5px;font-size:10px;margin-left:3px;">0</span></button>'
-    ].join("");
-    document.body.appendChild(bar);
+      bar.innerHTML = [
+        '<button id="ro-btn-account" style="background:#3b0764;color:#e9d5ff;border:1px solid #c084fc;border-radius:5px;padding:5px 3px;font-size:11px;font-weight:bold;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔑 雲端存檔</button>',
+        '<button id="ro-btn-real-market" style="background:#1e3a8a;color:#facc15;border:1px solid #60a5fa;border-radius:5px;padding:5px 3px;font-size:11px;font-weight:bold;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🌐 拍賣行 <span id="ro-earn-dot" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:0 4px;font-size:9px;">領</span></button>',
+        '<button id="ro-btn-world-chat" style="background:#064e3b;color:#6ee7b7;border:1px solid #34d399;border-radius:5px;padding:5px 3px;font-size:11px;font-weight:bold;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">💬 世界頻道 <span id="ro-chat-badge" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:0 4px;font-size:9px;">0</span></button>'
+      ].join("");
+      document.body.appendChild(bar);
 
-    document.getElementById("ro-btn-account").onclick = openAccountModal;
-    document.getElementById("ro-btn-world-chat").onclick = toggleChatWindow;
-    document.getElementById("ro-btn-real-market").onclick = openRealMarketModal;
+      document.getElementById("ro-btn-account").onclick = openAccountModal;
+      document.getElementById("ro-btn-world-chat").onclick = toggleChatWindow;
+      document.getElementById("ro-btn-real-market").onclick = openRealMarketModal;
+    }
+
+    if (!mountOnlineBarToLeftPanel(bar)) {
+      let retryCnt = 0;
+      const mountTimer = setInterval(function () {
+        retryCnt++;
+        if (mountOnlineBarToLeftPanel(bar) || retryCnt > 30) {
+          clearInterval(mountTimer);
+        }
+      }, 200);
+    }
     updateStatusBadge();
   }
 
   function updateStatusBadge() {
     const accBtn = document.getElementById("ro-btn-account");
     if (accBtn) {
+      const nickStr = getPlayerNick();
       accBtn.innerHTML = NET.isGoogle
-        ? ('✅ Google雲端 (' + escHtml(getPlayerNick()) + ')')
-        : '🔑 綁定Google/雲端';
+        ? ('✅ 雲端(' + escHtml(nickStr) + ')')
+        : '🔑 綁定雲端';
+      accBtn.title = NET.isGoogle ? ('Google雲端已連線：' + nickStr) : '綁定 Google 帳號與跨裝置雲端存檔';
       accBtn.style.background = NET.isGoogle ? "#14532d" : "#3b0764";
       accBtn.style.borderColor = NET.isGoogle ? "#4ade80" : "#c084fc";
     }
@@ -452,7 +478,7 @@ NET.unseenChat = 0;
 updateStatusBadge();
 box = document.createElement("div");
 box.id = "ro-world-chat-box";
-box.style.cssText = "position:fixed;right:14px;bottom:52px;width:340px;max-width:92vw;height:360px;background:#0f172a;border:1px solid #34d399;border-radius:8px;z-index:9991;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,0.75);font-size:12px;color:#e2e8f0;";
+box.style.cssText = "position:fixed;left:14px;bottom:48px;width:340px;max-width:92vw;height:360px;background:#0f172a;border:1px solid #34d399;border-radius:8px;z-index:9991;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,0.75);font-size:12px;color:#e2e8f0;";
 box.innerHTML = [
   '<div style="background:#064e3b;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;color:#6ee7b7;border-radius:7px 7px 0 0;">',
 
