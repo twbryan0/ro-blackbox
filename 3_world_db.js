@@ -1237,7 +1237,14 @@ const fullMaps = {
     "次元裂縫魔戒": { type: "equip", slot: "acc", atk: 62, matk: 62, crit: 15, hit: 20, allDmgPct: 0.10, bossDmgPct: 0.10, slots: 1, specialDesc: "【原版功效】全傷害+10%、CRIT+15、HIT+20｜【本版強化】對BOSS階級傷害+10%、雙攻+62" },
     "亡者之主冥戒": { type: "equip", slot: "acc", atk: 72, matk: 72, crit: 18, hp: 2000, allDmgPct: 0.12, critDmgPct: 0.15, slots: 1, specialDesc: "【原版功效】全傷害+12%、暴擊傷害+15%｜【本版強化】雙攻+72、MaxHP+2000" },
     "達納托斯記憶徽章": { type: "equip", slot: "acc", atk: 68, matk: 68, aspd: 0.06, flee: 18, physPct: 0.10, magicPct: 0.10, slots: 1, specialDesc: "【原版功效】攻速+6%、FLEE+18、搭魔劍士卡片BOSS傷+25%｜【本版強化】全技能傷害+10%、雙攻+68" },
-    "混沌巴風特角冠": { type: "equip", slot: "headTop", atk: 85, matk: 85, crit: 20, hp: 3000, critDmgPct: 0.22, bossDmgPct: 0.15, slots: 1, specialDesc: "【原版功效】暴擊傷害+22%、對BOSS傷害+15%｜【本版強化】雙攻+85、MaxHP+3000" }
+    "混沌巴風特角冠": { type: "equip", slot: "headTop", atk: 85, matk: 85, crit: 20, hp: 3000, critDmgPct: 0.22, bossDmgPct: 0.15, slots: 1, specialDesc: "【原版功效】暴擊傷害+22%、對BOSS傷害+15%｜【本版強化】雙攻+85、MaxHP+3000" },
+    "大百科全書": { type: "equip", slot: "rHand", twoHand: false, atk: 125, matk: 100, int: 3, dex: 2, luk: 2, crit: 20, slots: 2, specialDesc: "【原版功效】INT+3、DEX+2、LUK+2、CRIT+20｜【本版強化】單手物理暴擊名書（可搭盾牌）" },
+    "死神的名簿": { type: "equip", slot: "rHand", twoHand: false, atk: 165, matk: 100, str: 3, int: 3, crit: 15, critDmgPct: 0.15, slots: 2, specialDesc: "【原版功效】STR+3、INT+3、暴擊流死神魔典｜【本版強化】CRIT+15、暴擊傷害+15%" },
+    "次元天帝魔典": { type: "equip", slot: "rHand", twoHand: false, atk: 325, matk: 240, crit: 25, hit: 25, physPct: 0.22, critDmgPct: 0.20, slots: 2, specialDesc: "【原版功效】四轉天帝專屬天體魔典｜【本版強化】物理技能+22%、暴擊傷害+20%、可搭盾牌" },
+    "拳皇鎧甲": { type: "equip", slot: "armor", def: 58, hp: 3200, atk: 45, str: 3, dex: 2, physPct: 0.08, slots: 1, specialDesc: "【原版功效】STR+3、DEX+2、拳皇/天帝專屬戰甲｜【本版強化】搭跆拳神盾＋拳皇戰靴＋太陽護手啟動【拳皇日月星四件套】" },
+    "跆拳神盾": { type: "equip", slot: "lHand", def: 45, mdef: 15, hp: 1800, atk: 25, resAll: 0.10, slots: 1, specialDesc: "【原版功效】拳聖/拳皇/天帝專屬神盾、全屬性減傷+10%｜【本版強化】搭拳皇三件啟動【拳皇日月星四件套】" },
+    "拳皇戰靴": { type: "equip", slot: "shoes", def: 26, hp: 2200, sp: 250, atk: 35, crit: 12, hpPct: 0.12, spPct: 0.12, slots: 1, specialDesc: "【原版功效】MaxHP/SP+12%、拳皇/天帝專屬戰靴｜【本版強化】搭拳皇鎧甲＋跆拳神盾＋太陽護手啟動【拳皇日月星四件套】" },
+    "太陽護手": { type: "equip", slot: "acc", atk: 48, hit: 18, crit: 10, aspd: 0.05, physPct: 0.08, slots: 1, specialDesc: "【原版功效】太陽連段強化神飾、攻速+5%｜【本版強化】搭拳皇鎧甲＋跆拳神盾＋拳皇戰靴啟動【拳皇日月星四件套】" }
   };
   window.NEW_EQUIPS = NEW_EQUIPS;
 
@@ -2906,7 +2913,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
 
     const SPEC_DROPS = {
     "米洛斯": ["毀滅之斧"], "蛇女伊絲": ["女王的鞭子"], "狂暴米洛斯": ["虎爪拳套"],
-    "單眼蟲": ["巫杖魂咬"], "飛行魔書": ["賢者日記"], "鐘塔守護者": ["大主教聖杖"],
+    "單眼蟲": ["巫杖魂咬"], "飛行魔書": ["賢者日記", "大百科全書"], "鐘塔守護者": ["大主教聖杖"], "古鐘魔精英": ["大百科全書"],
     "虎蜥人": ["獵人之弓"], "巴風特.Jr": ["血淚拳刃"], "裘卡": ["魯特琴"],
     "月夜貓(MVP)": ["天使羽翼耳飾", "幸運草咬花"], "俄塞里斯(MVP)": ["長角之矛", "忍者卷軸"],
     "卡崙(MVP)": ["薔薇鋼盾", "惡魔小翅膀"], "德古拉男爵(MVP)": ["破甲短錐", "魔王的外袍"],
@@ -2915,7 +2922,8 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     "血腥騎士(MVP)": ["狂擊之劍", "太陽神頭盔"], "迷幻之王(MVP)": ["毀滅之杖", "代批之斗篷"],
     "爆鑽傘蜥": ["緋紅戰斧"], "烈焰魔": ["電子吉他"], "夢魘狂暴者": ["薔薇軟鞭"],
     "迪塔勒泰晤勒(MVP)": ["大巫師之杖", "變形長靴"], "火蜥蜴": ["狂暴颶風斧"],
-    "劍士監護人": ["紫電雙手劍"], "伊夫利特(MVP)": ["熾天使之弓", "熾天使花冠", "魔王的戒指"],
+    "劍士監護人": ["紫電雙手劍"],
+    "伊夫利特(MVP)": ["熾天使之弓", "熾天使花冠", "魔王的戒指", "拳皇鎧甲"],
     "闇●十字刺客 艾勒梅斯": ["恰克蘭拳刃", "暴徒領巾"], "闇●神射手 迪文": ["時光靈巧靴"],
     "闇●咒術士 凱特莉娜": ["盧恩頭冠", "專家戒指"],
     "闇●盧恩騎士 賽依連(MVP)": ["魔王戰甲", "白銀神盾", "巴基力斗篷", "時光幸運靴", "赤焰小惡魔魔戒"], 
@@ -2924,13 +2932,13 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     "巴風特(MVP)": ["狂擊之劍", "惡魔小翅膀"],
     "黑暗之王(MVP)": ["大巫師之杖", "魔王的外袍"],
     "雙子星-S58(MVP)": ["電子吉他", "專家戒指"],
-    "蘭特克力斯(MVP)": ["巴基力頭具", "巴基力長靴", "奧丁神殿王冠", "墮落天使羽翼耳飾", "帝國聖槍"],
+    "蘭特克力斯(MVP)": ["巴基力頭具", "巴基力長靴", "奧丁神殿王冠", "墮落天使羽翼耳飾", "帝國聖槍", "拳皇鎧甲"],
     "首領憎恨天使": ["達納托斯記憶徽章", "帝國聖盾"],
     "魔劍士 達納托斯的記憶(MVP)": ["天龍巨劍", "達納托斯記憶徽章", "墮落天使斗篷"],
     "狂暴死靈法師": ["元素支配者法典"],
-    "墮落大神官 悉潘(MVP)": ["樞機聖典權杖", "墮落天使羽翼耳飾", "幻影守護神盾"],
+    "墮落大神官 悉潘(MVP)": ["樞機聖典權杖", "墮落天使羽翼耳飾", "幻影守護神盾", "太陽護手"],
     "狂暴次元的天使型": ["次元裂縫魔戒"],
-    "傷痕累累的夢羅克(MVP)": ["深淵幻影短劍", "次元裂縫魔戒", "深淵暗影面罩"],
+    "傷痕累累的夢羅克(MVP)": ["深淵幻影短劍", "次元裂縫魔戒", "深淵暗影面罩", "拳皇戰靴"],
     "首領幻影火焰龜": ["幻影守護神盾", "幻影極限戰靴"],
     "幻影烏龜將軍(MVP)": ["神匠動力戰斧", "生物賢者巨錘", "幻影極限戰靴"],
     "首領幻影小巴風特": ["混沌巴風特角冠"],
@@ -2940,7 +2948,7 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     "戰死者的闇●神射手": ["風鷹神弓"],
     "戰死者的闇●十字刺客": ["影武雙刃拳刃"],
     "戰死者的闇●騎士領主": ["龍息長矛"],
-    "無名劍士 賽依連(MVP)": ["戰死者榮耀頭盔", "戰死者霸王戰靴", "天龍巨劍", "帝國聖盾"],
+    "無名劍士 賽依連(MVP)": ["戰死者榮耀頭盔", "戰死者霸王戰靴", "天龍巨劍", "帝國聖盾", "次元天帝魔典"],
     "狂暴古代天怒天使": ["古代奧丁神鎧", "奧丁神殿王冠"],
     "墮落天使 蘭特克力斯(MVP)": ["古代奧丁神鎧", "墮落天使斗篷", "元素支配者法典"],
     "首領汚染深淵騎士": ["深淵支配者戰甲", "龍息長矛"],
@@ -2948,8 +2956,14 @@ CARD_DB.push({ id: "card_" + name, name: name, target: tSlot, atk: c.atk || 0, m
     "亡靈演奏家": ["天籟豎琴"],
     "慘叫的妖精": ["幻夢彩帶鞭"],
     "狂暴死神之影": ["尼芙菲姆幽冥披風"],
-    "亡者之主 迪斯(MVP)": ["亡者之主冥戒", "尼芙菲姆幽冥披風", "天籟豎琴", "幻夢彩帶鞭", "戰死者霸王戰靴"]
+    "亡者之主 迪斯(MVP)": ["亡者之主冥戒", "尼芙菲姆幽冥披風", "天籟豎琴", "幻夢彩帶鞭", "戰死者霸王戰靴"],
+    "黃金貝勒斯": ["龍息長矛", "魔王戰甲", "跆拳神盾"],
+    "首領黃金貝勒斯": ["龍息長矛", "天龍巨劍", "跆拳神盾"],
+    "星界之王 納格法爾(MVP)": ["天龍巨劍", "星辰賢者魔杖", "深淵支配者戰甲", "亡者之主冥戒", "次元天帝魔典"],
+    "死靈騎士(MVP)": ["狂擊之劍", "巴基力鎧甲", "巴基力斗篷", "死神的名簿"],
+    "死靈法師": ["大巫師之杖", "死神的名簿"]
 };
+
 
 
     function resolveEqDbIdByName(eqName) {
@@ -3545,7 +3559,8 @@ modal.appendChild(card);
               { id: "set_tights", name: "🏹 連身敏系兩件套", kind: "eq", members: ["緊身便衣", "敏銳別針"], bonus: { flee: 17, crit: 5, aspd: 0.04 }, desc: "【原版】AGI+1, Flee+5｜【本版強化】Flee+12, Crit+5, 攻速+4%" },
               { id: "set_shinobi", name: "🥷 忍者血櫻兩件套", kind: "eq", members: ["忍服血櫻", "火忍西怒畢的腰帶"], bonus: { maxHp: 300, atk: 35, flee: 15, crit: 6, spReducePct: 0.20 }, desc: "【原版】MaxHP+300, 技能SP消耗-20%｜【本版強化】ATK+35, Flee+15, Crit+6" },
               { id: "set_tidal_wool", name: "🌊 潮汐羊毛轉生兩件套", kind: "eq", members: ["潮汐戰靴", "羊毛圍巾"], bonus: { hpPct: 0.10, mdef: 10, atk: 35, matk: 35 }, desc: "【原版】MaxHP+10%, HP恢復+5%｜【本版強化】MDEF+10, ATK/MATK+35" },
-              { id: "set_sprint", name: "🏃 奔跑衝刺三件套", kind: "eq", members: ["奔跑鎧甲", "奔跑長靴", "奔跑指環"], bonus: { hpPct: 0.07, aspd: 0.06, atk: 60, matk: 60, allDmgPct: 0.08 }, desc: "【原版】MaxHP/SP+7%, 技能後延遲-15%｜【本版強化】攻速間隔-0.06s, ATK/MATK+60, 全傷+8%" }
+              { id: "set_sprint", name: "🏃 奔跑衝刺三件套", kind: "eq", members: ["奔跑鎧甲", "奔跑長靴", "奔跑指環"], bonus: { hpPct: 0.07, aspd: 0.06, atk: 60, matk: 60, allDmgPct: 0.08 }, desc: "【原版】MaxHP/SP+7%, 技能後延遲-15%｜【本版強化】攻速間隔-0.06s, ATK/MATK+60, 全傷+8%" },
+              { id: "set_star_emperor", name: "🥋 拳皇日月星四件套裝", kind: "eq", members: ["拳皇鎧甲", "跆拳神盾", "拳皇戰靴", "太陽護手"], bonus: { atk: 150, crit: 20, maxHp: 6500, maxSp: 600, physPct: 0.20, critDmgPct: 0.15 }, desc: "【拳皇/天帝專屬神裝】ATK+150, Crit+20%, MaxHP+6500, MaxSP+600, 物理技能+20%, 暴傷+15%" }
 
             ];
 
@@ -3719,7 +3734,14 @@ window.ARROW_DB = [
     "樞機聖典權杖":{ atk: 150, matk: 350, reqLv: 150, jobs: ["cardinal"], label: "四轉樞機主教專屬" },
     "聖言之書":   { atk: 90,  matk: 145, reqLv: 50, reqTier: 2, jobs: ["sage","priest","professor","high_priest","sorcerer","arch_bishop","elemental_master","cardinal","star_gladiator","star_emperor","sky_emperor"], label: "賢者/祭司/拳聖進階系" },
     "賢者日記":   { atk: 100, matk: 120, reqLv: 60, reqTier: 2, jobs: ["sage","professor","sorcerer","elemental_master","star_gladiator","star_emperor","sky_emperor"], label: "賢者/妖術/拳聖/拳皇/天帝" },
+    "大百科全書": { atk: 125, matk: 100, reqLv: 70, reqTier: 2, jobs: ["sage","priest","professor","high_priest","sorcerer","arch_bishop","elemental_master","cardinal","star_gladiator","star_emperor","sky_emperor"], label: "賢者/祭司/拳聖/拳皇/天帝" },
+    "死神的名簿": { atk: 165, matk: 100, reqLv: 85, reqTier: 2, jobs: ["sage","professor","sorcerer","elemental_master","star_gladiator","star_emperor","sky_emperor"], label: "賢者/妖術/拳聖/拳皇/天帝" },
     "元素支配者法典":{ atk: 140, matk: 340, reqLv: 150, jobs: ["elemental_master","sky_emperor"], label: "四轉元素支配者/天帝專屬" },
+    "次元天帝魔典":{ atk: 325, matk: 240, reqLv: 150, jobs: ["sky_emperor"], label: "四轉天帝專屬" },
+    "跆拳神盾":   { def: 45,  reqLv: 95, reqTier: 2, jobs: ["star_gladiator","star_emperor","sky_emperor"], label: "拳聖/拳皇/天帝專屬" },
+    "拳皇鎧甲":   { def: 58,  reqLv: 100, reqTier: 3, jobs: ["star_emperor","sky_emperor"], label: "三轉拳皇/四轉天帝專屬" },
+    "拳皇戰靴":   { def: 26,  reqLv: 100, reqTier: 3, jobs: ["star_emperor","sky_emperor"], label: "三轉拳皇/四轉天帝專屬" },
+    "太陽護手":   { def: 0,   reqLv: 100, reqTier: 3, jobs: ["star_emperor","sky_emperor"], label: "三轉拳皇/四轉天帝專屬" },
 
     // 斧＆鈍器
     "戰斧":       { atk: 75,  reqLv: 16, fams: ["novice","sword","merchant"], label: "初心者/劍士/商人系" },
