@@ -518,8 +518,11 @@
     }
   };
 
-  setInterval(syncStatOverlay, 250);
-
+  setInterval(function () {
+    const pChar = document.getElementById("ro-page-char");
+    if (pChar && pChar.style.display === "none") return;
+    syncStatOverlay();
+  }, 500);
 
   // ==================== 二、原版經驗升級、暴擊無視防禦、命中迴避與 VIT 補品 (combat_patch) ====================
   function getGainStatPtsByLv(newLv) {
@@ -611,25 +614,53 @@
       '<div style="display:flex; justify-content:space-between;"><span>Flee(迴避): <b style="color:#2ecc71">' + st.flee + '</b> <small>(完迴' + st.luckyDodge + '%)</small></span><span>Crit(暴擊): <b style="color:#ff79c6">' + st.crit + '%</b></span></div>';
   }
 
+    const _AOE_SKILL_LIST = [
+    "迴旋踢", "紅焰腳", "太陽爆炸", "朔月腳", "滿月腳", "流星殞落", "拳皇降臨", "創星之書", "天地一月", "天地萬星", "天命落星", "天晨一陽", "天晨一月", "天陽", "天月", "天星", "天氣神陽", "天氣神月", "天星地行",
+    "怒爆", "怪物互擊", "騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
+    "心靈爆破", "火球術", "火焰之壁", "火之獵殺", "火柱攻擊", "雷爆術", "崩裂術", "霜凍之術", "暴風雪", "怒雷強擊", "隕石術", "念力連擊", "重力原野", "碧血隕石", "寒冰濃霧", "凍僵術", "毀滅彗星", "連鎖電擊", "大地扭曲", "屬性漩渦", "靈魂爆炸", "魔力凍結", "超自然波", "鑽石星塵", "大地墳場", "聖槍刺擊", "雲殺", "極限真空", "烈焰燎原", "雷霆大地", "鑽石風暴", "大地驅動", "劇毒沼澤", "元素爆裂", "焰火之徑", "豔紅魔矢", "萬紫千紅", "冰晶之雨", "水晶波爆", "龍捲風暴", "毀滅颶風", "地層震動", "震裂術", "神秘幻象", "星際突襲",
+    "箭雨", "箭雨風暴", "大暴雨", "冷笑話", "驚聲尖叫", "支配者之舞", "重金屬音樂", "毀滅之聲", "殘響", "殘響(樂師)", "榴霰彈", "雷管", "燃燒陷阱", "冰封陷阱", "定時爆炸陷阱", "地雷陷阱", "銳利射擊", "獵鷹迴旋", "深淵致盲陷阱", "堅固地刺陷阱", "疾風爆裂陷阱", "烈焰焚燒陷阱", "疾風暴風雨", "玫瑰綻放", "金屬狂怒",
+    "潛擊", "致命威脅", "虛擊炸彈", "烈火戰車", "人體彩繪", "靈巧刺擊", "深淵方陣", "深淵之焰", "連鎖反應射擊", "終結深淵打擊", "無影之牙", "毒性感染", "黑暗瞬間", "惡靈威脅", "迴旋刀刃", "迴旋十字斬", "毒霧", "野蠻衝擊", "神力撞擊", "影刃旋舞", "舞動血刃",
+    "十字驅魔攻擊", "審判", "聖靈鎮魂", "制裁謳歌", "神聖花雨", "驅魔風暴", "虎砲", "羅剎破凰擊", "天羅地網", "地雷震", "爆氣散彈", "旋風腿", "雷光彈", "獅子吼", "聖油洗禮", "爆破衝擊", "焰魔散彈", "第一擊:烙印", "第二擊:信念", "第三擊:懲治", "第二擊:審判", "第三擊:淨化", "第二擊:火焰滅絕", "第三擊:火焰彈", "神聖裁決", "聖靈風暴",
+    "手推車攻擊", "大地之擊", "戰斧颶風", "加農砲", "岩漿噴發", "火焰噴射器", "液體冷卻彈", "自我毀滅", "烈火戰車(機甲)", "火煙瓶投擲", "強酸攻擊", "氣泡蟲召喚", "手推車加農砲", "手推車龍捲風", "瘋狂野草", "爆炸孢子", "惡魔火焰", "戰斧踏滅", "衝擊撼動", "閃光衝擊波", "混亂荊棘", "爆裂火藥", "粉塵大爆炸", "神秘粉末", "強酸禁地(地/火/風/水)"
+  ];
+  let _cachedMagicNames = null;
+  function _isMagicSkillMessage(msg) {
+    if (msg.includes("魔法")) return true;
+    if (!_cachedMagicNames && typeof SKILLS !== "undefined") {
+      _cachedMagicNames = [];
+      for (const k in SKILLS) {
+        if (SKILLS[k] && SKILLS[k].type === "magic" && SKILLS[k].name) _cachedMagicNames.push(SKILLS[k].name);
+      }
+    }
+    return !!(_cachedMagicNames && _cachedMagicNames.some(function (n) { return msg.includes("《" + n + "》") || msg.includes("【" + n + "】"); }));
+  }
+
   if (typeof addLog === "function" && !addLog._combatCritPatched) {
     const origAddLogCombat = addLog;
     addLog = function (idx, msg, cls) {
-            try {
+      try {
+        if (typeof msg !== "string") return origAddLogCombat(idx, msg, cls);
+        const _isEnc = msg.includes("遭遇");
+        const _isDeal = (msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成");
+        const _isTake = (msg.includes("受到【") || msg.includes("受到") || msg.includes("攻擊了")) && msg.includes("傷害") && !msg.includes("造成");
+        const _isKill = msg.includes("擊倒");
+        const _isDrink = msg.includes("飲用【紅色藥水】");
+        const _isCastOnly = !_isDeal && msg.includes("施放");
+        if (!_isEnc && !_isDeal && !_isTake && !_isKill && !_isDrink && !_isCastOnly) {
+          return origAddLogCombat(idx, msg, cls);
+        }
         const c = state.chars[idx];
-        if (c && typeof getStats === "function" && typeof mobs !== "undefined" && mobs[idx] && typeof msg === "string") {
+        if (c && typeof getStats === "function" && typeof mobs !== "undefined" && mobs[idx]) {
           const st = getStats(c);
           const mob = mobs[idx];
           if (!mob.size && window.RO_SIZE_SYS) mob.size = window.RO_SIZE_SYS.resolveMobSize(mob.name);
           const mSizeTag = mob.size || "中";
-          if (msg.includes("遭遇") && msg.includes("【" + mob.name + "】") && !msg.includes("體型)")) {
+          if (_isEnc && msg.includes("【" + mob.name + "】") && !msg.includes("體型)")) {
             msg = msg.replace("【" + mob.name + "】", "【" + mob.name + " (" + mSizeTag + "體型)】");
           }
           // === 正版 RO 武器體型修正與體型特攻卡片計算（僅物理攻擊／物理技能生效，魔法不受懲罰） ===
-          if ((msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成") && window.RO_SIZE_SYS) {
-            const isMagicLog = msg.includes("魔法") || (typeof SKILLS !== "undefined" && Object.keys(SKILLS).some(function (skK) {
-              const skObj = SKILLS[skK];
-              return skObj && skObj.type === "magic" && (msg.includes("《" + skObj.name + "》") || msg.includes("【" + skObj.name + "】"));
-            }));
+          if (_isDeal && window.RO_SIZE_SYS) {
+            const isMagicLog = _isMagicSkillMessage(msg);
             if (!isMagicLog) {
               const rHandEq = (c.equip && (c.equip.r_hand || c.equip.rHand)) || null;
               const tmpCharForSize = Object.assign({}, c, {
@@ -647,17 +678,8 @@
               }
             }
           }
-          // ==================== 多隻怪物圍攻（1~20隻）與 MVP 召喚護衛小弟系統 ====================
+          const AOE_SKILL_NAMES = _AOE_SKILL_LIST;
 
-          const AOE_SKILL_NAMES = [
-            "迴旋踢", "紅焰腳", "太陽爆炸", "朔月腳", "滿月腳", "流星殞落", "拳皇降臨", "創星之書", "天地一月", "天地萬星", "天命落星", "天晨一陽", "天晨一月", "天陽", "天月", "天星", "天氣神陽", "天氣神月", "天星地行",
-            "怒爆", "怪物互擊", "騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
-            "心靈爆破", "火球術", "火焰之壁", "火之獵殺", "火柱攻擊", "雷爆術", "崩裂術", "霜凍之術", "暴風雪", "怒雷強擊", "隕石術", "念力連擊", "重力原野", "碧血隕石", "寒冰濃霧", "凍僵術", "毀滅彗星", "連鎖電擊", "大地扭曲", "屬性漩渦", "靈魂爆炸", "魔力凍結", "超自然波", "鑽石星塵", "大地墳場", "聖槍刺擊", "雲殺", "極限真空", "烈焰燎原", "雷霆大地", "鑽石風暴", "大地驅動", "劇毒沼澤", "元素爆裂", "焰火之徑", "豔紅魔矢", "萬紫千紅", "冰晶之雨", "水晶波爆", "龍捲風暴", "毀滅颶風", "地層震動", "震裂術", "神秘幻象", "星際突襲",
-             "箭雨", "箭雨風暴", "大暴雨", "冷笑話", "驚聲尖叫", "支配者之舞", "重金屬音樂", "毀滅之聲", "殘響", "殘響(樂師)", "榴霰彈", "雷管", "燃燒陷阱", "冰封陷阱", "定時爆炸陷阱", "地雷陷阱", "銳利射擊", "獵鷹迴旋", "深淵致盲陷阱", "堅固地刺陷阱", "疾風爆裂陷阱", "烈焰焚燒陷阱", "疾風暴風雨", "玫瑰綻放", "金屬狂怒",
-            "潛擊", "致命威脅", "虛擊炸彈", "烈火戰車", "人體彩繪", "靈巧刺擊", "深淵方陣", "深淵之焰", "連鎖反應射擊", "終結深淵打擊", "無影之牙", "毒性感染", "黑暗瞬間", "惡靈威脅", "迴旋刀刃", "迴旋十字斬", "毒霧", "野蠻衝擊", "神力撞擊", "影刃旋舞", "舞動血刃",
-            "十字驅魔攻擊", "審判", "聖靈鎮魂", "制裁謳歌", "神聖花雨", "驅魔風暴", "虎砲", "羅剎破凰擊", "天羅地網", "地雷震", "爆氣散彈", "旋風腿", "雷光彈", "獅子吼", "聖油洗禮", "爆破衝擊", "焰魔散彈", "第一擊:烙印", "第二擊:信念", "第三擊:懲治", "第二擊:審判", "第三擊:淨化", "第二擊:火焰滅絕", "第三擊:火焰彈", "神聖裁決", "聖靈風暴",
-            "手推車攻擊", "大地之擊", "戰斧颶風", "加農砲", "岩漿噴發", "火焰噴射器", "液體冷卻彈", "自我毀滅", "烈火戰車(機甲)", "火煙瓶投擲", "強酸攻擊", "氣泡蟲召喚", "手推車加農砲", "手推車龍捲風", "瘋狂野草", "爆炸孢子", "惡魔火焰", "戰斧踏滅", "衝擊撼動", "閃光衝擊波", "混亂荊棘", "爆裂火藥", "粉塵大爆炸", "神秘粉末", "強酸禁地(地/火/風/水)"
-          ];
 
           const isMvpMob = (mob.name || "").includes("MVP");
 
@@ -4736,14 +4758,12 @@ mob._packMobs.forEach(function (pm) { if (pm.curHp > 0) pm.curHp -= psiExtra; })
             }
           }
 
-          if ((msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成") && st) {
+          if (_isDeal && st) {
             const mDmgSetB = msg.match(/造成 (\d+)/);
             if (mDmgSetB) {
               const baseSetD = parseInt(mDmgSetB[1], 10);
-              const isMagSet = msg.includes("魔法") || (typeof SKILLS !== "undefined" && Object.keys(SKILLS).some(function (skK) {
-                const skObj = SKILLS[skK];
-                return skObj && skObj.type === "magic" && (msg.includes("《" + skObj.name + "》") || msg.includes("【" + skObj.name + "】"));
-              }));
+              const isMagSet = _isMagicSkillMessage(msg);
+
               let setMultAdd = st._setAllDmgPct || 0;
               if (st._setBossDmgPct && (mob.name || "").includes("MVP") && !isMagSet) {
                 setMultAdd += st._setBossDmgPct;
@@ -4926,8 +4946,10 @@ c.sp = Math.min(st.maxSp, c.sp + (st.spRegen || 1));
 });
 }
 } catch (e) {}
-updateExtraStatPanel();
-}, 500);
+const pChar = document.getElementById("ro-page-char");
+if (!pChar || pChar.style.display !== "none") updateExtraStatPanel();
+}, 1000);
+
 setTimeout(updateExtraStatPanel, 100);
 // ==================== 三、全六大職業一至四轉完整技能樹與轉生技能池 (skills_expand) ====================
 window.getBasicSkillBonus = function (c) {
@@ -8072,13 +8094,13 @@ window.REPRODUCE_POOL = {
   "crazy_weed":         { name: "繁殖：瘋狂野草",             type: "active", sp: 55, mult: 6.4 }
 };
 	
-
 setInterval(function () {
   if (typeof state !== "undefined" && Array.isArray(state.chars)) {
     const cur = state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0];
-    if (cur) syncPlagiarismSkillMeta(cur);
+    if (cur && ["rogue", "stalker", "shadow_chaser", "abyss_chaser"].includes(cur.job)) syncPlagiarismSkillMeta(cur);
   }
-}, 400);
+}, 1000);
+
 // ==================== 全職業技能「武器類型需求」說明自動標註系統 ====================
 (function attachSkillWeaponDescriptions() {
   const WEAPON_REQ_MAP = {
@@ -8318,8 +8340,9 @@ setInterval(function () {
   }
 
   setTimeout(applyWeaponTags, 200);
-  setInterval(applyWeaponTags, 1500);
+  setTimeout(applyWeaponTags, 1500);
 })();
+
 
 // ==================== 弓與箭矢嚴格連動系統（真實消耗支數 ＋ 沒箭自動扣金幣買箭筒） ====================
 (function installBowArrowStrictGuard() {

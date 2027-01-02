@@ -782,7 +782,10 @@ function renderUI() {
   document.getElementById("g-ori").innerText = state.ori;
   document.getElementById("g-elu").innerText = state.elu;
 
-    if (invTab === "eq") {
+  const bankPage = document.getElementById("ro-page-bank");
+  if (bankPage && bankPage.style.display === "none") return;
+
+  if (invTab === "eq") {
     document.getElementById("inv-list").innerHTML = state.invEq.map(function (item) {
       const db = EQ_DB.find(function (x) { return x.id === item.dbId; }) || { name: item.dbId, atk: 0, matk: 0, def: 0 };
       const cNames = (item.cards || []).map(function (cid) {
@@ -814,13 +817,17 @@ function buyPot() { if (state.zeny >= 500) { state.zeny -= 500; state.potions +=
 function toggleCurrent() { running[activeIdx] ? stopChar(activeIdx) : startChar(activeIdx); }
 function startChar(i) {
   if (running[i]) return;
+  if (timers[i]) { clearInterval(timers[i]); timers[i] = null; }
   running[i] = true; addLog(i, "▶ 開始自動掛機...", "log-sys");
   timers[i] = setInterval(function () { tickChar(i); }, getStats(state.chars[i]).aspd * 1000);
   renderUI();
 }
 function stopChar(i) {
-  running[i] = false; clearInterval(timers[i]); addLog(i, "■ 已暫停掛機。", "log-sys"); renderUI();
+  running[i] = false;
+  if (timers[i]) { clearInterval(timers[i]); timers[i] = null; }
+  addLog(i, "■ 已暫停掛機。", "log-sys"); renderUI();
 }
+
 function startAll() { for (let i = 0; i < state.chars.length; i++) { try { startChar(i); } catch (e) {} } renderUI(); }
 function stopAll() { for (let i = 0; i < state.chars.length; i++) { try { stopChar(i); } catch (e) {} } renderUI(); }
 let _saveTimer = null;

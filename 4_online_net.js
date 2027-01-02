@@ -114,7 +114,7 @@
     });
 
     db.ref("real_market").off();
-    db.ref("real_market").on("value", function (snap) {
+    db.ref("real_market").limitToLast(120).on("value", function (snap) {
       NET.marketItems = snap.val() || {};
       if (document.getElementById("ro-real-market-modal")) {
         renderRealMarketBody();
@@ -654,9 +654,17 @@ function toggleSellPanel() {
     return;
   }
   sp.style.display = "block";
-  const eqs = (typeof state !== "undefined" && Array.isArray(state.invEq)) ? state.invEq : [];
+   const eqs = (typeof state !== "undefined" && Array.isArray(state.invEq)) ? state.invEq : [];
+  const cardsArr = (typeof state !== "undefined" && Array.isArray(state.invCards)) ? state.invCards : [];
   const inv = (typeof state !== "undefined" && state.inv) ? state.inv : {};
   const invKeys = Object.keys(inv).filter(function (k) { return (inv[k] || 0) > 0; });
+  const cardCounts = {};
+  cardsArr.forEach(function (cid) {
+    const cleanC = String(cid || "").replace(/^card_?/, "");
+    const cObj = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid || x.name === cleanC; }) : null;
+    const cName = cObj ? cObj.name : cleanC;
+    if (cName) cardCounts[cName] = (cardCounts[cName] || 0) + 1;
+  });
   let opts = '';
   eqs.forEach(function (eq, idx) {
     if (!eq) return;
@@ -666,9 +674,13 @@ function toggleSellPanel() {
     const cStr = (Array.isArray(eq.cards) && eq.cards.length) ? (" [" + eq.cards.join(",") + "]") : "";
     opts += '<option value="eq:' + idx + '">[裝備] ' + escHtml(ref + eqLabel + cStr) + '</option>';
   });
-  invKeys.forEach(function (k) {
-    opts += '<option value="inv:' + escHtml(k) + '">[道具/卡片] ' + escHtml(k) + ' (持有 ' + inv[k] + ')</option>';
+  Object.keys(cardCounts).forEach(function (cName) {
+    opts += '<option value="card:' + escHtml(cName) + '">[卡片] ' + escHtml(cName) + ' (持有 ' + cardCounts[cName] + '張)</option>';
   });
+  invKeys.forEach(function (k) {
+    opts += '<option value="inv:' + escHtml(k) + '">[道具] ' + escHtml(k) + ' (持有 ' + inv[k] + ')</option>';
+  });
+
   if (!opts) {
     sp.innerHTML = '<div style="color:#fca5a5;">你的共用倉庫目前沒有可上架的裝備或道具！</div>';
     return;
@@ -719,7 +731,34 @@ ts: firebase.database.ServerValue.TIMESTAMP
 
 db.ref("real_market").push(payload);
 window.sendWorldBroadcast("🏛️ 【" + getPlayerNick() + "】在真人拍賣行上架了《" + payload.title + "》，售價 " + fmtZ(price) + "！");
+} else if (val.startsWith("card:")) {
+const cName = val.slice(5);
+const matchedIdxs = [];
+(state.invCards || []).forEach(function (cid, i) {
+  const cleanC = String(cid || "").replace(/^card_?/, "");
+  const cObj = (typeof CARD_DB !== "undefined") ? CARD_DB.find(function (x) { return x.id === cid || x.name === cleanC; }) : null;
+  if ((cObj ? cObj.name : cleanC) === cName) matchedIdxs.push(i);
+});
+if (matchedIdxs.length <= 0) return;
+if (qty > matchedIdxs.length) qty = matchedIdxs.length;
+const sampleCid = state.invCards[matchedIdxs[0]];
+matchedIdxs.slice(0, qty).sort(function (a, b) { return b - a; }).forEach(function (rmIdx) {
+  state.invCards.splice(rmIdx, 1);
+});
+const payload = {
+  kind: "card",
+  title: cName,
+  cardId: sampleCid,
+  qty: qty,
+  price: price,
+  sellerUid: NET.uid,
+  sellerNick: getPlayerNick(),
+  ts: firebase.database.ServerValue.TIMESTAMP
+};
+db.ref("real_market").push(payload);
+window.sendWorldBroadcast("🏛️ 【" + getPlayerNick() + "】在真人拍賣行上架了《" + cName + (qty > 1 ? (" ×" + qty) : "") + "》，售價 " + fmtZ(price) + "！");
 } else if (val.startsWith("inv:")) {
+
 const itemName = val.slice(4);
 const have = state.inv[itemName] || 0;
 if (have <= 0) return;
@@ -766,11 +805,14 @@ window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
 bought.eqData.uid = Date.now() * 1000 + (window._roEqUidSeq % 1000);
 bought.eqData._unequipped = true;
 state.invEq.push(bought.eqData);
+} else if (bought.kind === "card") {
+if (!Array.isArray(state.invCards)) state.invCards = [];
+const pushCid = bought.cardId || ("card_" + String(bought.title || "").replace(/^card_?/, ""));
+for (let c = 0; c < (bought.qty || 1); c++) state.invCards.push(pushCid);
 } else if (bought.kind === "item" && bought.itemName) {
-
-
 state.inv[bought.itemName] = (state.inv[bought.itemName] || 0) + (bought.qty || 1);
 }
+
 if (bought.sellerUid) {
 db.ref("player_earnings/" + bought.sellerUid).transaction(function (cur) {
 return (Number(cur) || 0) + bought.price;
@@ -795,10 +837,14 @@ window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
 item.eqData.uid = Date.now() * 1000 + (window._roEqUidSeq % 1000);
 item.eqData._unequipped = true;
 state.invEq.push(item.eqData);
+} else if (item.kind === "card") {
+if (!Array.isArray(state.invCards)) state.invCards = [];
+const backCid = item.cardId || ("card_" + String(item.title || "").replace(/^card_?/, ""));
+for (let c = 0; c < (item.qty || 1); c++) state.invCards.push(backCid);
 } else if (item.kind === "item" && item.itemName) {
-
 state.inv[item.itemName] = (state.inv[item.itemName] || 0) + (item.qty || 1);
 }
+
 if (typeof saveAll === "function") saveAll();
 renderRealMarketBody();
 });

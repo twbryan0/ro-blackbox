@@ -766,7 +766,11 @@
 if (typeof renderUI === "function" && !renderUI._partyWrapped) {
     const origRenderParty = renderUI;
     renderUI = function () {
+      if (typeof window._invalidateStatsCache === "function" && typeof state !== "undefined" && state.chars) {
+        window._invalidateStatsCache(state.chars[typeof activeIdx !== "undefined" ? activeIdx : 0]);
+      }
       origRenderParty.apply(this, arguments);
+
       renderPartyBar();
       if (typeof syncRebirthUI === "function") syncRebirthUI();
       if (typeof window.renderAutoSkillBuilderPanel === "function") window.renderAutoSkillBuilderPanel(false);
@@ -1142,11 +1146,8 @@ stFix.textContent =
 "#ro-sk-scroll-body button[onclick*='_confirmSkills'], #ro-sk-scroll-body button[onclick*='_cancelSkills'] { display:none !important; }";
 
 document.head.appendChild(stFix);
-if (typeof MutationObserver !== "undefined" && listTarget) {
-const obs = new MutationObserver(function () { applySkillTierFilter(); });
-obs.observe(listTarget, { childList: true, subtree: false });
-}
 if (typeof window.renderSkillPreview === "function" && !window.renderSkillPreview._tierHooked) {
+
 const _prevRenderSk = window.renderSkillPreview;
 window.renderSkillPreview = function () {
 const res = _prevRenderSk.apply(this, arguments);
@@ -1197,11 +1198,11 @@ const curTxt = topKpts ? (topKpts.textContent || "").trim() : "";
 if (topKpts && !curTxt.includes("-")) {
 topKpts.textContent = String(realPts);
 }
-if (bar && topKpts) bar.style.display = (topKpts.textContent || "").includes("-") ? "inline-flex" : "none";
-const maxJ = (ch.job === "novice" || ch.job === "super_novice") ? 10 : ((ch.isRebirth && ["knight","crusader","wizard","sage","hunter","bard","dancer","assassin","rogue","priest","monk","blacksmith","alchemist","lord_knight","high_wizard","sniper","assassin_cross","high_priest","whitesmith","paladin","professor","clown","gypsy","champion","creator","stalker"].includes(ch.job)) ? 70 : 50);
+if (bar && topKpts) bar.style.display = (topKpts.textContent || "").includes("-") ? "inline-flex" : "none";const maxJ = (ch.job === "novice" || ch.job === "super_novice") ? 10 : ((ch.isRebirth && ["knight","crusader","wizard","sage","hunter","bard","dancer","assassin","rogue","priest","monk","blacksmith","alchemist","lord_knight","high_wizard","sniper","assassin_cross","high_priest","whitesmith","paladin","professor","clown","gypsy","champion","creator","stalker"].includes(ch.job)) ? 70 : 50);
 if ((ch.jobLv || 1) >= maxJ && (ch.jobExp || 0) > 0) ch.jobExp = 0;
 }
-}, 200);
+}, 600);
+
 
 let autoSkFolded = false;
 window.renderAutoSkillBuilderPanel = function (forceRefresh) {
@@ -2349,7 +2350,13 @@ function ensureThreeTabsMounted() {
   renderClassicLayout();
 }
 setTimeout(ensureThreeTabsMounted, 100);
-setInterval(ensureThreeTabsMounted, 1200);
+const _threeTabTimer = setInterval(function () {
+  ensureThreeTabsMounted();
+  if (document.getElementById("ro-three-tab-bar") && document.getElementById("ro-classic-mid-win")) {
+    clearInterval(_threeTabTimer);
+  }
+}, 1200);
+
 
 
 // ==================== 四、戰報分類過濾 & 戰鬥策略 / 喝水保底 & 自動施放規則器 ====================
@@ -2714,10 +2721,14 @@ setTimeout(function () {
   mountLogFilterBar();
   formatConsoleLogLines();
 }, 300);
-setInterval(function () {
+const _logFilterTimer = setInterval(function () {
   patchCombatLogAttackerName();
   mountLogFilterBar();
+  if (typeof addLog === "function" && addLog._namedPatched && document.getElementById("ro-log-filter-bar")) {
+    clearInterval(_logFilterTimer);
+  }
 }, 1000);
+
 function getBotGlobal() {
 if (typeof state === "undefined" || !state) return { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true, buyRedType: "red_pot", buyBlueType: "blue_pot", buySpdType: "none" };
 if (!state.autoBotCfg) state.autoBotCfg = { enabled: true, hpPct: 65, spPct: 30, autoBuyPot: true, buyRedType: "red_pot", buyBlueType: "blue_pot", buySpdType: "none" };
@@ -5289,7 +5300,12 @@ if (typeof doJob === "function" && !doJob._rebirthGuardWrapped) {
   };
   doJob._rebirthGuardWrapped = true;
 }
-setInterval(syncRebirthUI, 350);
+setInterval(function () {
+  const pChar = document.getElementById("ro-page-char");
+  if (pChar && pChar.style.display === "none") return;
+  syncRebirthUI();
+}, 1000);
+
 // ==================== 六、道具商人、單件賣出與自動清白裝 ====================
 const SHOP_CATALOG = [
   // 1. 消耗品 (consume)
@@ -8766,7 +8782,10 @@ function attachNoFlickerObserver() {
     addLog._comboHooked = true;
   }
 
-  setInterval(hookComboOnAddLog, 300);
+  const _comboHookTimer = setInterval(function () {
+    hookComboOnAddLog();
+    if (typeof addLog === "function" && addLog._comboHooked) clearInterval(_comboHookTimer);
+  }, 300);
 
 try { ensureAllShopEquipsInDB(); } catch (e) {}
 setTimeout(function () {
@@ -9094,7 +9113,11 @@ function renderPlagiarismSelector() {
   box.appendChild(selWrap);
 }
 
-setInterval(renderPlagiarismSelector, 400);
+setInterval(function () {
+  const pSk = document.getElementById("ro-page-skill");
+  if (pSk && pSk.style.display === "none") return;
+  renderPlagiarismSelector();
+}, 800);
 
 // ==================== 角色改名輸入框防跳動保護 ====================
 (function installSafeCharRename() {
@@ -9169,7 +9192,7 @@ setInterval(renderPlagiarismSelector, 400);
 
   setInterval(function () {
     bindNameInputGuard();
-    document.querySelectorAll("div").forEach(function (el) {
+    document.querySelectorAll("body > div").forEach(function (el) {
       const txt = el.textContent || "";
       if (txt.includes("確定") && txt.includes("取消") && el.querySelector("input")) {
         const st = window.getComputedStyle(el);
@@ -9183,7 +9206,8 @@ setInterval(renderPlagiarismSelector, 400);
         }
       }
     });
-  }, 400);
+  }, 1000);
+
 })();
 
 // ==================== 全域裝備穿戴嚴格守門員（攔截所有 equipItem 呼叫） ====================
@@ -9283,10 +9307,14 @@ setInterval(renderPlagiarismSelector, 400);
   wrapEquipItem();
   wrapUnequipSlot();
   setTimeout(auditAllCharsEquipCompliance, 700);
-  setInterval(function () {
+  const _eqGateTimer = setInterval(function () {
     wrapEquipItem();
     wrapUnequipSlot();
+    if (typeof equipItem === "function" && equipItem._strictRoWrapped && typeof unequipSlot === "function" && unequipSlot._protectWrapped) {
+      clearInterval(_eqGateTimer);
+    }
   }, 500);
+
 })();
 
 
