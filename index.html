@@ -689,9 +689,9 @@ function unequipSlot(slotKey, silent) {
 const c = state.chars[activeIdx];
 if (!c || !c.equip || !c.equip[slotKey]) return;
 const item = Object.assign({}, c.equip[slotKey]);
-if (!item.uid || state.invEq.some(function(x) { return String(x.uid) === String(item.uid); })) {
-  window._roEqUidSeq = (window._roEqUidSeq || 0) + 1;
-  item.uid = Date.now() + "_" + window._roEqUidSeq;
+if (!item.uid || typeof item.uid === "string" || state.invEq.some(function(x) { return String(x.uid) === String(item.uid); })) {
+  const maxUid = state.invEq.reduce(function(m, x) { return Math.max(m, Number(x.uid) || 0); }, 0);
+  item.uid = maxUid + 1;
 }
 
 item._unequipped = true;

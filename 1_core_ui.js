@@ -9339,9 +9339,14 @@ setInterval(function () {
   }
   window.auditAllCharsEquipCompliance = auditAllCharsEquipCompliance;
 
+  isolateAllCharEquips();
   wrapEquipItem();
   wrapUnequipSlot();
-  setTimeout(auditAllCharsEquipCompliance, 700);
+  setTimeout(function () {
+    isolateAllCharEquips();
+    auditAllCharsEquipCompliance();
+  }, 700);
+
   const _eqGateTimer = setInterval(function () {
     wrapEquipItem();
     wrapUnequipSlot();
