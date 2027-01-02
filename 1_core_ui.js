@@ -1815,13 +1815,9 @@ if (it) {
   };
   actGrp.appendChild(qBtn);
 }
-
-  actGrp.appendChild(qBtn);
-}
 topLine.appendChild(actGrp);
 
 btn.appendChild(topLine);
-
 
 const db = it && typeof EQ_DB !== "undefined" ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
 const cleanEqLabel = it ? (db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, "")) : "";
