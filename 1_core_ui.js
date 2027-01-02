@@ -1616,12 +1616,19 @@ if (mc) pUsed = parseInt(mc[1], 10);
 }
 let win = document.getElementById("ro-classic-mid-win");
 if (!win) { win = mk("div"); win.id = "ro-classic-mid-win"; midCol.appendChild(win); }
+const curTabIdx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+const c = state.chars[curTabIdx] || state.chars[0];
+const eqObj = c.equip || {};
 const basicLvSig = (c.skills && c.skills.basic) || 0;
-const renderSig = [activeIdx, c.job, c.baseLv, c.jobLv, totPts, pUsed, c.skillPts || 0, basicLvSig, JSON.stringify(eqObj), JSON.stringify(c.stats || {}), st.atk, st.matk, st.def].join("_");
-
-if (win.dataset.lastSig !== renderSig) {
+const slotDetailSig = ["head_top","head_mid","head_low","r_hand","l_hand","armor","garment","shoes","acc1","acc2"].map(function(sk){
+  const it = eqObj[sk];
+  return sk + ":" + (it ? (it.uid + "_" + it.dbId + "_" + (it.refine || 0)) : "empty");
+}).join("|");
+const renderSig = [curTabIdx, c.name, c.job, c.baseLv, c.jobLv, totPts, pUsed, c.skillPts || 0, basicLvSig, slotDetailSig, JSON.stringify(c.stats || {}), st.atk, st.matk, st.def].join("_");
+if (win.dataset.lastSig === renderSig) return;
 win.dataset.lastSig = renderSig;
 win.innerHTML = "";
+
 }
 if (win.innerHTML !== "") {
 if (typeof syncRebirthUI === "function") syncRebirthUI();
