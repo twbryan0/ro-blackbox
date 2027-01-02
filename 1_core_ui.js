@@ -9225,6 +9225,7 @@ setInterval(function () {
     try {
       if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
       const seenObjs = new Set();
+      const seenItems = new Set();
       state.chars.forEach(function (ch) {
         if (!ch) return;
         if (!ch.equip || typeof ch.equip !== "object" || seenObjs.has(ch.equip)) {
@@ -9236,10 +9237,21 @@ setInterval(function () {
           });
           ch.equip = cloned;
         }
+        Object.keys(ch.equip).forEach(function (sl) {
+          const it = ch.equip[sl];
+          if (it && typeof it === "object") {
+            if (seenItems.has(it)) {
+              ch.equip[sl] = Object.assign({}, it, { cards: Array.isArray(it.cards) ? it.cards.slice() : [] });
+            }
+            seenItems.add(ch.equip[sl]);
+          }
+        });
         seenObjs.add(ch.equip);
       });
     } catch (e) {}
   }
+  setInterval(isolateAllCharEquips, 500);
+
 
   function wrapEquipItem() {
     if (typeof equipItem !== "function" || equipItem._strictRoWrapped) return;
