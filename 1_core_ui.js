@@ -9221,11 +9221,32 @@ setInterval(function () {
 
 // ==================== 全域裝備穿戴嚴格守門員（攔截所有 equipItem 呼叫） ====================
 (function installGlobalEquipGatekeeper() {
+  function isolateAllCharEquips() {
+    try {
+      if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+      const seenObjs = new Set();
+      state.chars.forEach(function (ch) {
+        if (!ch) return;
+        if (!ch.equip || typeof ch.equip !== "object" || seenObjs.has(ch.equip)) {
+          const src = (ch.equip && typeof ch.equip === "object") ? ch.equip : {};
+          const cloned = {};
+          Object.keys(src).forEach(function (sl) {
+            const it = src[sl];
+            cloned[sl] = it ? Object.assign({}, it, { cards: Array.isArray(it.cards) ? it.cards.slice() : [] }) : null;
+          });
+          ch.equip = cloned;
+        }
+        seenObjs.add(ch.equip);
+      });
+    } catch (e) {}
+  }
+
   function wrapEquipItem() {
     if (typeof equipItem !== "function" || equipItem._strictRoWrapped) return;
     const origEquipItem = equipItem;
     equipItem = function (uid) {
       try {
+        isolateAllCharEquips();
         if (typeof state !== "undefined" && Array.isArray(state.chars) && Array.isArray(state.invEq)) {
           const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
           const c = state.chars[idx];
@@ -9239,7 +9260,12 @@ setInterval(function () {
           }
         }
       } catch (e) {}
-      return origEquipItem.apply(this, arguments);
+      const res = origEquipItem.apply(this, arguments);
+      try {
+        const wWin = document.getElementById("ro-classic-mid-win");
+        if (wWin) wWin.dataset.lastSig = "";
+      } catch (e) {}
+      return res;
     };
     equipItem._strictRoWrapped = true;
   }
@@ -9248,16 +9274,15 @@ setInterval(function () {
     const origUnequipSlot = unequipSlot;
     unequipSlot = function (slotKey, silent) {
       try {
+        isolateAllCharEquips();
         if (typeof state !== "undefined" && Array.isArray(state.chars)) {
           const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
           const c = state.chars[idx];
           if (c && c.equip && c.equip[slotKey]) {
             c.equip[slotKey]._unequipped = true;
           }
-          if (slotKey === "r_hand" || slotKey === "l_hand") {
-            const wWin = document.getElementById("ro-classic-mid-win");
-            if (wWin) wWin.dataset.lastSig = "";
-          }
+          const wWin = document.getElementById("ro-classic-mid-win");
+          if (wWin) wWin.dataset.lastSig = "";
         }
       } catch (e) {}
       const res = origUnequipSlot.apply(this, arguments);
@@ -9270,6 +9295,7 @@ setInterval(function () {
     };
     unequipSlot._protectWrapped = true;
   }
+
 
   function auditAllCharsEquipCompliance() {
     try {
