@@ -1750,11 +1750,7 @@ if (k === "l_hand" && isRHandBow) {
   return;
 }
 const it = eqObj[k];
-const btn = mk("div", "background:#1e252e;border:1px solid #303a46;border-radius:4px;padding:4px 6px;margin-bottom:4px;cursor:pointer;min-height:32px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;");
-btn.onclick = function () {
-  if (openEqSlotDesc === k) openEqSlotDesc = null;
-  if (typeof unequipSlot === "function") unequipSlot(k);
-};
+const btn = mk("div", "background:#1e252e;border:1px solid #303a46;border-radius:4px;padding:4px 6px;margin-bottom:4px;min-height:32px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;");
 
 const dbForSlot = it && typeof EQ_DB !== "undefined" ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
 const freeSlotsCnt = (it && dbForSlot) ? Math.max(0, (dbForSlot.slots || 0) - (Array.isArray(it.cards) ? it.cards.length : 0)) : 0;
@@ -1763,8 +1759,10 @@ const topLine = mk("div", "display:flex;justify-content:space-between;align-item
 topLine.appendChild(mk("span", "font-size:9px;color:#7f8c8d;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;", lbl));
 const actGrp = mk("div", "display:flex;align-items:center;gap:2px;flex-shrink:0;");
 const swapBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:#0f766e;border:1px solid #14b8a6;color:#fff;font-weight:bold;cursor:pointer;", "🔄更換");
+swapBtn.type = "button";
 swapBtn.title = "從倉庫挑選符合此部位與當前角色職業/等級限制的裝備直接穿戴或替換";
 swapBtn.onclick = function (e) {
+  e.preventDefault();
   e.stopPropagation();
   if (typeof window._equipSlotFromBankPicker === "function") window._equipSlotFromBankPicker(k, lbl);
 };
@@ -1772,29 +1770,52 @@ actGrp.appendChild(swapBtn);
 if (it) {
   if (freeSlotsCnt > 0) {
     const sockBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:#1d4ed8;border:1px solid #60a5fa;color:#fff;font-weight:bold;cursor:pointer;", "🃏插卡");
+    sockBtn.type = "button";
     sockBtn.title = "直接從倉庫挑選符合部位的卡片鑲嵌到此裝備（剩餘空槽：" + freeSlotsCnt + "）";
     sockBtn.onclick = function (e) {
+      e.preventDefault();
       e.stopPropagation();
       if (typeof window._socketEquippedSlot === "function") window._socketEquippedSlot(k);
     };
     actGrp.appendChild(sockBtn);
   }
   const unequipBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:#991b1b;border:1px solid #ef4444;color:#fecaca;font-weight:bold;cursor:pointer;", "卸下");
+  unequipBtn.type = "button";
   unequipBtn.title = "卸下此部位裝備放回共用倉庫";
   unequipBtn.onclick = function (e) {
+    e.preventDefault();
     e.stopPropagation();
     if (openEqSlotDesc === k) openEqSlotDesc = null;
-    if (typeof unequipSlot === "function") unequipSlot(k);
+    if (typeof unequipSlot === "function") {
+      unequipSlot(k);
+    } else if (c && c.equip && c.equip[k]) {
+      const removed = Object.assign({}, c.equip[k], { _unequipped: true });
+      if (Array.isArray(state.invEq)) {
+        const maxU = state.invEq.reduce(function (m, x) { return Math.max(m, Number(x.uid) || 0); }, 0);
+        removed.uid = maxU + 1;
+        state.invEq.push(removed);
+      }
+      delete c.equip[k];
+      if (typeof saveAll === "function") saveAll(true);
+    }
+    win.dataset.lastSig = "";
+    renderClassicLayout();
+    if (typeof renderUI === "function") renderUI();
   };
   actGrp.appendChild(unequipBtn);
   const qBtn = mk("button", "padding:0 4px;font-size:9px;line-height:1.3;border-radius:3px;background:" + (openEqSlotDesc === k ? "#2563eb" : "#334155") + ";border:1px solid #64748b;color:#facc15;cursor:pointer;", openEqSlotDesc === k ? "收起" : "?");
+  qBtn.type = "button";
   qBtn.title = "單獨展開／收起此裝備詳細說明";
   qBtn.onclick = function (e) {
+    e.preventDefault();
     e.stopPropagation();
     openEqSlotDesc = (openEqSlotDesc === k) ? null : k;
     win.dataset.lastSig = "";
     renderClassicLayout();
   };
+  actGrp.appendChild(qBtn);
+}
+
   actGrp.appendChild(qBtn);
 }
 topLine.appendChild(actGrp);
