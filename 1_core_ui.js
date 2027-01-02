@@ -9270,61 +9270,102 @@ setInterval(function () {
   setInterval(isolateAllCharEquips, 500);
 
 
-  function wrapEquipItem() {
+    function wrapEquipItem() {
     if (typeof equipItem !== "function" || equipItem._strictRoWrapped) return;
-    const origEquipItem = equipItem;
     equipItem = function (uid) {
       try {
         isolateAllCharEquips();
-        if (typeof state !== "undefined" && Array.isArray(state.chars) && Array.isArray(state.invEq)) {
-          const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
-          const c = state.chars[idx];
-          const it = state.invEq.find(function (x) { return String(x.uid) === String(uid); });
-          if (c && it && typeof window.checkCharCanEquip === "function") {
-            const chk = window.checkCharCanEquip(c, it.dbId);
-            if (!chk.ok) {
-              alert(chk.msg);
-              return;
-            }
-          }
+        if (typeof state === "undefined" || !Array.isArray(state.chars) || !Array.isArray(state.invEq)) return;
+        const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+        const c = state.chars[idx];
+        const invIdx = state.invEq.findIndex(function (x) { return x && String(x.uid) === String(uid); });
+        if (!c || invIdx === -1) return;
+        const it = state.invEq[invIdx];
+        if (typeof window.checkCharCanEquip === "function") {
+          const chk = window.checkCharCanEquip(c, it.dbId);
+          if (!chk.ok) { alert(chk.msg); return; }
         }
-      } catch (e) {}
-      const res = origEquipItem.apply(this, arguments);
-      try {
+        const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+        const rawName = db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, "");
+        let targetSlot = (db && db.slot) || "r_hand";
+        if (targetSlot === "weapon") {
+          targetSlot = "r_hand";
+        } else if (targetSlot === "shield") {
+          targetSlot = "l_hand";
+        } else if (targetSlot === "acc") {
+          targetSlot = !c.equip.acc1 ? "acc1" : (!c.equip.acc2 ? "acc2" : "acc1");
+        }
+        const is2H = (targetSlot === "r_hand") && !/弓|弩/.test(rawName) && ((db && db.hand === "2h") || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rawName));
+        if (c.equip[targetSlot]) {
+          unequipSlot(targetSlot, true);
+        }
+        if (is2H && c.equip.l_hand) {
+          unequipSlot("l_hand", true);
+        }
+        const equippedCopy = {
+          uid: Number(it.uid) || (Date.now() * 1000 + Math.floor(Math.random() * 999)),
+          dbId: it.dbId,
+          refine: it.refine || 0,
+          cards: Array.isArray(it.cards) ? it.cards.slice() : []
+        };
+        if (it.odinAttr) equippedCopy.odinAttr = it.odinAttr;
+        c.equip[targetSlot] = equippedCopy;
+        state.invEq.splice(invIdx, 1);
+
+        const slotZh = { head_top: "頭上", head_mid: "頭中", head_low: "頭下", armor: "鎧甲", r_hand: "右手", l_hand: "左手", garment: "披肩", shoes: "鞋子", acc1: "飾品1", acc2: "飾品2" };
+        if (typeof addLog === "function") {
+          addLog(idx, "🛡️ [" + c.name + "] 裝備了 [+" + equippedCopy.refine + " " + rawName + "] 於 [" + (slotZh[targetSlot] || targetSlot) + "]", "log-sys");
+        }
         const wWin = document.getElementById("ro-classic-mid-win");
         if (wWin) wWin.dataset.lastSig = "";
+        if (typeof window._invalidateStatsCache === "function") window._invalidateStatsCache(c);
+        if (typeof saveAll === "function") saveAll(true);
+        if (typeof renderUI === "function") renderUI();
+        if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
       } catch (e) {}
-      return res;
     };
     equipItem._strictRoWrapped = true;
   }
   function wrapUnequipSlot() {
     if (typeof unequipSlot !== "function" || unequipSlot._protectWrapped) return;
-    const origUnequipSlot = unequipSlot;
     unequipSlot = function (slotKey, silent) {
       try {
         isolateAllCharEquips();
-        if (typeof state !== "undefined" && Array.isArray(state.chars)) {
-          const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
-          const c = state.chars[idx];
-          if (c && c.equip && c.equip[slotKey]) {
-            c.equip[slotKey]._unequipped = true;
-          }
-          const wWin = document.getElementById("ro-classic-mid-win");
-          if (wWin) wWin.dataset.lastSig = "";
+        if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+        const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+        const c = state.chars[idx];
+        if (!c || !c.equip || !c.equip[slotKey]) return;
+        const oldEq = c.equip[slotKey];
+        if (Array.isArray(state.invEq)) {
+          const maxUid = state.invEq.reduce(function (m, x) { return Math.max(m, Number(x && x.uid) || 0); }, 0);
+          const backItem = {
+            uid: maxUid + 1,
+            dbId: oldEq.dbId,
+            refine: oldEq.refine || 0,
+            cards: Array.isArray(oldEq.cards) ? oldEq.cards.slice() : [],
+            _unequipped: true
+          };
+          if (oldEq.odinAttr) backItem.odinAttr = oldEq.odinAttr;
+          state.invEq.push(backItem);
+        }
+        delete c.equip[slotKey];
+        if (!silent && typeof addLog === "function") {
+          const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === oldEq.dbId; }) : null;
+          const rawName = db ? db.name : String(oldEq.dbId || "");
+          addLog(idx, "📦 [" + c.name + "] 卸下了 [+" + (oldEq.refine || 0) + " " + rawName + "] 放回共用倉庫", "log-sys");
+        }
+        const wWin = document.getElementById("ro-classic-mid-win");
+        if (wWin) wWin.dataset.lastSig = "";
+        if (typeof window._invalidateStatsCache === "function") window._invalidateStatsCache(c);
+        if (!silent) {
+          if (typeof saveAll === "function") saveAll(true);
+          if (typeof renderUI === "function") renderUI();
+          if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
         }
       } catch (e) {}
-      const res = origUnequipSlot.apply(this, arguments);
-      try {
-        cleanInvalidInvEq();
-        if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
-      } catch (e) {}
-
-      return res;
     };
     unequipSlot._protectWrapped = true;
   }
-
 
   function auditAllCharsEquipCompliance() {
     try {
