@@ -617,6 +617,7 @@
 
     const _AOE_SKILL_LIST = [
     "迴旋踢", "紅焰腳", "太陽爆炸", "朔月腳", "滿月腳", "流星殞落", "拳皇降臨", "創星之書", "天地一月", "天地萬星", "天命落星", "天晨一陽", "天晨一月", "天陽", "天月", "天星", "天氣神陽", "天氣神月", "天星地行",
+    "邪靈爆炸", "艾斯哈", "艾斯核", "死靈淨化", "白虎符", "朱雀符", "玄武符", "四方神符", "四方五行陣",
     "怒爆", "怪物互擊", "騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
     "心靈爆破", "火球術", "火焰之壁", "火之獵殺", "火柱攻擊", "雷爆術", "崩裂術", "霜凍之術", "暴風雪", "怒雷強擊", "隕石術", "念力連擊", "重力原野", "碧血隕石", "寒冰濃霧", "凍僵術", "毀滅彗星", "連鎖電擊", "大地扭曲", "屬性漩渦", "靈魂爆炸", "魔力凍結", "超自然波", "鑽石星塵", "大地墳場", "聖槍刺擊", "雲殺", "極限真空", "烈焰燎原", "雷霆大地", "鑽石風暴", "大地驅動", "劇毒沼澤", "元素爆裂", "焰火之徑", "豔紅魔矢", "萬紫千紅", "冰晶之雨", "水晶波爆", "龍捲風暴", "毀滅颶風", "地層震動", "震裂術", "神秘幻象", "星際突襲",
     "箭雨", "箭雨風暴", "大暴雨", "冷笑話", "驚聲尖叫", "支配者之舞", "重金屬音樂", "毀滅之聲", "殘響", "殘響(樂師)", "榴霰彈", "雷管", "燃燒陷阱", "冰封陷阱", "定時爆炸陷阱", "地雷陷阱", "銳利射擊", "獵鷹迴旋", "深淵致盲陷阱", "堅固地刺陷阱", "疾風爆裂陷阱", "烈焰焚燒陷阱", "疾風暴風雨", "玫瑰綻放", "金屬狂怒",
@@ -1185,6 +1186,84 @@
               }
             }
           }
+          // === 悟靈士 ➔ 獵靈士 ➔ 契靈士 實戰靈魂能量、連攜與符咒系統 ===
+          if (c.skills && ((c.skills.sr_soul_collect || 0) > 0 || ["soul_linker", "soul_reaper", "soul_ascetic"].includes(c.job))) {
+            const maxSoulCap = (c.skills.sr_soul_energy_study || 0) > 0 ? (5 + c.skills.sr_soul_energy_study * 3) : 5;
+            if (typeof c._soulEnergy !== "number") c._soulEnergy = Math.min(maxSoulCap, (c.skills.sr_soul_collect || 0) > 0 ? (1 + c.skills.sr_soul_collect) : 0);
+            if (_isDeal && (c.skills.sr_soul_collect || 0) > 0 && c._soulEnergy < maxSoulCap) {
+              const collectRate = 0.25 + c.skills.sr_soul_collect * 0.12 + ((c.activeBuffs && (c.activeBuffs.sr_soul_reap || 0) > Date.now()) ? (0.15 + (c.skills.sr_soul_reap || 1) * 0.06) : 0);
+              if (Math.random() < collectRate) c._soulEnergy = Math.min(maxSoulCap, c._soulEnergy + 1);
+            }
+            if (msg.includes("施放") && msg.includes("靈魂聚集")) {
+              c._soulEnergy = maxSoulCap;
+              origAddLogCombat(idx, "🔮 《靈魂聚集》游魂匯聚！靈魂能量瞬間補滿至 【" + c._soulEnergy + " / " + maxSoulCap + "】！", "log-skill");
+            }
+            if (msg.includes("施放") && msg.includes("天地神靈") && (c._soulEnergy || 0) >= 10) {
+              const hasTotem = c.activeBuffs && (c.activeBuffs.sa_totem_tutelary || 0) > Date.now();
+              c._soulEnergy = Math.max(0, c._soulEnergy - 10 + (hasTotem ? 5 : 0));
+              if (typeof state !== "undefined" && Array.isArray(state.chars)) {
+                state.chars.forEach(function (m) {
+                  if (m && m.hp > 0 && (m.partyId || 1) === (c.partyId || 1) && m.map === c.map && typeof getStats === "function") {
+                    const mSt = getStats(m);
+                    m.sp = mSt.maxSp;
+                    if (hasTotem) m.hp = Math.min(mSt.maxHp, m.hp + Math.floor(mSt.maxHp * 0.30));
+                  }
+                });
+              }
+              origAddLogCombat(idx, "✨ 《天地神靈》神靈降臨！同地圖全隊 SP 完全恢復" + (hasTotem ? "（城隍廟共鳴返還 5 能量並恢復 30% HP）" : "") + "！", "log-skill");
+            }
+            if (msg.includes("施放") && (msg.includes("艾斯克") || msg.includes("艾斯提") || msg.includes("艾斯敦") || msg.includes("艾斯哈") || msg.includes("艾斯核"))) {
+              c._esmaLinkReady = Date.now() + 8000;
+              if (msg.includes("艾斯帕")) c._eswhooLinkReady = Date.now() + 8000;
+            }
+            if (msg.includes("施放") && msg.includes("艾斯麻") && msg.includes("造成")) {
+              const mDmgEs = msg.match(/造成 (\d+)/);
+              if (mDmgEs) {
+                const baseEs = parseInt(mDmgEs[1], 10);
+                const lvBonus = Math.min(0.80, (c.baseLv || 1) * 0.004);
+                const linkBonus = (c._esmaLinkReady && c._esmaLinkReady > Date.now()) ? 0.40 : 0;
+                if (linkBonus > 0) c._esmaLinkReady = 0;
+                const extraEs = Math.floor(baseEs * (lvBonus + linkBonus));
+                if (extraEs > 0) {
+                  mob.curHp -= extraEs;
+                  origAddLogCombat(idx, "💥 《艾斯麻》" + (linkBonus > 0 ? "連攜爆發＋" : "") + "等級共鳴追加 " + extraEs + " 點屬性魔法傷害！", "log-skill");
+                }
+              }
+            }
+            if (msg.includes("施放") && msg.includes("竊魂平安符") && msg.includes("造成")) {
+              const scLv = Math.max(1, (c.skills.sa_soul_steal_charm || 1));
+              const spGain = Math.floor((st.maxSp || 50) * (0.04 + scLv * 0.022));
+              c.sp = Math.min(st.maxSp, (c.sp || 0) + spGain);
+              origAddLogCombat(idx, "🧿 《竊魂平安符》吸取靈魂魔力恢復 +" + spGain + " SP！", "log-heal");
+            }
+            if (msg.includes("施放") && (msg.includes("青龍符") || msg.includes("白虎符") || msg.includes("朱雀符") || msg.includes("玄武符"))) {
+              c._soulEnergy = Math.min(maxSoulCap, (c._soulEnergy || 0) + 1);
+              if (msg.includes("青龍符")) c._saBeastStage = 1;
+              else if (msg.includes("白虎符")) c._saBeastStage = 2;
+              else if (msg.includes("朱雀符")) c._saBeastStage = 3;
+              else if (msg.includes("玄武符")) c._saBeastStage = 4;
+            }
+            if (msg.includes("施放") && msg.includes("四方五行陣") && msg.includes("造成")) {
+              c._soulEnergy = Math.max(0, (c._soulEnergy || 0) - 5);
+              c._saBeastStage = 5;
+              origAddLogCombat(idx, "☯️ 《四方五行陣》五行覺醒！進入【四方五行的保佑】（解鎖四方神符 7 連擊）！", "log-skill");
+            }
+            if (msg.includes("施放") && msg.includes("四方神符") && msg.includes("造成")) {
+              const mDmgFd = msg.match(/造成 (\d+)/);
+              if (mDmgFd) {
+                const singleHitFd = parseInt(mDmgFd[1], 10);
+                const stage = (c.activeBuffs && (c.activeBuffs.sa_five_elem_array || 0) > Date.now()) ? 5 : (c._saBeastStage || 0);
+                const hitCount = stage === 5 ? 7 : (stage === 4 ? 5 : (stage === 3 ? 4 : (stage === 2 ? 3 : (stage === 1 ? 2 : 1))));
+                if (hitCount > 1) {
+                  const extraHitsDmg = singleHitFd * (hitCount - 1);
+                  mob.curHp -= extraHitsDmg;
+                  if (Array.isArray(mob._packMobs)) mob._packMobs.forEach(function (pm) { if (pm.curHp > 0) pm.curHp -= extraHitsDmg; });
+                  origAddLogCombat(idx, "🐉🐯🐦🐢 《四方神符》神獸共鳴發動【" + hitCount + " 連擊】！額外追加 " + extraHitsDmg + " 點全場屬性傷害！", "log-skill");
+                }
+              }
+            }
+          }
+
           // === 弓箭手與獵人二轉實戰機制：主動閃電衝擊 / 全陷阱控制與公式 / 擊退打斷 / 陷阱移除回魔 / 留言箱誘餌 ===
 
           // HT-A. 主動施放《閃電衝擊》：與被動鷹擊連動，追加鋼製喙與 AGI/INT 無視防禦鷹傷
@@ -5834,7 +5913,73 @@ sky_all_things:       { name: "天羅萬象", jobs: ["sky_emperor"], type: "acti
 sky_heaven_earth_god: { name: "天氣地神", jobs: ["sky_emperor"], type: "buff", sp: 100, max: 10, req: { sky_sky_sun: 3, sky_sky_moon: 3, sky_sky_star: 3 }, desc: "將蒼天之力注入體內進入【天機合一】狀態！開啟期間每級提升 25 ATK 與 500 MaxHP，並解鎖天氣神陽／神月／天星地行。" },
 sky_god_sun:          { name: "天氣神陽", jobs: ["sky_emperor"], type: "active", sp: 88, mult: 20.0, max: 5, req: { sky_heaven_earth_god: 1 }, desc: "天機合一終極技：釋出焰陽能量橫掃全場怪群（Lv.5 達 2000% 範圍物理傷害，可觸發爆擊，+2 AP）。" },
 sky_god_moon:         { name: "天氣神月", jobs: ["sky_emperor"], type: "active", sp: 84, mult: 20.4, max: 5, req: { sky_heaven_earth_god: 1 }, desc: "天機合一終極技：發出月亮光芒造成 3 段範圍物理傷害（Lv.5 總計 2040% 範圍傷害，+2 AP）。" },
-sky_star_earth_walk:  { name: "天星地行", jobs: ["sky_emperor"], type: "active", sp: 86, mult: 20.3, max: 5, req: { sky_heaven_earth_god: 1 }, desc: "天機合一終極技：極速逼近目標發動 7 段星辰連擊橫掃全場（Lv.5 總計 2030% 範圍傷害，+2 AP）。" }
+sky_star_earth_walk:  { name: "天星地行", jobs: ["sky_emperor"], type: "active", sp: 86, mult: 20.3, max: 5, req: { sky_heaven_earth_god: 1 }, desc: "天機合一終極技：極速逼近目標發動 7 段星辰連擊橫掃全場（Lv.5 總計 2030% 範圍傷害，+2 AP）。" },
+
+// === 二轉：悟靈士 (soul_linker) — 精準職業催化劑 ＋ 屬性起手連攜（克制平衡版） ===
+sl_spirit_assassin:   { name: "刺客的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖刺客系隊友生效：物理技能傷害 +8%~24%、暴擊傷害 +5%~15%（移除雙倍耗魔負面效果）。" },
+sl_spirit_rogue:      { name: "流氓的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖流氓系隊友生效：偷竊與掉寶率額外 +2%~10%、Flee +8~20、ATK +4%~12%。" },
+sl_spirit_crusader:   { name: "十字軍的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖十字軍系隊友生效：DEF/MDEF +8%~20%、MaxHP +6%~18%、盾系技能傷害 +8%~24%。" },
+sl_spirit_knight:     { name: "騎士的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖騎士系隊友生效：攻速間隔 -0.01s~-0.05s、Hit +8~24、ATK +5%~15%。" },
+sl_spirit_monk:       { name: "武道家的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖武道家系隊友生效：SP 自然恢復 +30%~90%、MaxSP +6%~18%、技能傷害 +8%~24%。" },
+sl_spirit_priest:     { name: "祭司的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖祭司系隊友生效：治癒術效果 +8%~24%、MATK +10%~30%（強化贊謳/驅魔）。" },
+sl_spirit_sage:       { name: "賢者的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖賢者系隊友生效：MATK +6%~18%、雙倍投擲/暗詠觸發率 +4%~12%、攻速間隔 -0.01s~-0.04s。" },
+sl_spirit_wizard:     { name: "巫師的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖巫師系隊友生效：全屬性魔法傷害 +8%~24%、攻速/詠唱間隔 -0.01s~-0.04s。" },
+sl_spirit_alchemist:  { name: "鍊金術師的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖鍊金系隊友生效：投擲與藥水恢復效果 +10%~30%、ATK/MATK +5%~15%。" },
+sl_spirit_blacksmith: { name: "鐵匠的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖鐵匠系隊友生效：攻速間隔 -0.01s~-0.05s、ATK +6%~18%、打怪 Zeny +4%~12%。" },
+sl_spirit_bard_dancer:{ name: "吟遊詩人和舞孃的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】對同地圖詩舞系生效：演奏者自身也能吃到全額演奏光環（100% 同步），且演奏數值額外 +5%~15%。" },
+sl_spirit_hunter:     { name: "獵人的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖獵人系隊友生效：遠距離物理傷害 +8%~24%、Crit +3~12、鷹狼觸發率 +3%~10%。" },
+sl_spirit_starglad:   { name: "拳聖的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】僅對同地圖拳聖/拳皇/天帝隊友生效：ATK 與暴傷 +8%~24%，且融合狀態扣血減半。" },
+sl_spirit_soullinker: { name: "悟靈士的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【核心權限】無需雙悟靈互放！點滿即可直接對全小隊施放凱系列護盾，並使凱系列效果額外 +5%~15%。" },
+sl_spirit_supernovice:{ name: "超級初學者的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【職業靈魂｜全隊同時最多啟動 3 種】對同地圖初心者/超初系生效：全素質 +4~20、MaxHP/SP +10%~25%、ATK/MATK +6%~18%。" },
+sl_spirit_firstjob:   { name: "一轉上等職業的靈魂", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 5, desc: "【帶小號神技】對同地圖一轉/進階一轉或未滿 99 級隊友生效：全素質補足至最高 +10~40（保底 50）；滿級隊友獲得全素質 +2~6。" },
+sl_kaina:             { name: "凱易娜", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "passive", max: 7, desc: "被動：MaxSP +40~280、快樂的休息回魔 +40%~100%，並降低悟靈/獵靈/契靈主動技能 SP 消耗 4%~28%。" },
+sl_kaizel:            { name: "凱易哲", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 60, max: 7, req: { sl_spirit_priest: 1 }, desc: "【高危免死保險】賦予同地圖隊友靈魂復活加護，受到致命傷害時立即復活並恢復 15%~60% HP（全隊內建冷卻 90 秒）。" },
+sl_kaahi:             { name: "凱阿希", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 40, max: 7, req: { sl_spirit_priest: 1, sl_spirit_monk: 1, sl_spirit_crusader: 1 }, desc: "【高耗魔緊急保命】同地圖隊友低血量受擊時（自身 SP > 30%），自動消耗 15~25 SP 立即恢復 250~1,400 HP（受悟靈士的靈魂加成）。" },
+sl_kaupe:             { name: "凱誣僕", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 40, max: 3, req: { sl_spirit_assassin: 1, sl_spirit_rogue: 1 }, desc: "【靈魂幻影】賦予同地圖全隊完全迴避 +2 / +4 / +6，並有 8% / 14% / 20% 機率完全閃避單次攻擊傷害。" },
+sl_kaite:             { name: "凱易特", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 70, max: 7, req: { sl_spirit_wizard: 1, sl_spirit_sage: 1 }, desc: "【魔抗反傷盾（移除物理增傷負面效果）】同地圖全隊 MDEF +6~24，並將受到的 10%~30% 魔法傷害反彈給敵人。" },
+sl_eske:              { name: "艾斯克", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 25, max: 3, req: { sl_spirit_knight: 1 }, desc: "【安全破甲詛咒（移除怪物加攻負面效果）】降低敵人 DEF/MDEF 8% / 16% / 24%（Boss 減半），並開啟艾斯麻連攜狀態。" },
+sl_eska:              { name: "艾斯卡", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 50, max: 3, req: { sl_spirit_monk: 1 }, desc: "【屬性弱化詛咒】使敵人受到的屬性魔法傷害額外 +8% / +16% / +24%（Boss 減半）。" },
+sl_eswoo:             { name: "艾斯誣", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "buff", sp: 30, max: 7, req: { sl_spirit_priest: 1 }, desc: "【縮小弱化（移除自暈負面效果）】縮小敵人使其攻擊力降低 5%~20%，並有 15%~35% 機率遲緩敵人攻擊。" },
+sl_estin:             { name: "艾斯提", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "magic", sp: 26, mult: 2.6, max: 7, req: { sl_spirit_wizard: 1 }, desc: "【全體型起手連擊】對所有體型造成 100%~260% MATK 魔法傷害（受「溫暖的風」屬性加成，小型怪額外 +25%），施放後開啟艾斯麻連攜！" },
+sl_estun:             { name: "艾斯敦", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "magic", sp: 26, mult: 2.8, max: 7, req: { sl_spirit_wizard: 1 }, desc: "【全體型暈眩連擊】對所有體型造成 110%~280% MATK 魔法傷害（受「溫暖的風」屬性加成，中型怪額外 +25%），15%~40% 機率暈眩 1.5 秒並開啟艾斯麻連攜！" },
+sl_esma:              { name: "艾斯麻", jobs: ["soul_linker", "soul_reaper", "soul_ascetic"], type: "magic", sp: 65, mult: 5.2, max: 10, req: { sl_estin: 7, sl_estun: 7 }, desc: "【悟靈士招牌終結技】造成 160%~520% MATK 屬性魔法傷害（隨 BaseLv 額外增傷，受「溫暖的風」影響）；若處於艾斯克/提/敦連攜狀態下傷害再 +40%！" },
+
+// === 三轉：獵靈士 (soul_reaper) — 能量循環引擎 ＋ 屬性破防單體法砲（克制平衡版） ===
+sr_soul_collect:      { name: "靈魂蓄積", jobs: ["soul_reaper", "soul_ascetic"], type: "passive", max: 5, desc: "【常駐充能引擎】進場獲得 2~5 個靈魂能量，每回合/擊殺有 35%~85% 機率額外獲得 1 個靈魂能量（基礎上限 5 個）。" },
+sr_soul_energy_study: { name: "靈魂能量研究", jobs: ["soul_reaper", "soul_ascetic"], type: "passive", max: 5, req: { sr_soul_collect: 1 }, desc: "將靈魂能量上限提升至 8 / 11 / 14 / 17 / 20 個，且每持有 1 個能量自身 MATK +0.5%~1.5%（滿 20 顆最高 +30% MATK）。" },
+sr_soul_unity:        { name: "靈魂集結", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 55, max: 7, req: { sr_soul_collect: 3 }, desc: "消耗 5 個靈魂能量，為同地圖全隊賦予再生光環（持續 90 秒，每回合恢復 200~1,100 HP，不搶主教主補定位）。" },
+sr_kaite_sp:          { name: "凱渥特", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 40, max: 5, req: { sr_soul_unity: 3 }, desc: "【安全回魔支援】消耗 3 個能量與自身 5% HP（HP 低於 50% 免扣血），恢復同地圖全隊 8%~20% MaxSP（CD 20 秒）。" },
+sr_soul_circulation:  { name: "靈魂循環", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 45, max: 3, req: { sr_soul_unity: 3 }, desc: "消耗 2 個能量恢復同地圖全隊 60 / 120 / 180 SP（若隊友帶有職業靈魂 Buff 恢復量 +50% 且保留原 Buff 不解除）。" },
+sr_shadow_soul:       { name: "影子靈魂", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 80, max: 5, req: { sr_soul_collect: 3 }, desc: "【進階單體核心拐｜全隊同時僅能存在 1 種進階靈魂】消耗 2 個能量，賦予主力輸出 CRI +6~15、攻速間隔 -0.01s~-0.05s、暴傷 +5%~12%。" },
+sr_fairy_soul:        { name: "精靈靈魂", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 80, max: 5, req: { sr_soul_collect: 3 }, desc: "【進階單體核心拐｜全隊同時僅能存在 1 種進階靈魂】消耗 2 個能量，賦予法系主力 MATK +20~80（並 +4%~12% MATK）。" },
+sr_golem_soul:        { name: "巨人靈魂", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 80, max: 5, req: { sr_soul_collect: 3 }, desc: "【進階單體核心拐｜全隊同時僅能存在 1 種進階靈魂】消耗 2 個能量，賦予前排坦克 DEF +40~200、MDEF +15~45、MaxHP +5%~15%。" },
+sr_falcon_soul:       { name: "隼鷹靈魂", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 80, max: 5, req: { sr_soul_collect: 3 }, desc: "【進階單體核心拐｜全隊同時僅能存在 1 種進階靈魂】消耗 2 個能量，賦予物理主力 ATK +20~80（並 +4%~12% ATK）、HIT +10~30。" },
+sr_soul_reap:         { name: "靈魂收割", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 50, max: 5, req: { sr_soul_energy_study: 3 }, desc: "消耗 2 個能量，持續 180 秒內每次攻擊敵人有 20%~45% 機率收割 1 個靈魂能量，並使耗能法術傷害 +4%~15%。" },
+sr_evil_curse:        { name: "邪惡靈魂詛咒", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 70, max: 5, req: { sr_soul_collect: 2 }, desc: "【屬性破耐核心】消耗 2 個能量，60%~100% 機率使敵人暗屬性與「溫暖的風」對應屬性耐性 -20%~-60%（Boss 減半）。" },
+sr_soul_explosion:    { name: "邪靈爆炸", jobs: ["soul_reaper", "soul_ascetic"], type: "magic", sp: 75, mult: 8.5, max: 5, req: { sr_evil_curse: 3 }, desc: "消耗 3 個能量，對敵方造成 450%~850% MATK 屬性範圍轟炸（受溫暖的風影響；對「邪靈詛咒」目標傷害再 +35%）。" },
+sr_soul_detonate:     { name: "靈魂引爆", jobs: ["soul_reaper", "soul_ascetic"], type: "magic", sp: 90, mult: 12.5, max: 5, req: { sr_soul_explosion: 3 }, desc: "【PvE 解放斬殺砲】消耗 6 個能量，對一般怪造成當前 HP 15%~35% 真傷；對 Boss/MVP 造成 750%~1,250% MATK 無視魔防重擊（CD 15 秒）。" },
+sr_esha:              { name: "艾斯哈", jobs: ["soul_reaper", "soul_ascetic"], type: "magic", sp: 32, mult: 5.2, max: 5, req: { sr_soul_collect: 1 }, desc: "消耗 1 個能量，造成 220%~520% MATK 屬性範圍傷害（受溫暖的風影響），減緩敵人攻勢並開啟艾斯麻連攜。" },
+sr_espa:              { name: "艾斯帕", jobs: ["soul_reaper", "soul_ascetic"], type: "magic", sp: 72, mult: 9.8, max: 10, req: { sr_esha: 1 }, desc: "【三連核爆第一段】消耗 1 個能量（Lv.10 免能量消耗！），造成 450%~980% MATK 屬性單體傷害（受溫暖的風與 BaseLv 加成），開啟艾斯核連攜。" },
+sr_eswhoo:            { name: "艾斯核", jobs: ["soul_reaper", "soul_ascetic"], type: "magic", sp: 88, mult: 11.8, max: 10, req: { sr_espa: 1 }, desc: "【三連核爆第二段】消耗 2 個能量（Lv.10 僅耗 1 顆），造成 600%~1,180% MATK 屬性範圍傷害（受溫暖的風影響）；緊接艾斯帕施放再 +30% 並開啟艾斯麻連攜！" },
+sr_soul_division:     { name: "靈魂分裂", jobs: ["soul_reaper", "soul_ascetic"], type: "buff", sp: 48, max: 5, req: { sr_soul_collect: 1 }, desc: "【PvE 解放干擾技】消耗 1 個能量，干擾敵人靈魂使其攻擊頻率降低 10%~25%，且受到的暴擊與魔法傷害 +5%~15%。" },
+// === 四轉：契靈士 (soul_ascetic) — 陣地 SP 永動機 ＋ 四神獸連段屬性砲（克制平衡版） ===
+sa_soul_mastery:      { name: "引魂術研究", jobs: ["soul_ascetic"], type: "passive", max: 10, desc: "四轉法術核心被動：永久增加 INT +2~15、MATK +2%~18%，並使靈魂/引魂系魔法傷害額外 +2%~20%。" },
+sa_soul_gather:       { name: "靈魂聚集", jobs: ["soul_ascetic"], type: "buff", sp: 80, max: 5, req: { sa_soul_mastery: 1 }, desc: "【自動低能量救急】當靈魂能量低於 5 顆時瞬間補滿能量至上限，並使接下來 12 秒內耗能法術傷害 +8%~20%（CD 20 秒）。" },
+sa_necromancy_purge:  { name: "死靈淨化", jobs: ["soul_ascetic"], type: "magic", sp: 105, mult: 9.5, max: 5, req: { sa_soul_mastery: 3 }, desc: "【能量傾瀉核爆】消耗最多 10 顆靈魂能量（能量 ≥ 8 顆時觸發），造成 450%~950% MATK 屬性範圍傷害（每消耗 1 顆能量再 +10%；邪靈詛咒/城隍廟內再 +30%）。" },
+sa_talisman_mastery:  { name: "符咒研究", jobs: ["soul_ascetic"], type: "passive", max: 10, desc: "四轉符咒核心被動：永久增加 LUK +2~15、無視敵人 MDEF +2%~20%，並使所有符咒與四方神符傷害/效果 +2%~25%。" },
+sa_totem_tutelary:    { name: "城隍廟", jobs: ["soul_ascetic"], type: "buff", sp: 110, max: 5, req: { sa_talisman_mastery: 3 }, desc: "【陣地聖域領域（免消耗符咒）】展開結界 60 秒，使同地圖全隊每回合自動恢復 600~1,800 HP 與 35~150 SP，並強化死靈淨化威力。" },
+sa_talisman_protect:  { name: "護身符", jobs: ["soul_ascetic"], type: "buff", sp: 65, max: 5, req: { sa_talisman_mastery: 1 }, desc: "【陣地光環（免消耗）】為同地圖全隊貼上護身符（持續 300 秒），每回合額外自動恢復 350~1,200 HP。" },
+sa_talisman_warrior:  { name: "武士符", jobs: ["soul_ascetic"], type: "buff", sp: 65, max: 5, req: { sa_talisman_mastery: 1 }, desc: "【陣地光環（免消耗）】為同地圖全隊賦予武士符（持續 300 秒），提升全隊物理攻擊力（ATK）+4%~12%。" },
+sa_talisman_magician: { name: "法師符", jobs: ["soul_ascetic"], type: "buff", sp: 65, max: 5, req: { sa_talisman_mastery: 1 }, desc: "【陣地光環（免消耗）】為同地圖全隊賦予法師符（持續 300 秒），提升全隊魔法攻擊力（MATK）+4%~12%。" },
+sa_talisman_five_elem:{ name: "五行符", jobs: ["soul_ascetic"], type: "buff", sp: 70, max: 5, req: { sa_talisman_warrior: 2, sa_talisman_magician: 2 }, desc: "【陣地光環（免消耗）】為同地圖全隊賦予五行符（持續 300 秒），使全隊對全屬性魔物的物理與魔法傷害額外 +5%~15%。" },
+sa_heaven_earth_deity:{ name: "天地神靈", jobs: ["soul_ascetic"], type: "buff", sp: 140, max: 10, req: { sa_totem_tutelary: 3, sa_talisman_five_elem: 3 }, desc: "【SP 永動機大招】消耗 10 顆靈魂能量，立即完全恢復同地圖全隊 100% SP，300 秒內全隊全傷害 +8%~20%（城隍廟內施放額外返還 5 顆能量，CD 60 秒）。" },
+sa_soul_steal_charm:  { name: "竊魂平安符", jobs: ["soul_ascetic"], type: "magic", sp: 80, mult: 8.8, max: 5, req: { sa_soul_mastery: 2, sa_talisman_mastery: 2 }, desc: "【吸魔續航主砲】造成 480%~880% MATK 屬性魔法傷害（受溫暖的風與研究總和加成），並立即恢復自身 6%~15% MaxSP。" },
+sa_azure_dragon:      { name: "青龍符", jobs: ["soul_ascetic"], type: "magic", sp: 65, mult: 6.5, max: 5, req: { sa_talisman_mastery: 2 }, desc: "【四神獸起手式】造成 350%~650% MATK 屬性單體傷害（受溫暖的風影響），回復 1 顆能量並推進至「東方的保佑」（四方五行下再 +25%）。" },
+sa_white_tiger:       { name: "白虎符", jobs: ["soul_ascetic"], type: "magic", sp: 85, mult: 6.0, max: 5, req: { sa_azure_dragon: 2 }, desc: "【四神獸第二式】造成 320%~600% MATK 屬性範圍傷害（受溫暖的風影響），回復 1 顆能量並推進至「西方的保佑」（四方五行下再 +25%）。" },
+sa_vermilion_bird:    { name: "朱雀符", jobs: ["soul_ascetic"], type: "magic", sp: 80, mult: 6.8, max: 5, req: { sa_white_tiger: 2 }, desc: "【四神獸第三式】造成 380%~680% MATK 屬性範圍傷害（受溫暖的風影響），回復 1 顆能量並推進至「南方的保佑」（四方五行下再 +25%）。" },
+sa_black_tortoise:    { name: "玄武符", jobs: ["soul_ascetic"], type: "magic", sp: 85, mult: 7.2, max: 5, req: { sa_vermilion_bird: 2 }, desc: "【四神獸第四式】造成 400%~720% MATK 屬性範圍傷害（受溫暖的風影響），回復 1 顆能量並推進至「北方的保佑」（四方五行下再 +25%）。" },
+sa_four_directions:   { name: "四方神符", jobs: ["soul_ascetic"], type: "magic", sp: 90, mult: 3.0, max: 5, req: { sa_black_tortoise: 2 }, desc: "【7 連擊屬性終結砲】造成 140%~300% MATK 屬性範圍傷害，依保佑階段連續轟炸（東方2次/西方3次/南方4次/北方5次/四方五行 7 次，最高總計 2,100% MATK！）。" },
+sa_five_elem_array:   { name: "四方五行陣", jobs: ["soul_ascetic"], type: "magic", sp: 130, mult: 14.5, max: 5, req: { sa_four_directions: 3 }, desc: "【終極五行覺醒】消耗 5 顆能量發動 5 次五靈轟炸（總計 750%~1,450% MATK），並進入 120 秒「四方五行的保佑」（MATK +12%~25%、無視魔防 +10%~20%，解鎖 7 連擊）。" }
 };
 
   const SKILL_REQS = {
@@ -5920,9 +6065,8 @@ sky_star_earth_walk:  { name: "天星地行", jobs: ["sky_emperor"], type: "acti
     sorcerer: "elemental_master", ranger: "windhawk", minstrel: "troubadour",
     wanderer: "trouvere", guillotine_cross: "shadow_cross", shadow_chaser: "abyss_chaser",
     arch_bishop: "cardinal", sura: "inquisitor", mechanic: "meister", genetic: "biolo",
-    star_emperor: "sky_emperor"
+    star_emperor: "sky_emperor", soul_reaper: "soul_ascetic"
   };
-
 
   const REBIRTH_EXPANSION_SKILLS = {
     aura_blade:    { name: "靈氣劍", jobs: ["knight", "rune_knight", "dragon_knight"], type: "buff", sp: 54, max: 5, requireRebirth: true, req: { sword_mastery: 5, twohand_mastery: 5 }, desc: "進階二轉專屬：開啟期間每次物理攻擊額外附加（技能等級×20）點無視防禦固定真實傷害。" },
@@ -6044,11 +6188,10 @@ const REBIRTH_LOCK_KEYS = Object.keys(REBIRTH_EXPANSION_SKILLS).concat(["soul_dr
     const SORT_TIER_MAP = {
       novice: 0,
       swordman: 1, mage: 1, archer: 1, thief: 1, acolyte: 1, merchant: 1, taekwon: 1,
-      knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2, star_gladiator: 2,
-      rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3, star_emperor: 3,
-      dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4, sky_emperor: 4
+      knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2, star_gladiator: 2, soul_linker: 2,
+      rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3, star_emperor: 3, soul_reaper: 3,
+      dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4, sky_emperor: 4, soul_ascetic: 4
     };
-
 
     const getSortWeight = function (key, skObj) {
       if (key === "basic" || key === "first_aid" || key === "play_dead") return 0;
@@ -7005,6 +7148,25 @@ if (c.activeBuffs) {
   if ((c.activeBuffs.se_book_dimension || 0) > nowTk) { const lv = Math.max(1, sk.se_book_dimension || 5); st.atk += lv * 18; st.maxHp += lv * 600; }
   if ((c.activeBuffs.sky_heaven_earth_god || 0) > nowTk) { const lv = Math.max(1, sk.sky_heaven_earth_god || 10); st.atk += lv * 25; st.maxHp += lv * 500; }
 }
+// === 悟靈士 ➔ 獵靈士 ➔ 契靈士 面板與光環加成（克制平衡版） ===
+if (sk.sl_kaina) { st.maxSp += sk.sl_kaina * 40; st._spCostReducePct = Math.min(0.50, (st._spCostReducePct || 0) + sk.sl_kaina * 0.04); }
+if (sk.sr_soul_energy_study && (c._soulEnergy || 0) > 0) {
+  st.matk = Math.floor(st.matk * (1 + Math.min(20, c._soulEnergy) * (sk.sr_soul_energy_study * 0.003)));
+}
+if (sk.sa_soul_mastery) { st.matk = Math.floor(st.matk * (1 + sk.sa_soul_mastery * 0.018)); }
+if (c.activeBuffs) {
+  const nowSl = Date.now();
+  if ((c.activeBuffs.sl_kaupe || 0) > nowSl) { const lv = Math.max(1, sk.sl_kaupe || 3); st.luckyDodge = (st.luckyDodge || 1) + lv * 2; }
+  if ((c.activeBuffs.sl_kaite || 0) > nowSl) { const lv = Math.max(1, sk.sl_kaite || 7); st.mdef = (st.mdef || 0) + Math.min(24, 3 + lv * 3); }
+  if ((c.activeBuffs.sr_shadow_soul || 0) > nowSl) { const lv = Math.max(1, sk.sr_shadow_soul || 5); st.crit += 4 + lv * 2; }
+  if ((c.activeBuffs.sr_fairy_soul || 0) > nowSl) { const lv = Math.max(1, sk.sr_fairy_soul || 5); st.matk = Math.floor((st.matk + 10 + lv * 14) * (1 + 0.02 + lv * 0.02)); }
+  if ((c.activeBuffs.sr_golem_soul || 0) > nowSl) { const lv = Math.max(1, sk.sr_golem_soul || 5); st.def += lv * 40; st.mdef = (st.mdef || 0) + 10 + lv * 7; st.maxHp = Math.floor(st.maxHp * (1 + 0.03 + lv * 0.024)); }
+  if ((c.activeBuffs.sr_falcon_soul || 0) > nowSl) { const lv = Math.max(1, sk.sr_falcon_soul || 5); st.atk = Math.floor((st.atk + 10 + lv * 14) * (1 + 0.02 + lv * 0.02)); st.hit += 6 + lv * 5; }
+  if ((c.activeBuffs.sa_talisman_warrior || 0) > nowSl) { const lv = Math.max(1, sk.sa_talisman_warrior || 5); st.atk = Math.floor(st.atk * (1 + 0.02 + lv * 0.02)); }
+  if ((c.activeBuffs.sa_talisman_magician || 0) > nowSl) { const lv = Math.max(1, sk.sa_talisman_magician || 5); st.matk = Math.floor(st.matk * (1 + 0.02 + lv * 0.02)); }
+  if ((c.activeBuffs.sa_five_elem_array || 0) > nowSl) { const lv = Math.max(1, sk.sa_five_elem_array || 5); st.matk = Math.floor(st.matk * (1 + 0.09 + lv * 0.032)); }
+}
+
 
 const hasSpearEq = c.equip && c.equip.r_hand && /矛|槍|戟/.test(((typeof EQ_DB !== "undefined" && EQ_DB.find(function (e) { return e.id === c.equip.r_hand.dbId; })) || {}).name || "");
 
@@ -7299,9 +7461,9 @@ let pendingSkills = {}, pendingSkillCost = 0, lastSkillCharIdx = -1;
 const JOB_TIER_ORDER = {
 novice: 0,
 swordman: 1, mage: 1, archer: 1, thief: 1, acolyte: 1, merchant: 1, taekwon: 1,
-knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2, star_gladiator: 2,
-rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3, star_emperor: 3,
-dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4, sky_emperor: 4
+knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2, star_gladiator: 2, soul_linker: 2,
+rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3, star_emperor: 3, soul_reaper: 3,
+dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4, sky_emperor: 4, soul_ascetic: 4
 };
 
 function getSkillMinTier(k, sk) {

@@ -952,9 +952,9 @@ if (typeof renderUI === "function" && !renderUI._partyWrapped) {
 
 
   const TIER_T1 = ["swordman", "mage", "archer", "thief", "acolyte", "merchant", "taekwon"];
-  const TIER_T2 = ["knight", "crusader", "wizard", "sage", "hunter", "bard", "dancer", "assassin", "rogue", "priest", "monk", "blacksmith", "alchemist", "star_gladiator"];
-  const TIER_T3 = ["rune_knight", "royal_guard", "warlock", "sorcerer", "ranger", "minstrel", "wanderer", "guillotine_cross", "shadow_chaser", "arch_bishop", "sura", "mechanic", "genetic", "star_emperor"];
-  const TIER_T4 = ["dragon_knight", "imperial_guard", "arch_mage", "elemental_master", "windhawk", "troubadour", "trouvere", "shadow_cross", "abyss_chaser", "cardinal", "inquisitor", "meister", "biolo", "sky_emperor"];
+  const TIER_T2 = ["knight", "crusader", "wizard", "sage", "hunter", "bard", "dancer", "assassin", "rogue", "priest", "monk", "blacksmith", "alchemist", "star_gladiator", "soul_linker"];
+  const TIER_T3 = ["rune_knight", "royal_guard", "warlock", "sorcerer", "ranger", "minstrel", "wanderer", "guillotine_cross", "shadow_chaser", "arch_bishop", "sura", "mechanic", "genetic", "star_emperor", "soul_reaper"];
+  const TIER_T4 = ["dragon_knight", "imperial_guard", "arch_mage", "elemental_master", "windhawk", "troubadour", "trouvere", "shadow_cross", "abyss_chaser", "cardinal", "inquisitor", "meister", "biolo", "sky_emperor", "soul_ascetic"];
 
   const REBIRTH_SKILL_KEYS = [
     "aura_blade", "parrying", "spiral_pierce", "concentration", "head_crush", "joint_beat", "berserk", "relax",
@@ -1025,6 +1025,7 @@ isFilteringSkills = false;
 }
 function jobIcon(j) {
 if (!j || j === "novice") return "🧑";
+if (/soul_linker|soul_reaper|soul_ascetic/.test(j)) return "🔮";
 if (/taekwon|star_|sky_emperor/.test(j)) return "🥋";
 if (/sword|knight|crusader|guard/.test(j)) return "⚔️";
 if (/mage|wizard|sage|warlock|sorcerer|elemental/.test(j)) return "🧙‍♀️";
@@ -3057,8 +3058,10 @@ const DEBUFF_TO_MOBS = new Set([
 "venom_impress", "masquerade_weakness", "ugly_dance", "siren_voice", "deep_sleep_lullaby",
 "man_hole", "chaos_panic", "magnetic_field", "shrink", "wink_charm", "pang_voice", "elemental_change",
 "dont_forget_me", "loki_veil", "scream", "frost_joke", "dispel", "spider_web", "arrullo", "geffenia_nocturne",
-"dragon_howling", "white_imprison", "sienna_execrate", "marsh_of_abyss", "silentium", "analyze", "infrared_scan", "howling_of_mandragora"
+"dragon_howling", "white_imprison", "sienna_execrate", "marsh_of_abyss", "silentium", "analyze", "infrared_scan", "howling_of_mandragora",
+"sl_eske", "sl_eska", "sl_eswoo", "sr_evil_curse", "sr_soul_division"
 ]);
+
 if (skInfo.type === "buff" && DEBUFF_TO_MOBS.has(rule.skKey)) {
 if (cc.combatMode === "support" || !running[idx]) continue;
 const mob = (typeof mobs !== "undefined" && Array.isArray(mobs)) ? mobs[idx] : null;
@@ -3100,9 +3103,9 @@ const SELF_ONLY_BUFFS = new Set([
 "faw_turret", "mado_hover_slide", "mado_accel", "neutral_barrier", "stealth_field", "shape_shift", "maximize_power_adv", "weapon_repair",
 "energy_manipulation", "activate_attack_dev", "activate_defense_dev",
 "death_bound", "recognized_spell", "camouflage", "rising_dragon", "gentle_touch_energy", "gentle_touch_revitalize", "gentle_touch_change", "cursed_circle", "lightning_walk", "crescent_elbow", "power_absorb", "berserk",
-"servant_weapon", "charging_pierce", "vigor", "from_the_abyss", "ruwach", "aqua_benedicta", "duple_light", "ancilla"
+"servant_weapon", "charging_pierce", "vigor", "from_the_abyss", "ruwach", "aqua_benedicta", "duple_light", "ancilla",
+"sr_soul_reap", "sa_soul_gather"
 ]);
-
 
 const SURROUND_DEF_BUFFS = new Set(["endure", "auto_guard", "parrying", "reflect_shield", "rebound_shield", "defender", "energy_coat", "safety_wall", "pneuma", "mental_strength", "kings_grace"]);
 if (SURROUND_DEF_BUFFS.has(rule.skKey)) {
@@ -4070,6 +4073,7 @@ return;
 }
 const AOE_RULE_SKILL_NAMES = [
   "迴旋踢", "紅焰腳", "太陽爆炸", "朔月腳", "滿月腳", "流星殞落", "拳皇降臨", "創星之書", "天地一月", "天地萬星", "天命落星", "天晨一陽", "天晨一月", "天陽", "天月", "天星", "天氣神陽", "天氣神月", "天星地行",
+  "邪靈爆炸", "艾斯哈", "艾斯核", "死靈淨化", "白虎符", "朱雀符", "玄武符", "四方神符", "四方五行陣",
   "怒爆", "怪物互擊","騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
   "心靈爆破", "火球術", "火焰之壁", "火之獵殺", "火柱攻擊", "雷爆術", "崩裂術", "霜凍之術", "暴風雪", "怒雷強擊", "隕石術", "念力連擊", "重力原野", "碧血隕石", "寒冰濃霧", "凍僵術", "毀滅彗星", "連鎖電擊", "大地扭曲", "屬性漩渦", "靈魂爆炸", "魔力凍結", "超自然波", "鑽石星塵", "大地墳場", "聖槍刺擊", "雲殺", "極限真空", "烈焰燎原", "雷霆大地", "鑽石風暴", "大地驅動", "劇毒沼澤", "元素爆裂", "焰火之徑", "豔紅魔矢", "萬紫千紅", "冰晶之雨", "水晶波爆", "龍捲風暴", "毀滅颶風", "地層震動", "震裂術", "神秘幻象", "星際突襲",
   "箭雨", "箭雨風暴", "大暴雨", "冷笑話", "驚聲尖叫", "支配者之舞", "重金屬音樂", "毀滅之聲", "殘響", "殘響(樂師)", "榴霰彈", "雷管", "燃燒陷阱", "冰封陷阱", "定時爆炸陷阱", "地雷陷阱", "銳利射擊", "獵鷹迴旋", "深淵致盲陷阱", "堅固地刺陷阱", "疾風爆裂陷阱", "烈焰焚燒陷阱", "疾風暴風雨", "玫瑰綻放", "金屬狂怒",
@@ -4343,7 +4347,8 @@ const SELF_ONLY_UI = new Set([
 "energy_manipulation", "activate_attack_dev", "activate_defense_dev",
 "death_bound", "recognized_spell", "camouflage", "rising_dragon", "gentle_touch_energy", "gentle_touch_revitalize", "gentle_touch_change", "cursed_circle", "lightning_walk", "crescent_elbow", "power_absorb", "berserk",
 "servant_weapon", "charging_pierce", "vigor", "from_the_abyss", "ruwach", "aqua_benedicta", "duple_light", "ancilla",
-"firm_faith", "powerful_faith", "sincere_faith", "first_faith_power", "second_faith_power", "third_faith_power" 	
+"firm_faith", "powerful_faith", "sincere_faith", "first_faith_power", "second_faith_power", "third_faith_power",
+"sr_soul_reap", "sa_soul_gather"
 ]);
 const SQUAD_ONLY_UI = new Set([
 "wind_walk", "assassin_cross", "poems_bragi", "apple_of_idun", "whistle",
@@ -4354,8 +4359,10 @@ const SQUAD_ONLY_UI = new Set([
 "offertorium", "harmonize", "gloomy_day", "guardian_shield", "holy_shield", "ultimate_sacrifice", "dragonic_aura_master",
 "adrenaline_rush", "full_adrenaline", "weapon_perfection", "overthrust", "abr_mother_net",
 "volcano", "deluge", "violent_gale", "land_protector", "wall_of_fog", "warmer", "striking", "spell_enchanting", "increasing_activity",
-"chem_protect_helm", "chem_protect_shield", "chem_protect_armor", "chem_protect_weapon", "full_chem_protect", "total_chem_protect"
+"chem_protect_helm", "chem_protect_shield", "chem_protect_armor", "chem_protect_weapon", "full_chem_protect", "total_chem_protect",
+"sl_spirit_soullinker", "sl_kaizel", "sl_kaahi", "sl_kaupe", "sl_kaite", "sr_soul_unity", "sr_kaite_sp", "sr_soul_circulation", "sa_totem_tutelary", "sa_talisman_protect", "sa_talisman_warrior", "sa_talisman_magician", "sa_talisman_five_elem", "sa_heaven_earth_deity"
 ]);
+
 
 function findSquadSkillOwner(charObj, skKey, excludeRuleObj) {
   if (!charObj || !skKey || !SQUAD_ONLY_UI.has(skKey)) return null;
@@ -4384,8 +4391,10 @@ const DEBUFF_UI_MOBS = new Set([
 "venom_impress", "masquerade_weakness", "ugly_dance", "siren_voice", "deep_sleep_lullaby",
 "man_hole", "chaos_panic", "magnetic_field", "shrink", "wink_charm", "pang_voice", "elemental_change",
 "dont_forget_me", "loki_veil", "scream", "frost_joke", "dispel", "spider_web", "arrullo", "geffenia_nocturne",
-"dragon_howling", "white_imprison", "sienna_execrate", "marsh_of_abyss", "silentium", "analyze", "infrared_scan", "howling_of_mandragora"
+"dragon_howling", "white_imprison", "sienna_execrate", "marsh_of_abyss", "silentium", "analyze", "infrared_scan", "howling_of_mandragora",
+"sl_eske", "sl_eska", "sl_eswoo", "sr_evil_curse", "sr_soul_division"
 ]);
+
 if (curSk.type === "heal" || (curSk.type === "buff" && !DEBUFF_UI_MOBS.has(rule.skKey))) {
 if (rule.skKey === "resurrect_homun") {
 rule.targets = [String(idx)];
