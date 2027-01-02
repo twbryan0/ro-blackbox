@@ -9271,8 +9271,10 @@ setInterval(function () {
 
 
     function wrapEquipItem() {
-    if (typeof equipItem !== "function" || equipItem._strictRoWrapped) return;
-    equipItem = function (uid) {
+    const targetFn = window.equipItem || (typeof equipItem === "function" ? equipItem : null);
+    if (!targetFn || targetFn._strictRoWrapped) return;
+    const newEquipFn = function (uid) {
+
       try {
         isolateAllCharEquips();
         if (typeof state === "undefined" || !Array.isArray(state.chars) || !Array.isArray(state.invEq)) return;
@@ -9324,11 +9326,15 @@ setInterval(function () {
         if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
       } catch (e) {}
     };
-    equipItem._strictRoWrapped = true;
+    newEquipFn._strictRoWrapped = true;
+    window.equipItem = newEquipFn;
+    try { equipItem = newEquipFn; } catch (e) {}
   }
   function wrapUnequipSlot() {
-    if (typeof unequipSlot !== "function" || unequipSlot._protectWrapped) return;
-    unequipSlot = function (slotKey, silent) {
+    const targetUnFn = window.unequipSlot || (typeof unequipSlot === "function" ? unequipSlot : null);
+    if (!targetUnFn || targetUnFn._protectWrapped) return;
+    const newUnequipFn = function (slotKey, silent) {
+
       try {
         isolateAllCharEquips();
         if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
@@ -9364,8 +9370,11 @@ setInterval(function () {
         }
       } catch (e) {}
     };
-    unequipSlot._protectWrapped = true;
+    newUnequipFn._protectWrapped = true;
+    window.unequipSlot = newUnequipFn;
+    try { unequipSlot = newUnequipFn; } catch (e) {}
   }
+
 
   function auditAllCharsEquipCompliance() {
     try {
