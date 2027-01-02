@@ -484,6 +484,7 @@
       const tmpChar = state.chars[fromIdx];
       state.chars[fromIdx] = state.chars[toIdx];
       state.chars[toIdx] = tmpChar;
+      if (state._charVaultsV2) delete state._charVaultsV2;
 
       if (Array.isArray(mobs)) {
         const tmpMob = mobs[fromIdx];
@@ -554,6 +555,8 @@
         if (Array.isArray(mobs)) mobs[newIdx] = item.mob;
         if (Array.isArray(logs)) logs[newIdx] = item.log;
       });
+      if (state._charVaultsV2) delete state._charVaultsV2;
+
 
       [1, 2, 3, 4].forEach(function (p) {
         if (leaderChars[p]) {
@@ -9246,17 +9249,18 @@ setInterval(function () {
   function isolateAllCharEquips() {
     try {
       if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
-      if (!state._charVaults || typeof state._charVaults !== "object") state._charVaults = {};
+      if (!state._charVaultsV2 || typeof state._charVaultsV2 !== "object") state._charVaultsV2 = {};
       state.chars.forEach(function (ch, idx) {
         if (!ch) return;
-        const vKey = String(ch.id !== undefined ? ch.id : idx);
-        if (!state._charVaults[vKey]) {
+        ch.id = idx;
+        const vKey = "slot_" + idx;
+        if (!state._charVaultsV2[vKey]) {
           const initVault = {};
           const src = (ch.equip && typeof ch.equip === "object") ? ch.equip : {};
           _vaultSlots.forEach(function (sl) { initVault[sl] = cloneSingleEquipObj(src[sl]); });
-          state._charVaults[vKey] = initVault;
+          state._charVaultsV2[vKey] = initVault;
         }
-        const vault = state._charVaults[vKey];
+        const vault = state._charVaultsV2[vKey];
         const freshEquip = {};
         _vaultSlots.forEach(function (sl) {
           freshEquip[sl] = cloneSingleEquipObj(vault[sl]);
@@ -9273,8 +9277,9 @@ setInterval(function () {
       if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
       const c = state.chars[charIdx];
       if (!c) return;
-      const vKey = String(c.id !== undefined ? c.id : charIdx);
-      const vault = state._charVaults[vKey];
+      const vKey = "slot_" + charIdx;
+      const vault = state._charVaultsV2[vKey];
+
       if (!vault || !vault[slotKey]) return;
       const oldEq = cloneSingleEquipObj(vault[slotKey]);
       vault[slotKey] = null;
@@ -9320,8 +9325,9 @@ setInterval(function () {
       else if (targetSlot === "shield") targetSlot = "l_hand";
       else if (targetSlot === "acc") targetSlot = !c.equip.acc1 ? "acc1" : (!c.equip.acc2 ? "acc2" : "acc1");
       const is2H = (targetSlot === "r_hand") && !/弓|弩/.test(rawName) && ((db && db.hand === "2h") || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rawName));
-      const vKey = String(c.id !== undefined ? c.id : charIdx);
-      const vault = state._charVaults[vKey];
+      const vKey = "slot_" + charIdx;
+      const vault = state._charVaultsV2[vKey];
+
       if (vault[targetSlot]) window._forceUnequipForChar(charIdx, targetSlot, true);
       if (is2H && vault.l_hand) window._forceUnequipForChar(charIdx, "l_hand", true);
       const eqCopy = cloneSingleEquipObj(it);
