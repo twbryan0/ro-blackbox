@@ -1617,8 +1617,6 @@ if (mc) pUsed = parseInt(mc[1], 10);
 let win = document.getElementById("ro-classic-mid-win");
 if (!win) { win = mk("div"); win.id = "ro-classic-mid-win"; midCol.appendChild(win); }
 const curTabIdx = typeof activeIdx !== "undefined" ? activeIdx : 0;
-const c = state.chars[curTabIdx] || state.chars[0];
-const eqObj = c.equip || {};
 const basicLvSig = (c.skills && c.skills.basic) || 0;
 const slotDetailSig = ["head_top","head_mid","head_low","r_hand","l_hand","armor","garment","shoes","acc1","acc2"].map(function(sk){
   const it = eqObj[sk];
@@ -1629,12 +1627,6 @@ if (win.dataset.lastSig === renderSig) return;
 win.dataset.lastSig = renderSig;
 win.innerHTML = "";
 
-}
-if (win.innerHTML !== "") {
-if (typeof syncRebirthUI === "function") syncRebirthUI();
-
-return;
-}
 const box = mk("div", "background:#161b22;border:1px solid #3b4d61;border-radius:6px;overflow:hidden;font-size:12px;color:#e6edf3;");
 const remPts = totPts - pUsed;
 
