@@ -3653,7 +3653,8 @@ window.ARROW_DB = [
     archer: ["archer", "hunter", "bard", "dancer", "sniper", "clown", "gypsy", "ranger", "minstrel", "wanderer", "windhawk", "troubadour", "trouvere"],
     acolyte:["acolyte", "priest", "monk", "high_priest", "champion", "arch_bishop", "sura", "cardinal", "inquisitor"],
     thief:  ["thief", "assassin", "rogue", "assassin_cross", "stalker", "guillotine_cross", "shadow_chaser", "shadow_cross", "abyss_chaser"],
-    merchant:["merchant", "blacksmith", "alchemist", "whitesmith", "creator", "mechanic", "genetic", "meister", "biolo"]
+    merchant:["merchant", "blacksmith", "alchemist", "whitesmith", "creator", "mechanic", "genetic", "meister", "biolo"],
+    taekwon:["taekwon", "star_gladiator", "star_emperor", "sky_emperor"]
   };
 
   const STRICT_EQ_SPECS = {
@@ -3716,9 +3717,10 @@ window.ARROW_DB = [
     "星辰賢者魔杖":{ atk: 90, matk: 385, reqLv: 150, jobs: ["arch_mage","elemental_master"], label: "四轉大魔導士/元素支配者" },
     "大主教聖杖": { atk: 80,  matk: 185, reqLv: 80, reqRebirth: true, jobs: ["high_priest","arch_bishop","cardinal"], label: "神官/大主教/樞機主教" },
     "樞機聖典權杖":{ atk: 150, matk: 350, reqLv: 150, jobs: ["cardinal"], label: "四轉樞機主教專屬" },
-    "聖言之書":   { atk: 90,  matk: 145, reqLv: 50, reqTier: 2, jobs: ["sage","priest","professor","high_priest","sorcerer","arch_bishop","elemental_master","cardinal"], label: "賢者/祭司進階系" },
-    "賢者日記":   { atk: 100, matk: 120, reqLv: 60, reqTier: 2, jobs: ["sage","professor","sorcerer","elemental_master"], label: "賢者/智者/妖術/元素支配" },
-    "元素支配者法典":{ atk: 140, matk: 340, reqLv: 150, jobs: ["elemental_master"], label: "四轉元素支配者專屬" },
+    "聖言之書":   { atk: 90,  matk: 145, reqLv: 50, reqTier: 2, jobs: ["sage","priest","professor","high_priest","sorcerer","arch_bishop","elemental_master","cardinal","star_gladiator","star_emperor","sky_emperor"], label: "賢者/祭司/拳聖進階系" },
+    "賢者日記":   { atk: 100, matk: 120, reqLv: 60, reqTier: 2, jobs: ["sage","professor","sorcerer","elemental_master","star_gladiator","star_emperor","sky_emperor"], label: "賢者/妖術/拳聖/拳皇/天帝" },
+    "元素支配者法典":{ atk: 140, matk: 340, reqLv: 150, jobs: ["elemental_master","sky_emperor"], label: "四轉元素支配者/天帝專屬" },
+
     // 斧＆鈍器
     "戰斧":       { atk: 75,  reqLv: 16, fams: ["novice","sword","merchant"], label: "初心者/劍士/商人系" },
     "雙手斧":     { atk: 185, reqLv: 44, fams: ["sword","merchant"], label: "劍士/商人系" },
@@ -3841,6 +3843,9 @@ window.getROEquipSpecByName = function (eqName) {
 window.checkCharCanEquip = function (c, dbId) {
 if (!c || !dbId) return { ok: true };
 const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === dbId; }) : null;
+if (c.job === "taekwon" && db && db.slot === "weapon") {
+return { ok: false, msg: "❌ 職業特色：【跆拳少年】修煉正統踢擊體術，無法裝備任何武器（二轉拳聖後可裝備書本）！" };
+}
 const eqName = db ? db.name : String(dbId).replace(/^(ex_|norm_|shop_)/, "");
 const sp = STRICT_EQ_SPECS[eqName];
 if (!sp) return { ok: true };
@@ -3862,13 +3867,15 @@ if (!sp.jobs.includes(c.job)) {
 return { ok: false, msg: "❌ 職業不符：【" + eqName + "】僅限「" + sp.label + "」裝備！" };
 }
 } else if (Array.isArray(sp.fams) && sp.fams.length > 0) {
+const isGeneralNonWeapon = db && db.slot !== "weapon" && sp.fams.includes("mage") && sp.fams.includes("thief");
 const allowed = sp.fams.some(function (famKey) {
 return Array.isArray(JOB_FAMILY_MAP[famKey]) && JOB_FAMILY_MAP[famKey].includes(c.job);
-});
+}) || (isGeneralNonWeapon && c.job && JOB_FAMILY_MAP.taekwon.includes(c.job));
 if (!allowed) {
 return { ok: false, msg: "❌ 職業不符：【" + eqName + "】僅限「" + sp.label + "」裝備！" };
 }
 }
+
 return { ok: true };
 };
 })();

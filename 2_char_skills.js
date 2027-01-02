@@ -421,10 +421,23 @@
         { stat: "INT", target: 115 }, { stat: "AGI", target: 110 }, { stat: "DEX", target: 75 }, { stat: "VIT", target: 65 },
         { stat: "INT", target: 130 }, { stat: "AGI", target: 120 }, { stat: "DEX", target: 90 }, { stat: "VIT", target: 85 }
       ]
+    },
+    tk_star_emperor: {
+      name: "🥋 跆拳拳聖天帝流 (高速體術＋日月星爆發)",
+      steps: [
+        { stat: "DEX", target: 25 }, { stat: "AGI", target: 40 }, { stat: "STR", target: 35 }, { stat: "LUK", target: 15 },
+        { stat: "DEX", target: 35 }, { stat: "AGI", target: 50 }, { stat: "STR", target: 45 }, { stat: "LUK", target: 25 },
+        { stat: "STR", target: 80 }, { stat: "AGI", target: 80 }, { stat: "DEX", target: 55 }, { stat: "LUK", target: 45 }, { stat: "VIT", target: 30 },
+        { stat: "STR", target: 90 }, { stat: "AGI", target: 90 }, { stat: "DEX", target: 65 }, { stat: "LUK", target: 55 }, { stat: "VIT", target: 40 },
+        { stat: "STR", target: 115 }, { stat: "AGI", target: 110 }, { stat: "DEX", target: 80 }, { stat: "VIT", target: 70 }, { stat: "LUK", target: 70 },
+        { stat: "STR", target: 130 }, { stat: "AGI", target: 120 }, { stat: "DEX", target: 95 }, { stat: "VIT", target: 90 }, { stat: "LUK", target: 85 }
+      ]
     }
   };
 
   window.ensureCharAutoStatCfg = function (c) {
+
+
 
 
 
@@ -637,6 +650,7 @@
           // ==================== 多隻怪物圍攻（1~20隻）與 MVP 召喚護衛小弟系統 ====================
 
           const AOE_SKILL_NAMES = [
+            "迴旋踢", "紅焰腳", "太陽爆炸", "朔月腳", "滿月腳", "流星殞落", "拳皇降臨", "創星之書", "天地一月", "天地萬星", "天命落星", "天晨一陽", "天晨一月", "天陽", "天月", "天星", "天氣神陽", "天氣神月", "天星地行",
             "怒爆", "怪物互擊", "騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
             "心靈爆破", "火球術", "火焰之壁", "火之獵殺", "火柱攻擊", "雷爆術", "崩裂術", "霜凍之術", "暴風雪", "怒雷強擊", "隕石術", "念力連擊", "重力原野", "碧血隕石", "寒冰濃霧", "凍僵術", "毀滅彗星", "連鎖電擊", "大地扭曲", "屬性漩渦", "靈魂爆炸", "魔力凍結", "超自然波", "鑽石星塵", "大地墳場", "聖槍刺擊", "雲殺", "極限真空", "烈焰燎原", "雷霆大地", "鑽石風暴", "大地驅動", "劇毒沼澤", "元素爆裂", "焰火之徑", "豔紅魔矢", "萬紫千紅", "冰晶之雨", "水晶波爆", "龍捲風暴", "毀滅颶風", "地層震動", "震裂術", "神秘幻象", "星際突襲",
              "箭雨", "箭雨風暴", "大暴雨", "冷笑話", "驚聲尖叫", "支配者之舞", "重金屬音樂", "毀滅之聲", "殘響", "殘響(樂師)", "榴霰彈", "雷管", "燃燒陷阱", "冰封陷阱", "定時爆炸陷阱", "地雷陷阱", "銳利射擊", "獵鷹迴旋", "深淵致盲陷阱", "堅固地刺陷阱", "疾風爆裂陷阱", "烈焰焚燒陷阱", "疾風暴風雨", "玫瑰綻放", "金屬狂怒",
@@ -1043,7 +1057,113 @@
               }
             }
           }
+          // === 跆拳少年 ➔ 拳聖 ➔ 拳皇 ➔ 天帝 實戰體術與天機系統 ===
+          // TK1. 普攻自動觸發四種準備姿勢（太拳任務翻倍機率）並直接接續對應踢技！
+          if (msg.includes("攻擊【") && msg.includes("造成") && c.skills) {
+            const prepMult = (c.skills.tk_mission || 0) > 0 ? 2.0 : 1.0;
+            const kickAmp = 1 + ((c.skills.tk_kick_prep || 0) > 0 ? 0.10 : 0);
+            const mDmgTk = msg.match(/造成 (\d+)/);
+            const baseTkAtk = mDmgTk ? parseInt(mDmgTk[1], 10) : Math.max(20, st.atk);
+            if ((c.skills.tk_counter_prep || 0) > 0 && (c.skills.tk_counter_kick || 0) > 0 && Math.random() * 100 < (20 * prepMult)) {
+              const ckLv = c.skills.tk_counter_kick;
+              const ckDmg = Math.max(1, Math.floor(baseTkAtk * (1.8 + ckLv * 0.25) * kickAmp));
+              mob.curHp -= ckDmg;
+              origAddLogCombat(idx, "🥋 《還擊準備 ➔ 還擊踢 Lv." + ckLv + "》必中必暴追加 " + ckDmg + " 點無視迴避踢擊傷害！", "log-skill");
+            } else if ((c.skills.tk_tornado_prep || 0) > 0 && (c.skills.tk_tornado_kick || 0) > 0 && Math.random() * 100 < (15 * prepMult)) {
+              const tkLv = c.skills.tk_tornado_kick;
+              const tkDmg = Math.max(1, Math.floor(baseTkAtk * (1.6 + tkLv * 0.20) * kickAmp));
+              mob.curHp -= tkDmg;
+              if (Array.isArray(mob._packMobs)) mob._packMobs.forEach(function (pm) { if (pm.curHp > 0) pm.curHp -= tkDmg; });
+              origAddLogCombat(idx, "🌪️ 《迴旋準備 ➔ 迴旋踢 Lv." + tkLv + "》橫掃全場追加 " + tkDmg + " 點範圍踢擊傷害！", "log-skill");
+            } else if ((c.skills.tk_heel_prep || 0) > 0 && (c.skills.tk_heel_drop || 0) > 0 && Math.random() * 100 < (15 * prepMult)) {
+              const hdLv = c.skills.tk_heel_drop;
+              const hdDmg = Math.max(1, Math.floor(baseTkAtk * (1.6 + hdLv * 0.20) * kickAmp));
+              mob.curHp -= hdDmg;
+              if (Math.random() < 0.20) mob._stunUntil = Math.max(mob._stunUntil || 0, Date.now() + 2000);
+              origAddLogCombat(idx, "💥 《砸踢準備 ➔ 砸踢 Lv." + hdLv + "》重劈追加 " + hdDmg + " 點物理傷害！", "log-skill");
+            } else if ((c.skills.tk_kick_prep || 0) > 0 && (c.skills.tk_roundhouse || 0) > 0 && Math.random() * 100 < (15 * prepMult)) {
+              const rhLv = c.skills.tk_roundhouse;
+              const rhDmg = Math.max(1, Math.floor(baseTkAtk * (1.8 + rhLv * 0.25) * kickAmp));
+              mob.curHp -= rhDmg;
+              origAddLogCombat(idx, "⚡ 《踢準備 ➔ 轉身踢 Lv." + rhLv + "》必中連踢追加 " + rhDmg + " 點物理傷害！", "log-skill");
+            }
+            // 三轉《流星殞落》開啟期間，普攻 15% 機率召喚流星轟炸
+            if (c.activeBuffs && (c.activeBuffs.se_falling_star || 0) > Date.now() && (c.skills.se_falling_star || 0) > 0 && Math.random() < 0.15) {
+              const fsLv = c.skills.se_falling_star;
+              const brightStar = (c.activeBuffs.se_star_brightness || 0) > Date.now() ? (1 + ((c.skills.se_star_brightness || 1) * 0.05)) : 1.0;
+              const starDmg = Math.max(1, Math.floor(st.atk * (1.1 + fsLv * 0.44) * brightStar));
+              mob.curHp -= starDmg;
+              if (Array.isArray(mob._packMobs)) mob._packMobs.forEach(function (pm) { if (pm.curHp > 0) pm.curHp -= Math.floor(starDmg * 0.5); });
+              origAddLogCombat(idx, "🌠 《流星殞落》星辰墜擊！追加 " + starDmg + " 點流星範圍物理傷害！", "log-skill");
+            }
+          }
+          // TK2. 落法：受擊 20% 機率完全閃避並觸發爆發狀態；融合扣血與安全防暴斃保護
+          if ((msg.includes("受到【") || msg.includes("攻擊了")) && msg.includes("傷害") && !msg.includes("造成") && c.skills) {
+            if ((c.skills.tk_dodge || 0) > 0 && Math.random() < 0.20) {
+              const mHitTk = msg.match(/(\d+)/);
+              if (mHitTk) c.hp = Math.min(st.maxHp, c.hp + parseInt(mHitTk[1], 10));
+              if (!c.activeBuffs) c.activeBuffs = {};
+              c.activeBuffs.tk_spurt = Date.now() + 60000;
+              return origAddLogCombat(idx, "🤸 《落法》極限翻滾完全迴避了【" + mob.name + "】的攻擊（傷害 0）並進入爆發狀態！", "log-skill");
+            }
+          }
+          // TK3. 二轉三憤怒（依小/中/大體型增傷，上限折算 8%/16%/25%）、四轉天機修鍊（+2%/級）與 AP 累積
+          if ((msg.includes("攻擊【") || msg.includes("施放")) && msg.includes("造成") && c.skills) {
+            const mDmgTk2 = msg.match(/造成 (\d+)/);
+            if (mDmgTk2) {
+              const baseD2 = parseInt(mDmgTk2[1], 10);
+              let tkBonusPct = 0;
+              const angerLv = mSizeTag === "小" ? (c.skills.sg_sun_anger || 0) : (mSizeTag === "大" ? (c.skills.sg_star_anger || 0) : (c.skills.sg_moon_anger || 0));
+              if (angerLv > 0) {
+                const capPct = angerLv === 1 ? 0.08 : (angerLv === 2 ? 0.16 : 0.25);
+                const rawFormula = ((c.baseLv || 1) + ((c.stats && c.stats.DEX) || 1) + ((c.stats && c.stats.LUK) || 1) + (mSizeTag === "大" ? ((c.stats && c.stats.STR) || 1) : 0)) / (angerLv === 1 ? 900 : (angerLv === 2 ? 600 : 300));
+                tkBonusPct += Math.min(capPct, rawFormula);
+              }
+              if (msg.includes("飛腳踢") && (c.skills.tk_dodge || 0) > 0) {
+                tkBonusPct += Math.min(0.80, Math.floor((c.baseLv || 1) / 10) * 0.08);
+              }
+              if (msg.includes("太陽爆炸") && c.activeBuffs && (c.activeBuffs.se_sun_brightness || 0) > Date.now()) {
+                tkBonusPct += ((c.skills.se_sun_brightness || 1) * 0.05);
+              }
+              if (msg.includes("滿月腳") && c.activeBuffs && (c.activeBuffs.se_moon_brightness || 0) > Date.now()) {
+                tkBonusPct += ((c.skills.se_moon_brightness || 1) * 0.05);
+              }
+              if (msg.includes("施放") && (c.skills.sky_celestial_mastery || 0) > 0 && /天地|天晨|天陽|天月|天星|天命|天氣/.test(msg)) {
+                tkBonusPct += (c.skills.sky_celestial_mastery * 0.02);
+              }
+              if (c.activeBuffs && (c.activeBuffs.sg_fusion || 0) > Date.now()) {
+                tkBonusPct += 0.25;
+                const fCost = Math.max(1, Math.floor((st.maxHp || 100) * 0.02));
+                if (c.hp > (st.maxHp || 100) * 0.30 + fCost) {
+                  c.hp -= fCost;
+                } else {
+                  delete c.activeBuffs.sg_fusion;
+                  origAddLogCombat(idx, "⚠️ 【安全保護】HP 低於 30%，自動解除《太陽和月亮和星星的融合》狀態！", "log-sys");
+                }
+              }
+              if (tkBonusPct > 0) {
+                const extraTk = Math.floor(baseD2 * tkBonusPct);
+                mob.curHp -= extraTk;
+                const isAoeTk = AOE_SKILL_NAMES.some(function (skN) { return msg.includes("《" + skN + "》"); });
+                if (isAoeTk && Array.isArray(mob._packMobs)) mob._packMobs.forEach(function (pm) { if (pm.curHp > 0) pm.curHp -= extraTk; });
+              }
+              if (msg.includes("施放") && /天地一陽|天地一月|天晨一陽|天晨一月|天陽|天月|天星|天命落星|天氣神陽|天氣神月|天星地行/.test(msg)) {
+                c._skyAp = Math.min(150, (c._skyAp || 0) + 3);
+              }
+              if (msg.includes("施放") && msg.includes("天羅萬象")) {
+                if ((c._skyAp || 0) >= 70) {
+                  c._skyAp -= 70;
+                  origAddLogCombat(idx, "🌌 《天羅萬象》消耗 70 AP（剩餘 " + c._skyAp + " AP）釋放三段星體毀滅連擊！", "log-skill");
+                }
+              }
+              if (msg.includes("施放") && msg.includes("天氣地神")) {
+                c._skyAp = 0;
+                origAddLogCombat(idx, "☀️🌙⭐ 《天氣地神》進入【天機合一】狀態！解鎖天氣神陽／天氣神月／天星地行終極神技！", "log-skill");
+              }
+            }
+          }
           // === 弓箭手與獵人二轉實戰機制：主動閃電衝擊 / 全陷阱控制與公式 / 擊退打斷 / 陷阱移除回魔 / 留言箱誘餌 ===
+
           // HT-A. 主動施放《閃電衝擊》：與被動鷹擊連動，追加鋼製喙與 AGI/INT 無視防禦鷹傷
           if (msg.includes("施放") && msg.includes("閃電衝擊") && msg.includes("造成")) {
             const bbLvA = (c.skills && c.skills.blitz_beat) || 1;
@@ -4711,6 +4831,19 @@ if (c.activeBuffs && (c.activeBuffs.apple_of_idun || 0) > nowT && c.hp < st.maxH
               const gtrLv = Math.max(1, (c.skills && c.skills.gentle_touch_revitalize) || 5);
               c.hp = Math.min(st.maxHp, c.hp + gtrLv * 20);
             }
+            if (c.skills && ((c.skills.tk_peaceful_break || 0) > 0 || (c.skills.tk_happy_break || 0) > 0)) {
+              if (!c._tkRestTick || nowT - c._tkRestTick >= 10000) {
+                c._tkRestTick = nowT;
+                if (c.skills.tk_peaceful_break > 0 && c.hp < st.maxHp) {
+                  const pHeal = c.skills.tk_peaceful_break * 30 + ((c.stats && c.stats.VIT) || 1) * 2;
+                  c.hp = Math.min(st.maxHp, c.hp + pHeal);
+                }
+                if (c.skills.tk_happy_break > 0 && (c.sp || 0) < st.maxSp) {
+                  const hSp = c.skills.tk_happy_break * 3 + Math.floor((st.maxSp || 50) * 0.02);
+                  c.sp = Math.min(st.maxSp, (c.sp || 0) + hSp);
+                }
+              }
+            }
 
             if (c.activeBuffs && (c.activeBuffs.berserk || 0) > Date.now()) {
               const drain = Math.max(1, Math.floor(st.maxHp * 0.005));
@@ -5598,8 +5731,89 @@ mayhemic_thorns:      { name: "混亂荊棘", jobs: ["biolo"], type: "active", s
 explosive_powder:     { name: "爆裂火藥", jobs: ["biolo"], type: "active", sp: 96, mult: 10.0, max: 5, req: { bionic_pharmacy: 2 }, desc: "消耗 Zeny（等級×220z）撒出高爆煉金粉末橫掃全場怪群（1000% 範圍物理傷害＋烈焰灼燒 12 秒），在《研究報告》狀態下額外追加 +35% 五連爆破傷害！" },
 dust_explosion:       { name: "粉塵大爆炸", jobs: ["biolo"], type: "active", sp: 112, mult: 11.2, max: 10, req: { explosive_powder: 3 }, desc: "消耗 Zeny（等級×250z）引爆超臨界煉金粉塵橫掃全場怪群（Lv.10 達 1120% 範圍傷害，若目標正處於灼燒狀態再引爆 +30% 二次氣爆）！" },
 mystery_powder:       { name: "神秘粉末", jobs: ["biolo"], type: "magic", sp: 88, mult: 9.4, max: 5, req: { bionic_pharmacy: 1 }, desc: "消耗 Zeny（等級×180z）撒出煉金神秘粉末橫掃全場怪群（940% 範圍魔法傷害），並有 60% 機率使敵人陷入混亂致盲狀態 (8秒)！" },
-acidified_zone:       { name: "強酸禁地(地/火/風/水)", jobs: ["biolo"], type: "magic", sp: 105, mult: 10.8, max: 5, req: { bionic_mastery: 3 }, desc: "消耗 Zeny（等級×250z）展開四屬性強酸領域橫掃全場怪群（1080% 範圍魔法傷害），並溶解敵方護甲使其承受所有傷害 +20% (15秒)！" }
+acidified_zone:       { name: "強酸禁地(地/火/風/水)", jobs: ["biolo"], type: "magic", sp: 105, mult: 10.8, max: 5, req: { bionic_mastery: 3 }, desc: "消耗 Zeny（等級×250z）展開四屬性強酸領域橫掃全場怪群（1080% 範圍魔法傷害），並溶解敵方護甲使其承受所有傷害 +20% (15秒)！" },
+
+// === 跆拳少年 ➔ 拳聖 ➔ 拳皇 ➔ 天帝（一至四轉完整擴充職業線・零經驗加成平衡版） ===
+// 一轉：跆拳少年 (taekwon)
+tk_run:               { name: "跑步", jobs: ["taekwon"], type: "buff", sp: 20, max: 10, desc: "高速衝刺體術！每級永久增加 10 點無視防禦空手 ATK，開啟 Buff 進入「爆發狀態」獲得 STR+10（僅空手有效）。" },
+tk_tornado_prep:      { name: "迴旋準備", jobs: ["taekwon"], type: "passive", max: 1, req: { tk_tornado_kick: 1 }, desc: "被動：普攻命中時有 15% 機率自動觸發《迴旋踢》橫掃全場怪群。" },
+tk_tornado_kick:      { name: "迴旋踢", jobs: ["taekwon"], type: "active", sp: 10, mult: 3.0, max: 7, desc: "迴旋踢擊橫掃周圍怪群（Lv.7 達 300% 範圍物理傷害）。" },
+tk_heel_prep:         { name: "砸踢準備", jobs: ["taekwon"], type: "passive", max: 1, req: { tk_heel_drop: 1 }, desc: "被動：普攻命中時有 15% 機率自動觸發《砸踢》重劈目標（20% 機率暈眩）。" },
+tk_heel_drop:         { name: "砸踢", jobs: ["taekwon"], type: "active", sp: 10, mult: 3.0, max: 7, desc: "高舉腿部猛力下劈單體目標（Lv.7 達 300% 物理傷害）。" },
+tk_kick_prep:         { name: "踢準備", jobs: ["taekwon"], type: "passive", max: 1, req: { tk_roundhouse: 1 }, desc: "被動：提升所有踢技傷害 +10%，普攻命中時有 15% 機率自動觸發《轉身踢》。" },
+tk_roundhouse:        { name: "轉身踢", jobs: ["taekwon"], type: "active", sp: 10, mult: 4.0, max: 7, desc: "高速轉身必中踢擊（Lv.7 達 400% 物理傷害，HIT+30）。" },
+tk_counter_prep:      { name: "還擊準備", jobs: ["taekwon"], type: "passive", max: 1, req: { tk_counter_kick: 1 }, desc: "被動：普攻命中時有 20% 機率自動觸發《還擊踢》。" },
+tk_counter_kick:      { name: "還擊踢", jobs: ["taekwon"], type: "active", sp: 10, mult: 4.0, max: 7, desc: "無視敵方迴避的必中必爆致命踢擊（Lv.7 達 400% 物理傷害）。" },
+tk_flying_kick:       { name: "飛腳踢", jobs: ["taekwon"], type: "active", sp: 12, mult: 2.8, max: 7, desc: "遠距離瞬間飛踢突襲目標（習得《落法》後隨 BaseLv 額外增傷）。" },
+tk_dodge:             { name: "落法", jobs: ["taekwon"], type: "buff", sp: 15, max: 1, req: { tk_flying_kick: 7 }, desc: "體術身法！受到攻擊有 20% 機率完全迴避並進入爆發狀態（STR+10），同時強化《飛腳踢》隨 BaseLv 增傷。" },
+tk_peaceful_break:    { name: "平安的休息", jobs: ["taekwon"], type: "passive", max: 10, desc: "被動續航（免坐下限制）：戰鬥中每 10 秒自動恢復 (Lv×30 + VIT×2) 點 HP。" },
+tk_happy_break:       { name: "快樂的休息", jobs: ["taekwon"], type: "passive", max: 10, desc: "被動續航（免坐下限制）：戰鬥中每 10 秒自動恢復 (Lv×3 + MaxSP×2%) 點 SP。" },
+tk_katar_shout:       { name: "加油", jobs: ["taekwon"], type: "passive", max: 5, req: { tk_peaceful_break: 5, tk_happy_break: 5 }, desc: "被動氣勢強化：空手時每級提升最終 ATK +10%（滿級 +50%）；裝備書本時每級提升最終 ATK +5%（滿級 +25%）。" },
+tk_warm_wind:         { name: "溫暖的風", jobs: ["taekwon"], type: "buff", sp: 20, max: 7, req: { tk_peaceful_break: 5, tk_happy_break: 5, tk_katar_shout: 5 }, desc: "屬性附魔：依等級賦予攻擊屬性（1地/2風/3水/4火/5念/6暗/7聖），每級永久提升 5 ATK 與 3 Hit。" },
+tk_high_jump:         { name: "跳高", jobs: ["taekwon"], type: "passive", max: 5, desc: "輕功身法：每級永久提升 4 點 Flee(迴避) 與 1% 物理減傷。" },
+tk_mission:           { name: "太拳任務", jobs: ["taekwon"], type: "passive", max: 1, req: { tk_katar_shout: 5 }, desc: "修行里程碑：使所有「準備姿勢」普攻觸發機率翻倍（15%➔30%、還擊 20%➔40%）。" },
+
+// 二轉：拳聖 (star_gladiator) — 零經驗加成，日月星分別對應小／中／大型魔物
+sg_feeling:           { name: "太陽和月亮和星星的感覺", jobs: ["star_gladiator"], type: "passive", max: 3, desc: "動態感應所有地圖為日月星場所（解鎖三溫暖與知識），每級永久提升 8 ATK 與 5 Hit。" },
+sg_hatred:            { name: "太陽和月亮和星星的憎惡", jobs: ["star_gladiator"], type: "passive", max: 3, desc: "鎖定魔物體型弱點（Lv.1 小型/太陽、Lv.2 中型/月亮、Lv.3 大型/星星），每級永久提升 8 ATK。" },
+sg_sun_warmth:        { name: "太陽的溫暖", jobs: ["star_gladiator"], type: "buff", sp: 25, max: 3, req: { sg_feeling: 1 }, desc: "太陽熱浪光環：開啟期間每級提升 12 ATK 與 5 DEF。" },
+sg_moon_warmth:       { name: "月亮的溫暖", jobs: ["star_gladiator"], type: "buff", sp: 25, max: 3, req: { sg_feeling: 2 }, desc: "月光波動光環：開啟期間每級提升 12 ATK 與 6 Flee。" },
+sg_star_warmth:       { name: "星星的溫暖", jobs: ["star_gladiator"], type: "buff", sp: 25, max: 3, req: { sg_feeling: 3 }, desc: "星辰光環：開啟期間每級提升 12 ATK 與 3% Crit。" },
+sg_sun_comfort:       { name: "太陽的平安感", jobs: ["star_gladiator"], type: "buff", sp: 25, max: 4, req: { sg_feeling: 1 }, desc: "太陽守護姿態：開啟期間每級提升 6 DEF 與 300 MaxHP。" },
+sg_moon_comfort:      { name: "月亮的平安感", jobs: ["star_gladiator"], type: "buff", sp: 25, max: 4, req: { sg_feeling: 2 }, desc: "月影閃避姿態：開啟期間每級提升 6 Flee 與 4 Hit。" },
+sg_star_comfort:      { name: "星星的平安感", jobs: ["star_gladiator"], type: "buff", sp: 25, max: 4, req: { sg_feeling: 3 }, desc: "星速爆發姿態：開啟期間每級縮短攻擊間隔 (-0.015s) 並提升 2% Crit。" },
+sg_sun_anger:         { name: "太陽的憤怒", jobs: ["star_gladiator"], type: "passive", max: 3, req: { sg_hatred: 1 }, desc: "被動：攻擊【小型魔物】時依 (BaseLv+DEX+LUK) 增加物理攻擊力（上限 8% / 16% / 25%）。" },
+sg_moon_anger:        { name: "月亮的憤怒", jobs: ["star_gladiator"], type: "passive", max: 3, req: { sg_hatred: 2 }, desc: "被動：攻擊【中型魔物】時依 (BaseLv+DEX+LUK) 增加物理攻擊力（上限 8% / 16% / 25%）。" },
+sg_star_anger:        { name: "星星的憤怒", jobs: ["star_gladiator"], type: "passive", max: 3, req: { sg_hatred: 3 }, desc: "被動：攻擊【大型魔物/MVP】時依 (BaseLv+STR+DEX+LUK) 增加物理攻擊力（上限 8% / 16% / 25%）。" },
+sg_sun_bless:         { name: "太陽的祝福", jobs: ["star_gladiator"], type: "passive", max: 5, req: { sg_feeling: 1, sg_hatred: 1 }, desc: "【本版戰鬥化·無經驗加成】太陽庇佑：每級永久提升 4 DEF 與 2 MDEF。" },
+sg_moon_bless:        { name: "月亮的祝福", jobs: ["star_gladiator"], type: "passive", max: 5, req: { sg_feeling: 2, sg_hatred: 2 }, desc: "【本版戰鬥化·無經驗加成】月亮庇佑：每級永久提升 3 Hit 與 3 Flee。" },
+sg_star_bless:        { name: "星星的祝福", jobs: ["star_gladiator"], type: "passive", max: 5, req: { sg_feeling: 3, sg_hatred: 3 }, desc: "【本版戰鬥化·無經驗加成】星星庇佑：每級永久提升 6 ATK 與 2% Crit。" },
+sg_demon:             { name: "太陽和月亮和星星的惡魔", jobs: ["star_gladiator"], type: "passive", max: 10, desc: "被動：犧牲部分視野換取攻速，每級提升攻速（滿級縮短間隔 -0.08s）。" },
+sg_friend:            { name: "太陽和月亮和星星的朋友", jobs: ["star_gladiator"], type: "passive", max: 3, desc: "武道共鳴：提升還擊踢與隊伍武道家連招默契，每級永久提升 6 ATK 與 2% Crit。" },
+sg_knowledge:         { name: "太陽和月亮和星星的知識", jobs: ["star_gladiator"], type: "passive", max: 10, req: { sg_feeling: 1 }, desc: "星象學識：每級永久提升 150 MaxHP 與 30 MaxSP。" },
+sg_fusion:            { name: "太陽和月亮和星星的融合", jobs: ["star_gladiator"], type: "buff", sp: 60, max: 1, req: { sg_knowledge: 9 }, desc: "靈魂爆發狀態（自動防暴斃保護）：開啟期間傷害 +25% 且無視迴避，每次攻擊消耗 2% HP（HP 低於 30% 自動解除）。" },
+
+// 三轉：拳皇 (star_emperor) — 保守平衡倍率・解除 PVP 限制
+se_record:            { name: "太陽和月亮和星星的紀錄", jobs: ["star_emperor"], type: "passive", max: 3, desc: "【無經驗加成】精研星象紀錄，每級減少技能 SP 消耗 2% 並提升 60 MaxSP。" },
+se_purify:            { name: "太陽和月亮和星星的淨化", jobs: ["star_emperor"], type: "passive", max: 1, req: { sg_demon: 5 }, desc: "淨化惡魔視野懲罰，永久提升 10 點 Hit(命中)。" },
+se_sun_stance:        { name: "太陽英姿", jobs: ["star_emperor"], type: "buff", sp: 20, max: 3, req: { sg_sun_warmth: 1 }, desc: "解鎖太陽連段並提升 ATK +3%~5%（由宇宙英姿覆蓋統合）。" },
+se_flame_kick:        { name: "紅焰腳", jobs: ["star_emperor"], type: "active", sp: 24, mult: 5.0, max: 7, req: { se_sun_stance: 1 }, desc: "太陽連段起手：踢出烈焰衝擊波橫掃周圍怪群（Lv.7 達 500% 範圍傷害）。" },
+se_solar_burst:       { name: "太陽爆炸", jobs: ["star_emperor"], type: "active", sp: 48, mult: 14.5, max: 10, req: { se_flame_kick: 3 }, desc: "太陽連段終結技：引爆體內太陽能量橫掃全場怪群（Lv.10 達 1450% 範圍物理傷害）。" },
+se_sun_brightness:    { name: "太陽光輝", jobs: ["star_emperor"], type: "buff", sp: 40, max: 5, req: { se_solar_burst: 3 }, desc: "強化 Buff：開啟期間《太陽爆炸》傷害額外 +5%~25%。" },
+se_moon_stance:       { name: "月亮英姿", jobs: ["star_emperor"], type: "buff", sp: 20, max: 3, req: { sg_moon_warmth: 1 }, desc: "解鎖月亮連段並提升 MaxHP +3%~5%（由宇宙英姿覆蓋統合）。" },
+se_new_moon_kick:     { name: "朔月腳", jobs: ["star_emperor"], type: "active", sp: 35, mult: 7.5, max: 7, req: { se_moon_stance: 1 }, desc: "月亮連段起手：橫掃周圍怪群（Lv.7 達 750% 範圍傷害）並隱匿身形。" },
+se_full_moon_kick:    { name: "滿月腳", jobs: ["star_emperor"], type: "active", sp: 52, mult: 13.5, max: 10, req: { se_new_moon_kick: 3 }, desc: "月亮連段終結技：月光重擊橫掃全場怪群（Lv.10 達 1350% 範圍物理傷害）。" },
+se_moon_brightness:   { name: "月亮光輝", jobs: ["star_emperor"], type: "buff", sp: 40, max: 5, req: { se_full_moon_kick: 3 }, desc: "強化 Buff：開啟期間《滿月腳》傷害額外 +5%~25%。" },
+se_star_stance:       { name: "星星英姿", jobs: ["star_emperor"], type: "buff", sp: 20, max: 3, req: { sg_star_warmth: 1 }, desc: "解鎖星星連段並提升攻速（由宇宙英姿覆蓋統合）。" },
+se_flash_kick:        { name: "閃光腳", jobs: ["star_emperor"], type: "active", sp: 20, mult: 4.5, max: 7, req: { se_star_stance: 1 }, desc: "星星連段起手：踢擊目標並印下星星標誌（Lv.7 達 450% 物理傷害）。" },
+se_falling_star:      { name: "流星殞落", jobs: ["star_emperor"], type: "buff", sp: 55, max: 10, req: { se_flash_kick: 3 }, desc: "星辰領域 Buff：開啟期間普攻有 15% 機率召喚流星轟炸目標與周圍怪群（Lv.10 達 550% 倍率）。" },
+se_star_brightness:   { name: "星星光輝", jobs: ["star_emperor"], type: "buff", sp: 40, max: 5, req: { se_falling_star: 3 }, desc: "強化 Buff：開啟期間《流星殞落》傷害額外 +5%~25%。" },
+se_universe_stance:   { name: "宇宙英姿", jobs: ["star_emperor"], type: "buff", sp: 45, max: 3, req: { se_sun_stance: 3, se_moon_stance: 3, se_star_stance: 3 }, desc: "統合日月星三姿態，開啟期間常駐全素質 +3 ~ +5！" },
+se_nova_explosion:    { name: "新星爆炸", jobs: ["star_emperor"], type: "active", sp: 65, mult: 8.5, max: 5, req: { se_universe_stance: 1 }, desc: "【本版全圖開放】凝聚宇宙能量轟擊單體強敵（Lv.5 達 850% 無視部分防禦物理傷害）。" },
+se_emperor_advent:    { name: "拳皇降臨", jobs: ["star_emperor"], type: "active", sp: 75, mult: 11.0, max: 5, req: { se_universe_stance: 1 }, desc: "【本版全圖開放】釋放宇宙真理震懾全場怪群（Lv.5 達 1100% 範圍物理傷害）。" },
+se_gravity_control:   { name: "重力調整", jobs: ["star_emperor"], type: "active", sp: 60, mult: 7.5, max: 1, req: { se_universe_stance: 1 }, desc: "【本版全圖開放】操控重力使目標浮空並墜落造成 750% 無屬性物理傷害。" },
+se_book_dimension:    { name: "次元之書", jobs: ["star_emperor"], type: "buff", sp: 50, max: 5, req: { se_nova_explosion: 3, se_emperor_advent: 3 }, desc: "開啟期間每級提升 18 ATK 與 600 MaxHP。" },
+se_book_creation:     { name: "創星之書", jobs: ["star_emperor"], type: "active", sp: 65, mult: 9.0, max: 5, req: { se_gravity_control: 1 }, desc: "創造引力星辰領域持續壓制全場怪群（Lv.5 達 900% 範圍物理傷害）。" },
+
+// 四轉：天帝 (sky_emperor) — 保守平衡最終版（封頂約 2000%~2400%）
+sky_war_book_mastery: { name: "兵法修鍊", jobs: ["sky_emperor"], type: "passive", max: 10, desc: "被動：裝備書本武器時，每級永久提升 10 ATK（白字加算）與 3 Hit（滿級 ATK+100、Hit+30）。" },
+sky_celestial_mastery:{ name: "天機修鍊", jobs: ["sky_emperor"], type: "passive", max: 10, desc: "被動：領悟天氣運行原理，每級提升所有四轉陽／月／星技能傷害 +2%（滿級 +20%）。" },
+sky_heaven_sun:       { name: "天地一陽", jobs: ["sky_emperor"], type: "active", sp: 60, mult: 11.5, max: 5, req: { sky_celestial_mastery: 1 }, desc: "太陽連段一式：操控白晝太陽能量重擊單體（Lv.5 達 1150% 物理傷害，+3 AP）。" },
+sky_dawn_sun:         { name: "天晨一陽", jobs: ["sky_emperor"], type: "active", sp: 68, mult: 13.5, max: 5, req: { sky_heaven_sun: 2 }, desc: "太陽連段二式：照射烈日範圍物理傷害（Lv.5 達 1350% 範圍傷害，可觸發爆擊，+3 AP）。" },
+sky_sky_sun:          { name: "天陽", jobs: ["sky_emperor"], type: "active", sp: 75, mult: 16.0, max: 5, req: { sky_dawn_sun: 2 }, desc: "太陽連段三式：熾熱太陽能量橫掃全場（Lv.5 達 1600% 範圍傷害，可觸發爆擊，+3 AP）。" },
+sky_heaven_moon:      { name: "天地一月", jobs: ["sky_emperor"], type: "active", sp: 64, mult: 11.5, max: 5, req: { sky_celestial_mastery: 1 }, desc: "月亮連段一式：操控夜空月光橫掃周圍怪群（Lv.5 達 1150% 範圍物理傷害，+3 AP）。" },
+sky_dawn_moon:        { name: "天晨一月", jobs: ["sky_emperor"], type: "active", sp: 70, mult: 13.5, max: 5, req: { sky_heaven_moon: 2 }, desc: "月亮連段二式：凝聚月能範圍踢擊（Lv.5 達 1350% 範圍傷害，+3 AP）。" },
+sky_sky_moon:         { name: "天月", jobs: ["sky_emperor"], type: "active", sp: 76, mult: 16.0, max: 5, req: { sky_dawn_moon: 2 }, desc: "月亮連段三式：滿月光輝橫掃全場怪群（Lv.5 達 1600% 範圍傷害，+3 AP）。" },
+sky_all_stars:        { name: "天地萬星", jobs: ["sky_emperor"], type: "active", sp: 75, mult: 11.5, max: 5, req: { sky_celestial_mastery: 1 }, desc: "星星連段一式：召喚群星隕落轟炸全場怪群（Lv.5 達 1150% 範圍傷害，+3 AP）。" },
+sky_star_fall:        { name: "天命落星", jobs: ["sky_emperor"], type: "active", sp: 72, mult: 13.5, max: 5, req: { sky_all_stars: 2 }, desc: "星星連段二式：聚焦流星雨持續轟擊目標與周圍怪群（Lv.5 達 1350% 範圍傷害，+3 AP）。" },
+sky_sky_star:         { name: "天星", jobs: ["sky_emperor"], type: "active", sp: 82, mult: 16.0, max: 5, req: { sky_all_stars: 2 }, desc: "星星連段三式：雙星連墜橫掃全場怪群（Lv.5 達 1600% 範圍傷害，+3 AP）。" },
+sky_all_things:       { name: "天羅萬象", jobs: ["sky_emperor"], type: "active", sp: 85, mult: 21.0, max: 10, req: { sky_sky_sun: 2, sky_sky_moon: 2, sky_sky_star: 2 }, desc: "消耗 70 AP 匯聚所有天體能量衝擊目標（Lv.10 達 2100% 物理爆發，可觸發爆擊）。" },
+sky_heaven_earth_god: { name: "天氣地神", jobs: ["sky_emperor"], type: "buff", sp: 100, max: 10, req: { sky_sky_sun: 3, sky_sky_moon: 3, sky_sky_star: 3 }, desc: "將蒼天之力注入體內進入【天機合一】狀態！開啟期間每級提升 25 ATK 與 500 MaxHP，並解鎖天氣神陽／神月／天星地行。" },
+sky_god_sun:          { name: "天氣神陽", jobs: ["sky_emperor"], type: "active", sp: 88, mult: 20.0, max: 5, req: { sky_heaven_earth_god: 1 }, desc: "天機合一終極技：釋出焰陽能量橫掃全場怪群（Lv.5 達 2000% 範圍物理傷害，可觸發爆擊，+2 AP）。" },
+sky_god_moon:         { name: "天氣神月", jobs: ["sky_emperor"], type: "active", sp: 84, mult: 20.4, max: 5, req: { sky_heaven_earth_god: 1 }, desc: "天機合一終極技：發出月亮光芒造成 3 段範圍物理傷害（Lv.5 總計 2040% 範圍傷害，+2 AP）。" },
+sky_star_earth_walk:  { name: "天星地行", jobs: ["sky_emperor"], type: "active", sp: 86, mult: 20.3, max: 5, req: { sky_heaven_earth_god: 1 }, desc: "天機合一終極技：極速逼近目標發動 7 段星辰連擊橫掃全場（Lv.5 總計 2030% 範圍傷害，+2 AP）。" }
 };
+
   const SKILL_REQS = {
     aura_blade: { sword_mastery: 5, twohand_mastery: 5 }, parrying: { provoke: 5, twohand_mastery: 10, twohand_quicken: 3 },
     concentration: { hp_recovery: 5, spear_mastery: 5, riding: 1 }, spiral_pierce: { spear_mastery: 5, pierce: 5, riding: 1, spear_boomerang: 5 },
@@ -5682,8 +5896,10 @@ acidified_zone:       { name: "強酸禁地(地/火/風/水)", jobs: ["biolo"], 
     rune_knight: "dragon_knight", royal_guard: "imperial_guard", warlock: "arch_mage",
     sorcerer: "elemental_master", ranger: "windhawk", minstrel: "troubadour",
     wanderer: "trouvere", guillotine_cross: "shadow_cross", shadow_chaser: "abyss_chaser",
-    arch_bishop: "cardinal", sura: "inquisitor", mechanic: "meister", genetic: "biolo"
+    arch_bishop: "cardinal", sura: "inquisitor", mechanic: "meister", genetic: "biolo",
+    star_emperor: "sky_emperor"
   };
+
 
   const REBIRTH_EXPANSION_SKILLS = {
     aura_blade:    { name: "靈氣劍", jobs: ["knight", "rune_knight", "dragon_knight"], type: "buff", sp: 54, max: 5, requireRebirth: true, req: { sword_mastery: 5, twohand_mastery: 5 }, desc: "進階二轉專屬：開啟期間每次物理攻擊額外附加（技能等級×20）點無視防禦固定真實傷害。" },
@@ -5801,13 +6017,16 @@ const REBIRTH_LOCK_KEYS = Object.keys(REBIRTH_EXPANSION_SKILLS).concat(["soul_dr
     }
 
     // === 轉職階級分層 ＋ 前置技能拓撲排序（保證所有前置技一定排在衍生技前面） ===
+
     const SORT_TIER_MAP = {
       novice: 0,
-      swordman: 1, mage: 1, archer: 1, thief: 1, acolyte: 1, merchant: 1,
-      knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2,
-      rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3,
-      dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4
+      swordman: 1, mage: 1, archer: 1, thief: 1, acolyte: 1, merchant: 1, taekwon: 1,
+      knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2, star_gladiator: 2,
+      rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3, star_emperor: 3,
+      dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4, sky_emperor: 4
     };
+
+
     const getSortWeight = function (key, skObj) {
       if (key === "basic" || key === "first_aid" || key === "play_dead") return 0;
       if (!skObj || !Array.isArray(skObj.jobs) || skObj.jobs.includes("all")) return 0;
@@ -6719,9 +6938,54 @@ if (sk.hell_tree_summon && c.activeBuffs && (c.activeBuffs.hell_tree_summon || 0
   st.matk += sk.hell_tree_summon * 38;
   st.crit += sk.hell_tree_summon * 3;
 }
+// === 跆拳少年 ➔ 拳聖 ➔ 拳皇 ➔ 天帝 面板加成 ===
+const isBareHandTk = !c.equip || !c.equip.r_hand;
+const isBookTk = rHandItem && /書|聖典|日記|法典/.test(rHandItem.name || "");
+if (sk.tk_run && isBareHandTk) {
+  st.atk += sk.tk_run * 10;
+  if (c.activeBuffs && ((c.activeBuffs.tk_run || 0) > Date.now() || (c.activeBuffs.tk_spurt || 0) > Date.now())) {
+    st.atk += 20;
+  }
+}
+if (sk.tk_katar_shout) {
+  if (isBareHandTk) st.atk = Math.floor(st.atk * (1 + sk.tk_katar_shout * 0.10));
+  else if (isBookTk) st.atk = Math.floor(st.atk * (1 + sk.tk_katar_shout * 0.05));
+}
+if (sk.tk_warm_wind) { st.atk += sk.tk_warm_wind * 5; st.hit += sk.tk_warm_wind * 3; }
+if (sk.tk_high_jump) st.flee += sk.tk_high_jump * 4;
+if (sk.sg_feeling) { st.atk += sk.sg_feeling * 8; st.hit += sk.sg_feeling * 5; }
+if (sk.sg_hatred) st.atk += sk.sg_hatred * 8;
+if (sk.sg_sun_bless) { st.def += sk.sg_sun_bless * 4; st.mdef = (st.mdef || 0) + sk.sg_sun_bless * 2; }
+if (sk.sg_moon_bless) { st.hit += sk.sg_moon_bless * 3; st.flee += sk.sg_moon_bless * 3; }
+if (sk.sg_star_bless) { st.atk += sk.sg_star_bless * 6; st.crit += sk.sg_star_bless * 2; }
+if (sk.sg_friend) { st.atk += sk.sg_friend * 6; st.crit += sk.sg_friend * 2; }
+if (sk.sg_knowledge) { st.maxHp += sk.sg_knowledge * 150; st.maxSp += sk.sg_knowledge * 30; }
+if (sk.se_record) st.maxSp += sk.se_record * 60;
+if (sk.se_purify) st.hit += 10;
+if (sk.sky_war_book_mastery && isBookTk) { st.atk += sk.sky_war_book_mastery * 10; st.hit += sk.sky_war_book_mastery * 3; }
+if (c.activeBuffs) {
+  const nowTk = Date.now();
+  if ((c.activeBuffs.sg_sun_warmth || 0) > nowTk) { const lv = Math.max(1, sk.sg_sun_warmth || 3); st.atk += lv * 12; st.def += lv * 5; }
+  if ((c.activeBuffs.sg_moon_warmth || 0) > nowTk) { const lv = Math.max(1, sk.sg_moon_warmth || 3); st.atk += lv * 12; st.flee += lv * 6; }
+  if ((c.activeBuffs.sg_star_warmth || 0) > nowTk) { const lv = Math.max(1, sk.sg_star_warmth || 3); st.atk += lv * 12; st.crit += lv * 3; }
+  if ((c.activeBuffs.sg_sun_comfort || 0) > nowTk) { const lv = Math.max(1, sk.sg_sun_comfort || 4); st.def += lv * 6; st.maxHp += lv * 300; }
+  if ((c.activeBuffs.sg_moon_comfort || 0) > nowTk) { const lv = Math.max(1, sk.sg_moon_comfort || 4); st.flee += lv * 6; st.hit += lv * 4; }
+  if ((c.activeBuffs.sg_star_comfort || 0) > nowTk) { const lv = Math.max(1, sk.sg_star_comfort || 4); st.crit += lv * 2; }
+  if ((c.activeBuffs.se_universe_stance || 0) > nowTk) {
+    const uLv = Math.max(1, sk.se_universe_stance || 3);
+    const uBonus = uLv + 2;
+    st.atk += uBonus * 4; st.matk += uBonus * 4; st.def += uBonus; st.mdef = (st.mdef || 0) + uBonus; st.hit += uBonus * 2; st.flee += uBonus * 2;
+  } else {
+    if ((c.activeBuffs.se_sun_stance || 0) > nowTk) { const lv = Math.max(1, sk.se_sun_stance || 3); st.atk = Math.floor(st.atk * (1 + (lv + 2) * 0.01)); }
+    if ((c.activeBuffs.se_moon_stance || 0) > nowTk) { const lv = Math.max(1, sk.se_moon_stance || 3); st.maxHp = Math.floor(st.maxHp * (1 + (lv + 2) * 0.01)); }
+  }
+  if ((c.activeBuffs.se_book_dimension || 0) > nowTk) { const lv = Math.max(1, sk.se_book_dimension || 5); st.atk += lv * 18; st.maxHp += lv * 600; }
+  if ((c.activeBuffs.sky_heaven_earth_god || 0) > nowTk) { const lv = Math.max(1, sk.sky_heaven_earth_god || 10); st.atk += lv * 25; st.maxHp += lv * 500; }
+}
 
 const hasSpearEq = c.equip && c.equip.r_hand && /矛|槍|戟/.test(((typeof EQ_DB !== "undefined" && EQ_DB.find(function (e) { return e.id === c.equip.r_hand.dbId; })) || {}).name || "");
-const has1hSwordEq = c.equip && c.equip.r_hand && (typeof EQ_DB !== "undefined" && EQ_DB.find(function (e) { return e.id === c.equip.r_hand.dbId && e.hand !== "2h" && /劍|刀/.test(e.name || ""); }));
+
+
 const spd = ((sk.twohand_quicken && c.activeBuffs && (c.activeBuffs.twohand_quicken || 0) > Date.now() && c.equip && c.equip.r_hand && (typeof EQ_DB !== "undefined" && EQ_DB.find(function (e) { return e.id === c.equip.r_hand.dbId && e.hand === "2h"; }))) ? sk.twohand_quicken * 0.02 : 0) +
 ((sk.onehand_quicken && has1hSwordEq && c.activeBuffs && (c.activeBuffs.onehand_quicken || 0) > Date.now()) ? 0.12 : 0) +
 ((sk.spear_quicken && hasSpearEq && c.activeBuffs && (c.activeBuffs.spear_quicken || 0) > Date.now()) ? sk.spear_quicken * 0.02 : 0) +
@@ -6737,7 +7001,8 @@ Math.max(((c.activeBuffs && (c.activeBuffs.inc_agi || 0) > Date.now()) ? Math.ma
 ((c.activeBuffs && (c.activeBuffs.adrenaline_rush || 0) > Date.now()) ? Math.max(1, sk.adrenaline_rush || 5) * 0.025 : 0) + ((c.activeBuffs && (c.activeBuffs.full_adrenaline || 0) > Date.now()) ? 0.06 : 0) + (sk.study || 0) * 0.01 +
 ((sk.cart_boost && c.activeBuffs && (c.activeBuffs.cart_boost || 0) > Date.now()) ? 0.06 : 0) + ((sk.mado_accel && c.activeBuffs && (c.activeBuffs.mado_accel || 0) > Date.now()) ? sk.mado_accel * 0.02 : 0) + (sk.auto_shadow_spell || 0) * 0.015 + (sk.illusion_shadow || 0) * 0.02 + (sk.radius || 0) * 0.015 +
 (sk.cart_remodeling || 0) * 0.015 + ((sk.cart_boost_genetic && c.activeBuffs && (c.activeBuffs.cart_boost_genetic || 0) > Date.now()) ? sk.cart_boost_genetic * 0.015 : 0) + ((sk.hallucination_drug && c.activeBuffs && (c.activeBuffs.hallucination_drug || 0) > Date.now()) ? 0.04 : 0) + (sk.mado_hover_slide || 0) * 0.015 + ((sk.berserk_pitcher && c.activeBuffs && (c.activeBuffs.berserk_pitcher || 0) > Date.now()) ? 0.04 : 0) + (sk.free_cast || 0) * 0.015 + ((c.activeBuffs && (c.activeBuffs.memorize || 0) > Date.now()) ? 0.08 : 0) +
-((c.activeBuffs && (c.activeBuffs.summon_ventus || 0) > Date.now()) ? 0.03 : 0) + ((c.activeBuffs && (c.activeBuffs.summon_procella || 0) > Date.now()) ? 0.04 : 0) + (sk.plagiarism || 0) * 0.01 +
+((c.activeBuffs && (c.activeBuffs.summon_ventus || 0) > Date.now()) ? 0.03 : 0) + ((c.activeBuffs && (c.activeBuffs.summon_procella || 0) > Date.now()) ? 0.04 : 0) + (sk.plagiarism || 0) * 0.01 + (sk.sg_demon || 0) * 0.008 + ((c.activeBuffs && (c.activeBuffs.sg_star_comfort || 0) > Date.now()) ? Math.max(1, sk.sg_star_comfort || 4) * 0.015 : 0) + ((c.activeBuffs && (c.activeBuffs.se_star_stance || 0) > Date.now()) ? (Math.max(1, sk.se_star_stance || 3) + 2) * 0.01 : 0) +
+
 ((c.activeBuffs && (c.activeBuffs.bloody_lust || 0) > Date.now()) ? 0.03 : 0) +
 
 ((c.activeBuffs && (c.activeBuffs.poems_bragi || 0) > Date.now()) ? (
@@ -7010,11 +7275,12 @@ window.evalCharSetBonuses = function (c) {
 let pendingSkills = {}, pendingSkillCost = 0, lastSkillCharIdx = -1;
 const JOB_TIER_ORDER = {
 novice: 0,
-swordman: 1, mage: 1, archer: 1, thief: 1, acolyte: 1, merchant: 1,
-knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2,
-rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3,
-dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4
+swordman: 1, mage: 1, archer: 1, thief: 1, acolyte: 1, merchant: 1, taekwon: 1,
+knight: 2, crusader: 2, wizard: 2, sage: 2, hunter: 2, bard: 2, dancer: 2, assassin: 2, rogue: 2, priest: 2, monk: 2, blacksmith: 2, alchemist: 2, star_gladiator: 2,
+rune_knight: 3, royal_guard: 3, warlock: 3, sorcerer: 3, ranger: 3, minstrel: 3, wanderer: 3, guillotine_cross: 3, shadow_chaser: 3, arch_bishop: 3, sura: 3, mechanic: 3, genetic: 3, star_emperor: 3,
+dragon_knight: 4, imperial_guard: 4, arch_mage: 4, elemental_master: 4, windhawk: 4, troubadour: 4, trouvere: 4, shadow_cross: 4, abyss_chaser: 4, cardinal: 4, inquisitor: 4, meister: 4, biolo: 4, sky_emperor: 4
 };
+
 function getSkillMinTier(k, sk) {
 if (k === "basic" || !sk || !Array.isArray(sk.jobs) || sk.jobs.includes("all")) return 0;
 let minT = 4;
@@ -7455,8 +7721,19 @@ window.SKILL_BUILD_PRESETS = {
       { skKey: "spell_fist", target: 10 }, { skKey: "elemental_analysis", target: 2 }, { skKey: "spirit_control", target: 4 }, { skKey: "summon_agni", target: 3 }, { skKey: "summon_ventus", target: 3 }, { skKey: "elemental_shield", target: 5 }, { skKey: "striking", target: 5 }, { skKey: "psychic_wave", target: 5 }, { skKey: "vacuum_extreme", target: 5 },
       { skKey: "magic_book_mastery", target: 10 }, { skKey: "elemental_spirit_mastery", target: 10 }, { skKey: "summon_ardor", target: 1 }, { skKey: "summon_procella", target: 1 }, { skKey: "spell_enchanting", target: 5 }, { skKey: "activity_burn", target: 5 }, { skKey: "elemental_buster", target: 10 }, { skKey: "lightning_land", target: 5 }
     ]
+  },
+  tk_star_emperor: {
+    name: "🥋 跆拳拳聖天帝流 (日月星連段＋天機合一)",
+    steps: [
+      { skKey: "basic", target: 9 },
+      { skKey: "tk_run", target: 10 }, { skKey: "tk_tornado_kick", target: 7 }, { skKey: "tk_tornado_prep", target: 1 }, { skKey: "tk_counter_kick", target: 7 }, { skKey: "tk_counter_prep", target: 1 }, { skKey: "tk_peaceful_break", target: 5 }, { skKey: "tk_happy_break", target: 5 }, { skKey: "tk_katar_shout", target: 5 }, { skKey: "tk_warm_wind", target: 7 }, { skKey: "tk_mission", target: 1 },
+      { skKey: "sg_feeling", target: 3 }, { skKey: "sg_hatred", target: 3 }, { skKey: "sg_sun_anger", target: 3 }, { skKey: "sg_moon_anger", target: 3 }, { skKey: "sg_star_anger", target: 3 }, { skKey: "sg_sun_warmth", target: 3 }, { skKey: "sg_moon_warmth", target: 3 }, { skKey: "sg_star_warmth", target: 3 }, { skKey: "sg_star_bless", target: 5 }, { skKey: "sg_demon", target: 10 }, { skKey: "sg_knowledge", target: 9 }, { skKey: "sg_fusion", target: 1 },
+      { skKey: "se_universe_stance", target: 3 }, { skKey: "se_flame_kick", target: 7 }, { skKey: "se_solar_burst", target: 10 }, { skKey: "se_sun_brightness", target: 5 }, { skKey: "se_flash_kick", target: 7 }, { skKey: "se_falling_star", target: 10 }, { skKey: "se_star_brightness", target: 5 }, { skKey: "se_emperor_advent", target: 5 }, { skKey: "se_nova_explosion", target: 5 }, { skKey: "se_book_dimension", target: 5 }, { skKey: "se_purify", target: 1 },
+      { skKey: "sky_war_book_mastery", target: 10 }, { skKey: "sky_celestial_mastery", target: 10 }, { skKey: "sky_heaven_sun", target: 5 }, { skKey: "sky_dawn_sun", target: 5 }, { skKey: "sky_sky_sun", target: 5 }, { skKey: "sky_heaven_moon", target: 5 }, { skKey: "sky_dawn_moon", target: 5 }, { skKey: "sky_sky_moon", target: 5 }, { skKey: "sky_all_stars", target: 5 }, { skKey: "sky_sky_star", target: 5 }, { skKey: "sky_all_things", target: 10 }, { skKey: "sky_heaven_earth_god", target: 10 }, { skKey: "sky_god_sun", target: 5 }, { skKey: "sky_god_moon", target: 5 }, { skKey: "sky_star_earth_walk", target: 5 }
+    ]
   }
 };
+
 
 window.ensureCharAutoSkillCfg = function (c) {
 

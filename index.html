@@ -127,7 +127,7 @@ const SLOTS = [
 ];
 
 const JOBS = {
-  novice: { name: "初心者", tier: 0, next: ["swordman", "mage", "archer", "thief", "acolyte", "merchant"], req: 10 },
+  novice: { name: "初心者", tier: 0, next: ["swordman", "mage", "archer", "thief", "acolyte", "merchant", "taekwon"], req: 10 },
   swordman: { name: "劍士", tier: 1, next: ["knight", "crusader"], req: 40 },
   mage: { name: "法師", tier: 1, next: ["wizard", "sage"], req: 40 },
   archer: { name: "弓箭手", tier: 1, next: ["hunter", "bard", "dancer"], req: 40 },
@@ -160,6 +160,10 @@ const JOBS = {
   sura: { name: "修羅", tier: 3, next: ["inquisitor"], req: 50 },
   mechanic: { name: "機匠", tier: 3, next: ["meister"], req: 50 },
   genetic: { name: "基因學者", tier: 3, next: ["biolo"], req: 50 },
+  taekwon: { name: "跆拳少年", tier: 1, next: ["star_gladiator"], req: 40 },
+  star_gladiator: { name: "拳聖", tier: 2, next: ["star_emperor"], req: 50 },
+  star_emperor: { name: "拳皇", tier: 3, next: ["sky_emperor"], req: 50 },
+  sky_emperor: { name: "天帝", tier: 4, next: [], req: 60 },
   dragon_knight: { name: "盧恩龍爵", tier: 4, next: [], req: 60 },
   imperial_guard: { name: "帝國聖衛軍", tier: 4, next: [], req: 60 },
   arch_mage: { name: "禁咒魔導士", tier: 4, next: [], req: 60 },

@@ -947,10 +947,10 @@ if (typeof renderUI === "function" && !renderUI._partyWrapped) {
   let curSkillTierFilter = "all";
 
 
-  const TIER_T1 = ["swordman", "mage", "archer", "thief", "acolyte", "merchant"];
-  const TIER_T2 = ["knight", "crusader", "wizard", "sage", "hunter", "bard", "dancer", "assassin", "rogue", "priest", "monk", "blacksmith", "alchemist"];
-  const TIER_T3 = ["rune_knight", "royal_guard", "warlock", "sorcerer", "ranger", "minstrel", "wanderer", "guillotine_cross", "shadow_chaser", "arch_bishop", "sura", "mechanic", "genetic"];
-  const TIER_T4 = ["dragon_knight", "imperial_guard", "arch_mage", "elemental_master", "windhawk", "troubadour", "trouvere", "shadow_cross", "abyss_chaser", "cardinal", "inquisitor", "meister", "biolo"];
+  const TIER_T1 = ["swordman", "mage", "archer", "thief", "acolyte", "merchant", "taekwon"];
+  const TIER_T2 = ["knight", "crusader", "wizard", "sage", "hunter", "bard", "dancer", "assassin", "rogue", "priest", "monk", "blacksmith", "alchemist", "star_gladiator"];
+  const TIER_T3 = ["rune_knight", "royal_guard", "warlock", "sorcerer", "ranger", "minstrel", "wanderer", "guillotine_cross", "shadow_chaser", "arch_bishop", "sura", "mechanic", "genetic", "star_emperor"];
+  const TIER_T4 = ["dragon_knight", "imperial_guard", "arch_mage", "elemental_master", "windhawk", "troubadour", "trouvere", "shadow_cross", "abyss_chaser", "cardinal", "inquisitor", "meister", "biolo", "sky_emperor"];
 
   const REBIRTH_SKILL_KEYS = [
     "aura_blade", "parrying", "spiral_pierce", "concentration", "head_crush", "joint_beat", "berserk", "relax",
@@ -1021,6 +1021,7 @@ isFilteringSkills = false;
 }
 function jobIcon(j) {
 if (!j || j === "novice") return "🧑";
+if (/taekwon|star_|sky_emperor/.test(j)) return "🥋";
 if (/sword|knight|crusader|guard/.test(j)) return "⚔️";
 if (/mage|wizard|sage|warlock|sorcerer|elemental/.test(j)) return "🧙‍♀️";
 if (/archer|hunter|bard|dancer|ranger|minstrel|wanderer|windhawk|troubadour|trouvere/.test(j)) return "🏹";
@@ -3074,6 +3075,7 @@ break;
 if (skInfo.type === "buff" && !DEBUFF_TO_MOBS.has(rule.skKey)) {
 
 const SELF_ONLY_BUFFS = new Set([
+"tk_run", "tk_dodge", "tk_warm_wind", "sg_sun_warmth", "sg_moon_warmth", "sg_star_warmth", "sg_sun_comfort", "sg_moon_comfort", "sg_star_comfort", "sg_fusion", "se_sun_stance", "se_moon_stance", "se_star_stance", "se_universe_stance", "se_sun_brightness", "se_moon_brightness", "se_star_brightness", "se_falling_star", "se_book_dimension", "sky_heaven_earth_god",
 "improve_conc", "detect", "talkie_box", "true_sight", "fear_breeze", "unlimit", "calamity_gale", "wild_walk", "adaptation", "encore",
 "endure", "twohand_quicken", "onehand_quicken", "relax", "twohand_defending", "spear_quicken", "auto_berserk", "aura_blade", "parrying", "concentration", "enchant_blade", "reflect_shield", "defender", "auto_guard", "devotion",
 "sight", "sight_blaster", "fire_wall", "safety_wall", "energy_coat", "mystical_amp", "summon_fire_ball", "summon_lightning_ball", "summon_water_ball", "summon_stone", 
@@ -3855,8 +3857,38 @@ const BUILTIN_RULE_PRESETS = {
       { skKey: "activity_burn", mobs: ["ALL"], maxCastsPerMob: 1, stopSpPct: 15 },
       { skKey: "fire_bolt", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
     ]
+  },
+  tk_star_emperor: {
+    name: "🥋 跆拳拳聖天帝流規則 (日月星連段＋天機合一)",
+    rules: [
+      { skKey: "sky_heaven_earth_god", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "se_universe_stance", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "se_book_dimension", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "se_falling_star", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "se_sun_brightness", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "se_star_brightness", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "sg_sun_warmth", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "sg_moon_warmth", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "sg_star_warmth", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "tk_dodge", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "tk_warm_wind", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "tk_run", targets: [String(idx)], renewSec: 8, stopSpPct: 15 },
+      { skKey: "sky_god_sun", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sky_god_moon", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sky_star_earth_walk", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sky_sky_sun", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sky_sky_moon", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sky_sky_star", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "sky_all_things", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "se_solar_burst", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "se_emperor_advent", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 1, stopSpPct: 15 },
+      { skKey: "se_nova_explosion", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "tk_tornado_kick", mobs: ["ALL"], minMobs: 2, maxCastsPerMob: 0, stopSpPct: 15 },
+      { skKey: "tk_counter_kick", mobs: ["ALL"], maxCastsPerMob: 0, stopSpPct: 15 }
+    ]
   }
 };
+
 
 if (!state.customRulePresets || typeof state.customRulePresets !== "object") {
   state.customRulePresets = {};
@@ -4026,7 +4058,8 @@ rulesListWrap.appendChild(mk("div", "color:#94a3b8;font-size:11px;padding:6px 0;
 return;
 }
 const AOE_RULE_SKILL_NAMES = [
-  "怒爆", "怪物互擊", "騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
+  "迴旋踢", "紅焰腳", "太陽爆炸", "朔月腳", "滿月腳", "流星殞落", "拳皇降臨", "創星之書", "天地一月", "天地萬星", "天命落星", "天晨一陽", "天晨一月", "天陽", "天月", "天星", "天氣神陽", "天氣神月", "天星地行",
+  "怒爆", "怪物互擊","騎乘攻擊", "聖十字審判", "支配烙印", "創世之光", "大地毀滅", "半月斬", "致命爆裂", "風壓飛刃", "水龍之息", "天龍氣息", "橫劈斬", "聖十字雨", "交錯審判", "末日審判", "霸權震域",
   "心靈爆破", "火球術", "火焰之壁", "火之獵殺", "火柱攻擊", "雷爆術", "崩裂術", "霜凍之術", "暴風雪", "怒雷強擊", "隕石術", "念力連擊", "重力原野", "碧血隕石", "寒冰濃霧", "凍僵術", "毀滅彗星", "連鎖電擊", "大地扭曲", "屬性漩渦", "靈魂爆炸", "魔力凍結", "超自然波", "鑽石星塵", "大地墳場", "聖槍刺擊", "雲殺", "極限真空", "烈焰燎原", "雷霆大地", "鑽石風暴", "大地驅動", "劇毒沼澤", "元素爆裂", "焰火之徑", "豔紅魔矢", "萬紫千紅", "冰晶之雨", "水晶波爆", "龍捲風暴", "毀滅颶風", "地層震動", "震裂術", "神秘幻象", "星際突襲",
   "箭雨", "箭雨風暴", "大暴雨", "冷笑話", "驚聲尖叫", "支配者之舞", "重金屬音樂", "毀滅之聲", "殘響", "殘響(樂師)", "榴霰彈", "雷管", "燃燒陷阱", "冰封陷阱", "定時爆炸陷阱", "地雷陷阱", "銳利射擊", "獵鷹迴旋", "深淵致盲陷阱", "堅固地刺陷阱", "疾風爆裂陷阱", "烈焰焚燒陷阱", "疾風暴風雨", "玫瑰綻放", "金屬狂怒",
   "潛擊", "致命威脅", "虛擊炸彈", "烈火戰車", "人體彩繪", "靈巧刺擊", "深淵方陣", "深淵之焰", "連鎖反應射擊", "終結深淵打擊", "無影之牙", "毒性感染", "黑暗瞬間", "惡靈威脅", "迴旋刀刃", "迴旋十字斬", "毒霧", "野蠻衝擊", "神力撞擊", "影刃旋舞", "舞動血刃",
@@ -4284,6 +4317,7 @@ if (usableSkills.some(function (u) { return u.key === rule.skKey; })) {
 
 row.appendChild(skSel);
 const SELF_ONLY_UI = new Set([
+"tk_run", "tk_dodge", "tk_warm_wind", "sg_sun_warmth", "sg_moon_warmth", "sg_star_warmth", "sg_sun_comfort", "sg_moon_comfort", "sg_star_comfort", "sg_fusion", "se_sun_stance", "se_moon_stance", "se_star_stance", "se_universe_stance", "se_sun_brightness", "se_moon_brightness", "se_star_brightness", "se_falling_star", "se_book_dimension", "sky_heaven_earth_god",
 "improve_conc", "detect", "talkie_box", "true_sight", "fear_breeze", "unlimit", "calamity_gale", "wild_walk", "adaptation", "encore",
 "endure", "twohand_quicken", "onehand_quicken", "relax", "twohand_defending", "spear_quicken", "auto_berserk", "aura_blade", "parrying", "concentration", "enchant_blade", "reflect_shield", "defender", "auto_guard",
 "sight", "sight_blaster", "fire_wall", "safety_wall", "energy_coat", "mystical_amp", "summon_fire_ball", "summon_lightning_ball", "summon_water_ball", "summon_stone", 
@@ -5296,8 +5330,8 @@ const SHOP_CATALOG = [
   { cat: "weapon", eqName: "獵人之弓", name: "獵人之弓 [1]", price: 36000, reqTier: 2, desc: "【需二轉】中階雙手弓｜ATK +125, CRIT +12 ｜ 1 洞（獵人/神射手/遊俠/風鷹師）" },
   { cat: "weapon", eqName: "紅蓮劍", name: "紅蓮劍 [2]", price: 54000, reqTier: 2, desc: "【需二轉】火屬性單手魔劍｜ATK +150, MATK +100 ｜ 2 洞（劍士/盜賊/商人系）" },
   { cat: "weapon", eqName: "緋紅戰劍", name: "緋紅戰劍 [2]", price: 64000, reqTier: 2, desc: "【需二轉】高攻單手戰劍｜ATK +165, MATK +40 ｜ 2 洞（劍士/盜賊/商人系）" },
-  { cat: "weapon", eqName: "聖言之書", name: "聖言之書 [2]", price: 44000, reqTier: 2, desc: "【需二轉】中階魔導書｜ATK +90, MATK +145 ｜ 2 洞（賢者/祭司進階系）" },
-  { cat: "weapon", eqName: "賢者日記", name: "賢者日記 [2]", price: 56000, reqTier: 2, desc: "【需二轉】攻速念咒魔書｜ATK +100, MATK +120, ASPD +5% ｜ 2 洞（賢者/智者/妖術/元素支配）" },
+   {  cat: "weapon", eqName: "聖言之書", name: "聖言之書 [2]", price: 44000, reqTier: 2, desc: "【需二轉】中階魔導書｜ATK +90, MATK +145 ｜ 2 洞（賢者/祭司/拳聖進階系）" },
+   {  cat: "weapon", eqName: "賢者日記", name: "賢者日記 [2]", price: 56000, reqTier: 2, desc: "【需二轉】攻速念咒魔書｜ATK +100, MATK +120, ASPD +5% ｜ 2 洞（賢者/妖術/拳聖/拳皇/天帝）" },
   { cat: "weapon", eqName: "毀滅之斧", name: "毀滅之斧 [2]", price: 48000, reqTier: 2, desc: "【需二轉】重型雙手斧｜ATK +195, HIT +10 ｜ 2 洞（鐵匠/鍊金/機匠/基因系）" },
   { cat: "weapon", eqName: "緋紅戰斧", name: "緋紅戰斧 [2]", price: 62000, reqTier: 2, desc: "【需二轉】高暴單手戰斧｜ATK +190, CRIT +12 ｜ 2 洞（劍士/商人二轉以上）" },
   { cat: "weapon", eqName: "亞爾特劍", name: "亞爾特劍 [2]", price: 68000, reqTier: 2, desc: "【需二轉】中階雙手劍｜ATK +170, CRIT +10 ｜ 2 洞（騎士/十字軍系）" },
