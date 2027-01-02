@@ -765,7 +765,7 @@
     } catch (e) {}
   };
 
-  let _dragCharFromIdx = -1;
+let _dragCharFromIdx = -1;
 if (typeof renderUI === "function" && !renderUI._partyWrapped) {
     const origRenderParty = renderUI;
     renderUI = function () {
@@ -774,8 +774,10 @@ if (typeof renderUI === "function" && !renderUI._partyWrapped) {
       }
       origRenderParty.apply(this, arguments);
 
+      if (typeof renderClassicLayout === "function") renderClassicLayout();
       renderPartyBar();
       if (typeof syncRebirthUI === "function") syncRebirthUI();
+
       if (typeof window.renderAutoSkillBuilderPanel === "function") window.renderAutoSkillBuilderPanel(false);
 
       try {
