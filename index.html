@@ -728,8 +728,11 @@ function renderUI() {
   document.getElementById("char-name").value = c.name;
   document.getElementById("c-job").innerText = jInfo.name;
   const rebMultUi = c.isRebirth ? 2.0 : 1.0;
-  const reqBExp = Math.floor((c.baseLv * 350 + Math.pow(c.baseLv, 2) * 18) * 12 * rebMultUi);
-  const reqJExp = Math.floor((c.jobLv * 260 + Math.pow(c.jobLv, 2) * 14) * 12 * rebMultUi);
+  const baseEarlyUi = (c.baseLv || 1) <= 30 ? 5 : 20;
+  const isEarlyJobUi = (c.jobLv || 1) <= 30 && (!JOBS[c.job] || (JOBS[c.job].tier || 0) <= 1);
+  const jobEarlyUi = isEarlyJobUi ? 5 : 20;
+  const reqBExp = Math.floor((c.baseLv * 350 + Math.pow(c.baseLv, 2) * 18) * baseEarlyUi * rebMultUi);
+  const reqJExp = Math.floor((c.jobLv * 260 + Math.pow(c.jobLv, 2) * 14) * jobEarlyUi * rebMultUi);
   document.getElementById("c-blv").innerText = c.baseLv;
   document.getElementById("c-bexp").innerText = Math.min(99, Math.floor((c.baseExp / reqBExp) * 100));
   document.getElementById("c-jlv").innerText = c.jobLv;
