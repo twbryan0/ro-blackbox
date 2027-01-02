@@ -1763,6 +1763,7 @@ swapBtn.title = "從倉庫挑選符合此部位與當前角色職業/等級限�
 swapBtn.onclick = function (e) {
   e.preventDefault();
   e.stopPropagation();
+  activeIdx = curTabIdx;
   if (typeof window._equipSlotFromBankPicker === "function") window._equipSlotFromBankPicker(k, lbl);
 };
 actGrp.appendChild(swapBtn);
@@ -1774,6 +1775,7 @@ if (it) {
     sockBtn.onclick = function (e) {
       e.preventDefault();
       e.stopPropagation();
+      activeIdx = curTabIdx;
       if (typeof window._socketEquippedSlot === "function") window._socketEquippedSlot(k);
     };
     actGrp.appendChild(sockBtn);
@@ -1785,17 +1787,8 @@ if (it) {
     e.preventDefault();
     e.stopPropagation();
     if (openEqSlotDesc === k) openEqSlotDesc = null;
-    if (typeof unequipSlot === "function") {
-      unequipSlot(k);
-    } else if (c && c.equip && c.equip[k]) {
-      const removed = Object.assign({}, c.equip[k], { _unequipped: true });
-      if (Array.isArray(state.invEq)) {
-        const maxU = state.invEq.reduce(function (m, x) { return Math.max(m, Number(x.uid) || 0); }, 0);
-        removed.uid = maxU + 1;
-        state.invEq.push(removed);
-      }
-      delete c.equip[k];
-      if (typeof saveAll === "function") saveAll(true);
+    if (typeof window._forceUnequipForChar === "function") {
+      window._forceUnequipForChar(curTabIdx, k, false);
     }
     win.dataset.lastSig = "";
     renderClassicLayout();
@@ -9237,93 +9230,126 @@ setInterval(function () {
 
 // ==================== 全域裝備穿戴嚴格守門員（攔截所有 equipItem 呼叫） ====================
 (function installGlobalEquipGatekeeper() {
+  const _vaultSlots = ["head_top", "head_mid", "head_low", "r_hand", "l_hand", "armor", "garment", "shoes", "acc1", "acc2"];
+  function cloneSingleEquipObj(it) {
+    if (!it || typeof it !== "object" || !it.dbId) return null;
+    const cp = {
+      uid: Number(it.uid) || (Date.now() * 1000 + Math.floor(Math.random() * 999)),
+      dbId: it.dbId,
+      refine: it.refine || 0,
+      cards: Array.isArray(it.cards) ? it.cards.slice() : []
+    };
+    if (it.odinAttr) cp.odinAttr = it.odinAttr;
+    return cp;
+  }
+
   function isolateAllCharEquips() {
     try {
       if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
-      const seenObjs = new Set();
-      const seenItems = new Set();
-      state.chars.forEach(function (ch) {
+      if (!state._charVaults || typeof state._charVaults !== "object") state._charVaults = {};
+      state.chars.forEach(function (ch, idx) {
         if (!ch) return;
-        if (!ch.equip || typeof ch.equip !== "object" || seenObjs.has(ch.equip)) {
+        const vKey = String(ch.id !== undefined ? ch.id : idx);
+        if (!state._charVaults[vKey]) {
+          const initVault = {};
           const src = (ch.equip && typeof ch.equip === "object") ? ch.equip : {};
-          const cloned = {};
-          Object.keys(src).forEach(function (sl) {
-            const it = src[sl];
-            cloned[sl] = it ? Object.assign({}, it, { cards: Array.isArray(it.cards) ? it.cards.slice() : [] }) : null;
-          });
-          ch.equip = cloned;
+          _vaultSlots.forEach(function (sl) { initVault[sl] = cloneSingleEquipObj(src[sl]); });
+          state._charVaults[vKey] = initVault;
         }
-        Object.keys(ch.equip).forEach(function (sl) {
-          const it = ch.equip[sl];
-          if (it && typeof it === "object") {
-            if (seenItems.has(it)) {
-              ch.equip[sl] = Object.assign({}, it, { cards: Array.isArray(it.cards) ? it.cards.slice() : [] });
-            }
-            seenItems.add(ch.equip[sl]);
-          }
+        const vault = state._charVaults[vKey];
+        const freshEquip = {};
+        _vaultSlots.forEach(function (sl) {
+          freshEquip[sl] = cloneSingleEquipObj(vault[sl]);
         });
-        seenObjs.add(ch.equip);
+        ch.equip = freshEquip;
       });
     } catch (e) {}
   }
-  setInterval(isolateAllCharEquips, 500);
+  setInterval(isolateAllCharEquips, 400);
 
-
-    function wrapEquipItem() {
-    const targetFn = window.equipItem || (typeof equipItem === "function" ? equipItem : null);
-    if (!targetFn || targetFn._strictRoWrapped) return;
-    const newEquipFn = function (uid) {
-
-      try {
-        isolateAllCharEquips();
-        if (typeof state === "undefined" || !Array.isArray(state.chars) || !Array.isArray(state.invEq)) return;
-        const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
-        const c = state.chars[idx];
-        const invIdx = state.invEq.findIndex(function (x) { return x && String(x.uid) === String(uid); });
-        if (!c || invIdx === -1) return;
-        const it = state.invEq[invIdx];
-        if (typeof window.checkCharCanEquip === "function") {
-          const chk = window.checkCharCanEquip(c, it.dbId);
-          if (!chk.ok) { alert(chk.msg); return; }
-        }
-        const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
-        const rawName = db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, "");
-        let targetSlot = (db && db.slot) || "r_hand";
-        if (targetSlot === "weapon") {
-          targetSlot = "r_hand";
-        } else if (targetSlot === "shield") {
-          targetSlot = "l_hand";
-        } else if (targetSlot === "acc") {
-          targetSlot = !c.equip.acc1 ? "acc1" : (!c.equip.acc2 ? "acc2" : "acc1");
-        }
-        const is2H = (targetSlot === "r_hand") && !/弓|弩/.test(rawName) && ((db && db.hand === "2h") || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rawName));
-        if (c.equip[targetSlot]) {
-          unequipSlot(targetSlot, true);
-        }
-        if (is2H && c.equip.l_hand) {
-          unequipSlot("l_hand", true);
-        }
-        const equippedCopy = {
-          uid: Number(it.uid) || (Date.now() * 1000 + Math.floor(Math.random() * 999)),
-          dbId: it.dbId,
-          refine: it.refine || 0,
-          cards: Array.isArray(it.cards) ? it.cards.slice() : []
-        };
-        if (it.odinAttr) equippedCopy.odinAttr = it.odinAttr;
-        c.equip[targetSlot] = equippedCopy;
-        state.invEq.splice(invIdx, 1);
-
-        const slotZh = { head_top: "頭上", head_mid: "頭中", head_low: "頭下", armor: "鎧甲", r_hand: "右手", l_hand: "左手", garment: "披肩", shoes: "鞋子", acc1: "飾品1", acc2: "飾品2" };
-        if (typeof addLog === "function") {
-          addLog(idx, "🛡️ [" + c.name + "] 裝備了 [+" + equippedCopy.refine + " " + rawName + "] 於 [" + (slotZh[targetSlot] || targetSlot) + "]", "log-sys");
-        }
-        const wWin = document.getElementById("ro-classic-mid-win");
-        if (wWin) wWin.dataset.lastSig = "";
-        if (typeof window._invalidateStatsCache === "function") window._invalidateStatsCache(c);
+  window._forceUnequipForChar = function (charIdx, slotKey, silent) {
+    try {
+      isolateAllCharEquips();
+      if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
+      const c = state.chars[charIdx];
+      if (!c) return;
+      const vKey = String(c.id !== undefined ? c.id : charIdx);
+      const vault = state._charVaults[vKey];
+      if (!vault || !vault[slotKey]) return;
+      const oldEq = cloneSingleEquipObj(vault[slotKey]);
+      vault[slotKey] = null;
+      c.equip[slotKey] = null;
+      if (Array.isArray(state.invEq) && oldEq) {
+        const maxUid = state.invEq.reduce(function (m, x) { return Math.max(m, Number(x && x.uid) || 0); }, 0);
+        oldEq.uid = maxUid + 1;
+        oldEq._unequipped = true;
+        state.invEq.push(oldEq);
+      }
+      if (!silent && typeof addLog === "function") {
+        const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === oldEq.dbId; }) : null;
+        const rawName = db ? db.name : String(oldEq.dbId || "");
+        addLog(charIdx, "📦 [" + c.name + "] 卸下了 [+" + (oldEq.refine || 0) + " " + rawName + "] 放回共用倉庫", "log-sys");
+      }
+      const wWin = document.getElementById("ro-classic-mid-win");
+      if (wWin) wWin.dataset.lastSig = "";
+      if (typeof window._invalidateStatsCache === "function") window._invalidateStatsCache(c);
+      if (!silent) {
         if (typeof saveAll === "function") saveAll(true);
         if (typeof renderUI === "function") renderUI();
         if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
-      } catch (e) {}
+      }
+    } catch (e) {}
+  };
+
+  window._forceEquipForChar = function (charIdx, uid) {
+    try {
+      isolateAllCharEquips();
+      if (typeof state === "undefined" || !Array.isArray(state.chars) || !Array.isArray(state.invEq)) return;
+      const c = state.chars[charIdx];
+      const invIdx = state.invEq.findIndex(function (x) { return x && String(x.uid) === String(uid); });
+      if (!c || invIdx === -1) return;
+      const it = state.invEq[invIdx];
+      if (typeof window.checkCharCanEquip === "function") {
+        const chk = window.checkCharCanEquip(c, it.dbId);
+        if (!chk.ok) { alert(chk.msg); return; }
+      }
+      const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === it.dbId; }) : null;
+      const rawName = db ? db.name : String(it.dbId || "").replace(/^(ex_|norm_|shop_)/, "");
+      let targetSlot = (db && db.slot) || "r_hand";
+      if (targetSlot === "weapon") targetSlot = "r_hand";
+      else if (targetSlot === "shield") targetSlot = "l_hand";
+      else if (targetSlot === "acc") targetSlot = !c.equip.acc1 ? "acc1" : (!c.equip.acc2 ? "acc2" : "acc1");
+      const is2H = (targetSlot === "r_hand") && !/弓|弩/.test(rawName) && ((db && db.hand === "2h") || /雙手|巨劍|拳刃|剛尼爾|三叉戟|毀滅之杖|大巫師|龍息|天龍|風鷹|影武|神匠|電子吉他|薔薇軟鞭/.test(rawName));
+      const vKey = String(c.id !== undefined ? c.id : charIdx);
+      const vault = state._charVaults[vKey];
+      if (vault[targetSlot]) window._forceUnequipForChar(charIdx, targetSlot, true);
+      if (is2H && vault.l_hand) window._forceUnequipForChar(charIdx, "l_hand", true);
+      const eqCopy = cloneSingleEquipObj(it);
+      vault[targetSlot] = eqCopy;
+      c.equip[targetSlot] = cloneSingleEquipObj(eqCopy);
+      state.invEq.splice(invIdx, 1);
+
+      const slotZh = { head_top: "頭上", head_mid: "頭中", head_low: "頭下", armor: "鎧甲", r_hand: "右手", l_hand: "左手", garment: "披肩", shoes: "鞋子", acc1: "飾品1", acc2: "飾品2" };
+      if (typeof addLog === "function") {
+        addLog(charIdx, "🛡️ [" + c.name + "] 裝備了 [+" + eqCopy.refine + " " + rawName + "] 於 [" + (slotZh[targetSlot] || targetSlot) + "]", "log-sys");
+      }
+      const wWin = document.getElementById("ro-classic-mid-win");
+      if (wWin) wWin.dataset.lastSig = "";
+      if (typeof window._invalidateStatsCache === "function") window._invalidateStatsCache(c);
+      if (typeof saveAll === "function") saveAll(true);
+      if (typeof renderUI === "function") renderUI();
+      if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
+    } catch (e) {}
+  };
+
+
+
+  function wrapEquipItem() {
+    const targetFn = window.equipItem || (typeof equipItem === "function" ? equipItem : null);
+    if (!targetFn || targetFn._strictRoWrapped) return;
+    const newEquipFn = function (uid) {
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      if (typeof window._forceEquipForChar === "function") window._forceEquipForChar(idx, uid);
     };
     newEquipFn._strictRoWrapped = true;
     window.equipItem = newEquipFn;
@@ -9333,46 +9359,14 @@ setInterval(function () {
     const targetUnFn = window.unequipSlot || (typeof unequipSlot === "function" ? unequipSlot : null);
     if (!targetUnFn || targetUnFn._protectWrapped) return;
     const newUnequipFn = function (slotKey, silent) {
-
-      try {
-        isolateAllCharEquips();
-        if (typeof state === "undefined" || !Array.isArray(state.chars)) return;
-        const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
-        const c = state.chars[idx];
-        if (!c || !c.equip || !c.equip[slotKey]) return;
-        const oldEq = c.equip[slotKey];
-        if (Array.isArray(state.invEq)) {
-          const maxUid = state.invEq.reduce(function (m, x) { return Math.max(m, Number(x && x.uid) || 0); }, 0);
-          const backItem = {
-            uid: maxUid + 1,
-            dbId: oldEq.dbId,
-            refine: oldEq.refine || 0,
-            cards: Array.isArray(oldEq.cards) ? oldEq.cards.slice() : [],
-            _unequipped: true
-          };
-          if (oldEq.odinAttr) backItem.odinAttr = oldEq.odinAttr;
-          state.invEq.push(backItem);
-        }
-        delete c.equip[slotKey];
-        if (!silent && typeof addLog === "function") {
-          const db = (typeof EQ_DB !== "undefined") ? EQ_DB.find(function (e) { return e.id === oldEq.dbId; }) : null;
-          const rawName = db ? db.name : String(oldEq.dbId || "");
-          addLog(idx, "📦 [" + c.name + "] 卸下了 [+" + (oldEq.refine || 0) + " " + rawName + "] 放回共用倉庫", "log-sys");
-        }
-        const wWin = document.getElementById("ro-classic-mid-win");
-        if (wWin) wWin.dataset.lastSig = "";
-        if (typeof window._invalidateStatsCache === "function") window._invalidateStatsCache(c);
-        if (!silent) {
-          if (typeof saveAll === "function") saveAll(true);
-          if (typeof renderUI === "function") renderUI();
-          if (typeof window.renderBankWith12Cats === "function") window.renderBankWith12Cats();
-        }
-      } catch (e) {}
+      const idx = typeof activeIdx !== "undefined" ? activeIdx : 0;
+      if (typeof window._forceUnequipForChar === "function") window._forceUnequipForChar(idx, slotKey, silent);
     };
     newUnequipFn._protectWrapped = true;
     window.unequipSlot = newUnequipFn;
     try { unequipSlot = newUnequipFn; } catch (e) {}
   }
+
 
 
   function auditAllCharsEquipCompliance() {
